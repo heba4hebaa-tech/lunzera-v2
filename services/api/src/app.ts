@@ -1,4 +1,4 @@
-import express from 'express';
+﻿import express from 'express';
 import { randomUUID } from 'node:crypto';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -6,6 +6,7 @@ import authRoutes from './routes.auth';
 import catalogRoutes from './routes.catalog';
 import commerceRoutes from './routes.commerce';
 import adminRoutes from './routes.admin';
+import backupRoutes from './routes.backups';
 import deliveryRoutes from './routes.delivery';
 import metaRoutes from './routes.meta';
 import whatsappRoutes from './routes.whatsapp';
@@ -89,6 +90,8 @@ export function createApp() {
   app.use('/api', marketingRoutes);
   app.use('/api', crmRoutes);
   app.use('/api', adminRoutes);
+  app.use('/api', backupRoutes);
+  app.use('/api', backupRoutes);
 
   app.use((_req, res) => res.status(404).json({ success: false, message: 'المسار غير موجود.' }));
   app.use((error: unknown, req: express.Request & { requestId?: string }, res: express.Response, _next: express.NextFunction) => {
