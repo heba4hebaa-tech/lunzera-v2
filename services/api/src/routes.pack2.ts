@@ -296,7 +296,7 @@ router.get('/admin/system-health', requireAuth, requireAdmin, async (_req, res, 
       pool.query('SELECT COUNT(*)::int AS c FROM app_push_tokens'),
       pool.query("SELECT COUNT(*)::int AS c FROM support_threads WHERE status <> 'closed'"),
       pool.query("SELECT COUNT(*)::int AS c FROM return_requests WHERE status='pending'"),
-      pool.query("SELECT COUNT(*)::int FILTER (WHERE created_at >= date_trunc('day',NOW()))::int AS c FROM orders"),
+      pool.query("SELECT COUNT(*) FILTER (WHERE created_at >= date_trunc('day',NOW()))::int AS c FROM orders"),
       pool.query('SELECT COUNT(*)::int AS c FROM users'),
     ]);
     void db;
