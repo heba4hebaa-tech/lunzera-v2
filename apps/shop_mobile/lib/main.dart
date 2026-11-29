@@ -17,6 +17,8 @@ import 'network_recovery_gate.dart';
 import 'lunzera_design_theme.dart';
 import 'lnm_features.dart';
 import 'lnm_push.dart';
+import 'lnm_reviews.dart';
+import 'lnm_delivery_otp.dart';
 import 'package:geolocator/geolocator.dart';
 
 const apiBaseUrl = String.fromEnvironment(
@@ -1361,6 +1363,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             Text('حالة الدفع: ${order?['paymentStatus'] == 'paid' ? 'مدفوع' : 'غير مدفوع'}'),
             Text('طريقة الدفع: ${paymentLabel(order?['paymentMethod']?.toString())}'),
           ]))),
+          DeliveryOtpCard(apiBaseUrl: apiBaseUrl, orderId: widget.orderId, token: CustomerSession.token),
           _buildOrderProgress(),
           Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _CourierTrackingMap(location: courierLocation, destination: orderDestination),
@@ -1508,6 +1511,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         ],
         if (selectedVariant != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(variantStock>0 ? 'المخزون المتاح: $variantStock' : 'نفد مخزون هذا الخيار', style: TextStyle(color: variantStock>0 ? Colors.green : Colors.red, fontWeight: FontWeight.w600))),
         const SizedBox(height: 20), const Text('تفاصيل المنتج', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), const SizedBox(height: 8), Text(widget.product.description.isEmpty ? 'لا توجد تفاصيل إضافية لهذا المنتج.' : widget.product.description, style: const TextStyle(height: 1.7)),
+        ProductReviewsSection(apiBaseUrl: apiBaseUrl, productId: widget.product.id, token: CustomerSession.token),
         const SizedBox(height: 22), Row(children: [const Text('الكمية', style: TextStyle(fontWeight: FontWeight.w600)), const SizedBox(width: 12), IconButton(onPressed: selectedQuantity > 1 ? () => setState(() => selectedQuantity--) : null, icon: const Icon(Icons.remove_circle_outline)), Text('$selectedQuantity', style: const TextStyle(fontWeight: FontWeight.bold)), IconButton(onPressed: selectedQuantity < 99 && (selectedVariant == null || selectedQuantity < variantStock) ? () => setState(() => selectedQuantity++) : null, icon: const Icon(Icons.add_circle_outline))]),
         const SizedBox(height: 12), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: variantsLoading || variantsError != null || (variants.isNotEmpty && (selectedVariant == null || variantStock < selectedQuantity)) ? null : () async { final added = await LocalCart.add(widget.product, quantity: selectedQuantity, variant: selectedVariant); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(added ? 'تمت إضافة $selectedQuantity إلى السلة' : 'الحد الأقصى 99 قطعة لكل خيار في السلة'))); }, icon: const Icon(Icons.shopping_cart_outlined), label: const Text('أضيفي إلى السلة'))),
       ]))

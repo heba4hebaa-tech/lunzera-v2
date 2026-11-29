@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
@@ -86,6 +87,7 @@ router.patch('/courier/jobs/:orderId/status',courierOnly,async(req,res,next)=>{
     await client.query(`UPDATE courier_assignments SET status=$2,completed_at=CASE WHEN $2 IN ('delivered','failed_delivery') THEN NOW() ELSE completed_at END,updated_at=NOW() WHERE id=$1`,[assignment.rows[0].id,nextStatus]);
     const orderStatus=nextStatus==='picked_up'?'out_for_delivery':nextStatus;
     await client.query(`UPDATE orders SET status=$2,updated_at=NOW() WHERE id=$1`,[id.data,orderStatus]);
+    if(nextStatus==='picked_up') await client.query(`UPDATE orders SET delivery_otp=$2 WHERE id=$1`,[id.data,String(randomInt(100000,999999))]);
     if(orderStatus!==order.rows[0].status) await client.query(`INSERT INTO order_status_events(order_id,from_status,to_status,actor_user_id,note) VALUES($1,$2,$3,$4,$5)`,[id.data,order.rows[0].status,orderStatus,req.authUser!.id,body.data.note||null]);
     await client.query(`INSERT INTO delivery_events(order_id,courier_id,event_type,note) VALUES($1,$2,$3,$4)`,[id.data,req.authUser!.id,nextStatus,body.data.note||null]);
     await client.query(`INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,details) VALUES($1,'delivery.status_changed','order',$2,$3)`,[req.authUser!.id,id.data,JSON.stringify({status:nextStatus,note:body.data.note||null})]);

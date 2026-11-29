@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'lunzera_design_theme.dart';
 import 'lnm_features.dart';
 import 'lnm_push.dart';
+import 'lnm_delivery_proof.dart';
 
 const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api-v2.onrender.com/api');
 const brand = Color(0xFFC21868);
@@ -135,7 +136,7 @@ class JobCard extends StatelessWidget {
       Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text('طلب #${job['orderNumber']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:17)),Chip(label:Text(statusLabel(status)),backgroundColor:const Color(0xFFFCE7F3))]),
       Text('العميل: ${customer['name']??'—'}'),if(customer['phone']!=null)Text('الهاتف: ${customer['phone']}'),const SizedBox(height:8),Text('العنوان: ${address['addressText']??'لم يتم تحديد العنوان'}'),Text('الإجمالي: ${(job['totalLyd'] as num? ?? 0).toStringAsFixed(3)} د.ل',style:const TextStyle(color:brand,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(status=='assigned')FilledButton(onPressed:()async{try{await Api.request('/courier/jobs/${job['orderId']}/accept',method:'PATCH',token:token);onChanged();}catch(e){onMessage(e.toString());}},style:FilledButton.styleFrom(backgroundColor:brand),child:const Text('قبول مهمة التوصيل')),
-      if(status!='assigned')Wrap(spacing:8,runSpacing:8,children:[OutlinedButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DeliveryMapPage(job:job,token:token))),icon:const Icon(Icons.map_outlined),label:const Text('الخريطة والاتجاهات')),FilledButton(onPressed:()async{final next=status=='accepted'?'picked_up':status=='picked_up'?'out_for_delivery':'delivered';try{await Api.request('/courier/jobs/${job['orderId']}/status',method:'PATCH',token:token,body:{'status':next});onChanged();}catch(e){onMessage(e.toString());}},style:FilledButton.styleFrom(backgroundColor:brand),child:Text(status=='accepted'?'استلام الطلب من المتجر':status=='picked_up'?'بدء التوصيل':'تأكيد التسليم'))])
+      if(status!='assigned')Wrap(spacing:8,runSpacing:8,children:[OutlinedButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DeliveryMapPage(job:job,token:token))),icon:const Icon(Icons.map_outlined),label:const Text('الخريطة والاتجاهات')),if(status=='out_for_delivery')SizedBox(width:260,child:CompleteDeliveryButton(apiBaseUrl:apiBaseUrl,job:job,token:token,onChanged:onChanged,onMessage:onMessage)) else FilledButton(onPressed:()async{final next=status=='accepted'?'picked_up':'out_for_delivery';try{await Api.request('/courier/jobs/${job['orderId']}/status',method:'PATCH',token:token,body:{'status':next});onChanged();}catch(e){onMessage(e.toString());}},style:FilledButton.styleFrom(backgroundColor:brand),child:Text(status=='accepted'?'استلام الطلب من المتجر':'بدء التوصيل'))])
     ])));
   }
 }

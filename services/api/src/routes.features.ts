@@ -13,10 +13,11 @@ const publicSettingKeys = new Set(['general', 'auto_reply', 'notifications']);
 // Public: serve an uploaded image straight from the database.
 router.get('/media/:id', async (req, res, next) => {
   try {
-    const result = await pool.query('SELECT content_type, data FROM app_media WHERE id=$1', [req.params.id]);
+    const useThumb = String(req.query.thumb || '') === '1';
+    const result = await pool.query(`SELECT content_type, ${useThumb ? 'COALESCE(thumb_data, data)' : 'data'} AS data FROM app_media WHERE id=$1`, [req.params.id]);
     const row = result.rows[0];
     if (!row) return res.status(404).json({ success: false, message: 'الصورة غير موجودة.' });
-    res.setHeader('Content-Type', row.content_type);
+    res.setHeader('Content-Type', useThumb ? 'image/webp' : row.content_type);
     res.setHeader('Cache-Control', 'public, max-age=86400');
     return res.send(row.data);
   } catch (error) { return next(error); }
@@ -28,19 +29,21 @@ router.post('/admin/media/upload', requireAuth, requireAdmin, async (req, res, n
     const parsed = z.object({
       fileName: z.string().trim().max(180).optional(),
       contentType: z.string().trim().max(100),
-      dataBase64: z.string().min(1)
+      dataBase64: z.string().min(1),
+      thumbBase64: z.string().optional()
     }).safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات الصورة غير صحيحة.' });
-    const { fileName, contentType, dataBase64 } = parsed.data;
+    const { fileName, contentType, dataBase64, thumbBase64 } = parsed.data;
     if (!allowedTypes.has(contentType)) return res.status(400).json({ success: false, message: 'الصور المدعومة: JPG و PNG و WebP و AVIF.' });
     const bytes = Buffer.from(dataBase64, 'base64');
     if (!bytes.length || bytes.length > maxBytes) return res.status(400).json({ success: false, message: 'حجم الصورة يجب أن يكون أقل من 4 ميجابايت.' });
+    const thumb = thumbBase64 ? Buffer.from(thumbBase64, 'base64') : null;
     const result = await pool.query(
-      'INSERT INTO app_media(content_type,data,file_name,created_by) VALUES($1,$2,$3,$4) RETURNING id',
-      [contentType, bytes, fileName || null, req.authUser!.id],
+      'INSERT INTO app_media(content_type,data,thumb_data,file_name,created_by) VALUES($1,$2,$3,$4,$5) RETURNING id',
+      [contentType, bytes, thumb && thumb.length ? thumb : null, fileName || null, req.authUser!.id],
     );
     const id = result.rows[0].id;
-    return res.json({ success: true, id, url: `/api/media/${id}` });
+    return res.json({ success: true, id, url: `/api/media/${id}`, thumbUrl: thumb && thumb.length ? `/api/media/${id}?thumb=1` : undefined });
   } catch (error) { return next(error); }
 });
 
@@ -51,11 +54,18 @@ router.get('/banners', async (req, res, next) => {
     const result = await pool.query(
       `SELECT id,title_ar,subtitle_ar,image_url,target_url,placement,sort_order
        FROM app_banners WHERE is_active AND (placement=$1 OR placement='all')
+         AND (starts_at IS NULL OR starts_at <= NOW())
+         AND (ends_at IS NULL OR ends_at >= NOW())
        ORDER BY sort_order, created_at DESC LIMIT 20`,
       [placement],
     );
     return res.json({ success: true, banners: result.rows });
   } catch (error) { return next(error); }
+});
+
+router.post('/banners/:id/click', async (req, res, next) => {
+  try { await pool.query('UPDATE app_banners SET click_count=click_count+1 WHERE id=$1', [req.params.id]); return res.json({ success: true }); }
+  catch (error) { return next(error); }
 });
 
 router.get('/admin/banners', requireAuth, requireAdmin, async (_req, res, next) => {
@@ -73,6 +83,8 @@ const bannerSchema = z.object({
   placement: z.enum(['all', 'shop', 'admin', 'delivery']).default('all'),
   isActive: z.boolean().default(true),
   sortOrder: z.number().int().min(0).max(10000).default(0),
+  startsAt: z.string().datetime().optional().nullable(),
+  endsAt: z.string().datetime().optional().nullable(),
 });
 
 router.post('/admin/banners', requireAuth, requireAdmin, async (req, res, next) => {
@@ -81,9 +93,9 @@ router.post('/admin/banners', requireAuth, requireAdmin, async (req, res, next) 
     if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات الإعلان غير صحيحة.' });
     const b = parsed.data;
     const result = await pool.query(
-      `INSERT INTO app_banners(title_ar,subtitle_ar,image_url,target_url,placement,is_active,sort_order)
-       VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder],
+      `INSERT INTO app_banners(title_ar,subtitle_ar,image_url,target_url,placement,is_active,sort_order,starts_at,ends_at)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder, b.startsAt || null, b.endsAt || null],
     );
     return res.json({ success: true, id: result.rows[0].id });
   } catch (error) { return next(error); }
@@ -95,8 +107,8 @@ router.put('/admin/banners/:id', requireAuth, requireAdmin, async (req, res, nex
     if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات الإعلان غير صحيحة.' });
     const b = parsed.data;
     await pool.query(
-      `UPDATE app_banners SET title_ar=$1,subtitle_ar=$2,image_url=$3,target_url=$4,placement=$5,is_active=$6,sort_order=$7 WHERE id=$8`,
-      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder, req.params.id],
+      `UPDATE app_banners SET title_ar=$1,subtitle_ar=$2,image_url=$3,target_url=$4,placement=$5,is_active=$6,sort_order=$7,starts_at=$8,ends_at=$9 WHERE id=$10`,
+      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder, b.startsAt || null, b.endsAt || null, req.params.id],
     );
     return res.json({ success: true });
   } catch (error) { return next(error); }

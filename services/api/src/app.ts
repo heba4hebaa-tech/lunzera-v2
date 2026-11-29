@@ -17,6 +17,7 @@ import socialRoutes from './routes.social';
 import marketingRoutes from './routes.marketing';
 import crmRoutes from './routes.crm';
 import featureRoutes from './routes.features';
+import packRoutes from './routes.pack';
 import { config } from './config';
 import { pool } from './db';
 
@@ -57,6 +58,7 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api', catalogRoutes);
   app.use('/api', featureRoutes);
+  app.use('/api', packRoutes);
   // Public / per-route-auth routers MUST be registered before the routers
   // below that enforce auth at router level (router.use(requireAuth)), otherwise
   // their public endpoints — design settings, Meta/WhatsApp/Instagram webhooks —

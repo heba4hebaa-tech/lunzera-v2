@@ -12,6 +12,7 @@ export default function BannersPage() {
   const [title, setTitle] = useState(''); const [subtitle, setSubtitle] = useState('');
   const [image, setImage] = useState(''); const [target, setTarget] = useState('');
   const [placement, setPlacement] = useState('all'); const [active, setActive] = useState(true);
+  const [startsAt, setStartsAt] = useState(''); const [endsAt, setEndsAt] = useState('');
   const [message, setMessage] = useState(''); const [error, setError] = useState('');
 
   const call = useCallback(async (path: string, init: RequestInit = {}) => {
@@ -27,8 +28,10 @@ export default function BannersPage() {
     setError(''); setMessage('');
     if (!title.trim() || !image) { setError('أدخل العنوان وارفع صورة.'); return; }
     try {
-      await call('/admin/banners', { method: 'POST', body: JSON.stringify({ titleAr: title, subtitleAr: subtitle || null, imageUrl: image, targetUrl: target || null, placement, isActive: active, sortOrder: 0 }) });
-      setTitle(''); setSubtitle(''); setImage(''); setTarget(''); setMessage('تمت إضافة الإعلان.'); await load();
+      await call('/admin/banners', { method: 'POST', body: JSON.stringify({ titleAr: title, subtitleAr: subtitle || null, imageUrl: image, targetUrl: target || null, placement, isActive: active, sortOrder: 0,
+        startsAt: startsAt ? new Date(startsAt).toISOString() : null,
+        endsAt: endsAt ? new Date(endsAt).toISOString() : null }) });
+      setTitle(''); setSubtitle(''); setImage(''); setTarget(''); setStartsAt(''); setEndsAt(''); setMessage('تمت إضافة الإعلان.'); await load();
     } catch (e) { setError(e instanceof Error ? e.message : 'تعذر الحفظ.'); }
   }
   async function remove(id: string) { try { await call(`/admin/banners/${id}`, { method: 'DELETE' }); await load(); } catch (e) { setError(e instanceof Error ? e.message : 'تعذر الحذف.'); } }
@@ -41,6 +44,10 @@ export default function BannersPage() {
       <input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="وصف مختصر" style={{ padding: 11, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }} />
       <div><ImageUploader label="رفع صورة الإعلان" onUploaded={setImage} />{image && <img src={image} alt="معاينة" style={{ width: 90, height: 60, objectFit: 'cover', marginTop: 8, borderRadius: 8 }} />}</div>
       <input value={target} onChange={(e) => setTarget(e.target.value)} placeholder="رابط عند الضغط (اختياري)" dir="ltr" style={{ padding: 11, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }} />
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <label>يبدأ من<input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} style={{ padding: 10, borderRadius: 10, background: '#111', color: '#fff' }} /></label>
+        <label>ينتهي في<input type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} style={{ padding: 10, borderRadius: 10, background: '#111', color: '#fff' }} /></label>
+      </div>
       <select value={placement} onChange={(e) => setPlacement(e.target.value)} style={{ padding: 11, borderRadius: 10, background: '#111', color: '#fff' }}>
         <option value="all">كل التطبيقات</option><option value="shop">تطبيق العملاء</option><option value="admin">تطبيق الإدارة</option><option value="delivery">تطبيق المندوب</option>
       </select>
