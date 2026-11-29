@@ -1,4 +1,5 @@
  "use client";
+import { useAdminToken } from "../admin-token";
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -10,7 +11,7 @@ const input:CSSProperties={width:"100%",padding:11,border:"1px solid #ead2df",bo
 export default function VariantsPage(){
  const [productId,setProductId]=useState("");
  useEffect(()=>{setProductId(new URLSearchParams(window.location.search).get("product")||"");},[]);
- const [token,setToken]=useState(""); const [variants,setVariants]=useState<Variant[]>([]); const [product,setProduct]=useState<{name_ar:string}|null>(null);
+ const [token,setToken]=useAdminToken(); const [variants,setVariants]=useState<Variant[]>([]); const [product,setProduct]=useState<{name_ar:string}|null>(null);
  const [draft,setDraft]=useState<Draft>(empty); const [editing,setEditing]=useState<string|null>(null); const [form,setForm]=useState(false);
  const [busy,setBusy]=useState(false); const [notice,setNotice]=useState("أدخل رمز الإدارة لتحميل المتغيرات.");
  const request=useCallback(async(path:string,init:RequestInit={})=>{const r=await fetch(`${API}${path}`,{...init,headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`,...(init.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.message||"تعذر تنفيذ العملية");return d;},[token]);

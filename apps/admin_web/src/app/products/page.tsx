@@ -1,4 +1,5 @@
 "use client";
+import { useAdminToken } from "../admin-token";
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -10,7 +11,7 @@ const empty: Draft = { sku: "", nameAr: "", nameEn: "", descriptionAr: "", descr
 const field: CSSProperties = { width: "100%", padding: 11, border: "1px solid #ead2df", borderRadius: 10, background: "#fff", color: "#382333" };
 
 export default function ProductsPage() {
-  const [token, setToken] = useState(""); const [products, setProducts] = useState<Product[]>([]); const [categories, setCategories] = useState<Category[]>([]);
+  const [token,setToken]=useAdminToken(); const [products, setProducts] = useState<Product[]>([]); const [categories, setCategories] = useState<Category[]>([]);
   const [draft, setDraft] = useState<Draft>(empty); const [editing, setEditing] = useState<string | null>(null); const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false); const [notice, setNotice] = useState("أدخل رمز الإدارة لتحميل المنتجات وإدارتها."); const [showForm, setShowForm] = useState(false);
   const request = useCallback(async (path: string, init: RequestInit = {}) => { const r = await fetch(`${API}${path}`, { ...init, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(init.headers || {}) } }); const d = await r.json(); if (!r.ok) throw new Error(d.message || "تعذر تنفيذ العملية"); return d; }, [token]);

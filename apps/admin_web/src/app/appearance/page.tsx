@@ -1,4 +1,5 @@
 'use client';
+import { useAdminToken } from "../admin-token";
 import { useCallback, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 
@@ -14,7 +15,7 @@ const templates:{id:Theme['template'];name:string;colors:Theme['colors']}[]=[
 ];
 const scopes:{id:Scope;name:string}[]=[{id:'global',name:'الهوية العامة'},{id:'customer',name:'تطبيق العميل'},{id:'admin',name:'تطبيق الإدارة'},{id:'courier',name:'تطبيق المندوب'},{id:'web',name:'لوحة الويب'}];
 export default function AppearancePage(){
- const [token,setToken]=useState('');const [scope,setScope]=useState<Scope>('global');const [previewTarget,setPreviewTarget]=useState<Exclude<Scope,'global'>>('customer');const [theme,setTheme]=useState<Theme>(defaults);const [drafts,setDrafts]=useState<Record<string,Theme>>({});const [notice,setNotice]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [templateName,setTemplateName]=useState('');
+ const [token,setToken]=useAdminToken();const [scope,setScope]=useState<Scope>('global');const [previewTarget,setPreviewTarget]=useState<Exclude<Scope,'global'>>('customer');const [theme,setTheme]=useState<Theme>(defaults);const [drafts,setDrafts]=useState<Record<string,Theme>>({});const [notice,setNotice]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [templateName,setTemplateName]=useState('');
  const request=useCallback(async(path:string,init:RequestInit={})=>{const r=await fetch(`${API}${path}`,{...init,headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,...init.headers}});const d=await r.json();if(!r.ok)throw new Error(d.message||'تعذر تنفيذ العملية');return d;},[token]);
  async function load(){try{setBusy(true);const d=await request('/admin/design-settings');const map:Record<string,Theme>={};for(const x of d.settings||[])map[x.scope]=x.draft;setDrafts(map);setTheme(map[scope]||defaults);setError('');}catch(e){setError(e instanceof Error?e.message:'تعذر تحميل الإعدادات');}finally{setBusy(false);}}
  useEffect(()=>{if(token)load();},[token]);

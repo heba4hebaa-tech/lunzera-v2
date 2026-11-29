@@ -1,4 +1,5 @@
 "use client";
+import { useAdminToken } from "../../admin-token";
 import {useCallback,useEffect,useMemo,useState} from "react";
 type P="messenger"|"whatsapp"|"instagram";
 type C={id:string;provider:P;participantId:string;participantName:string;status:string;lastMessage?:string;lastMessageAt?:string;unreadCount:number;assignedToUserId?:string|null;assigneeName?:string|null};
@@ -8,7 +9,7 @@ const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||"http://localhost:4000/api";
 const CH:Record<P,{name:string;key:string}>={messenger:{name:"Messenger",key:"meta"},whatsapp:{name:"WhatsApp",key:"whatsapp"},instagram:{name:"Instagram",key:"instagram"}};
 const field={padding:10,background:"#111",color:"white",border:"1px solid #655538",borderRadius:9};
 export default function UnifiedInbox(){
- const[token,setToken]=useState("");const[rows,setRows]=useState<C[]>([]);const[chosen,setChosen]=useState<C|null>(null);const[msgs,setMsgs]=useState<M[]>([]);const[q,setQ]=useState("");const[filter,setFilter]=useState("all");const[draft,setDraft]=useState("");const[busy,setBusy]=useState(false);const[note,setNote]=useState("أدخل رمز دخول الإدارة لعرض المحادثات الموحدة.");
+ const [token,setToken]=useAdminToken();const[rows,setRows]=useState<C[]>([]);const[chosen,setChosen]=useState<C|null>(null);const[msgs,setMsgs]=useState<M[]>([]);const[q,setQ]=useState("");const[filter,setFilter]=useState("all");const[draft,setDraft]=useState("");const[busy,setBusy]=useState(false);const[note,setNote]=useState("أدخل رمز دخول الإدارة لعرض المحادثات الموحدة.");
  const[agents,setAgents]=useState<Agent[]>([]);const[history,setHistory]=useState<Assignment[]>([]);const[notes,setNotes]=useState<Note[]>([]);const[noteDraft,setNoteDraft]=useState("");const[saved,setSaved]=useState<Saved[]>([]);const[savedTitle,setSavedTitle]=useState("");const[savingReply,setSavingReply]=useState(false);const[metrics,setMetrics]=useState<Record<string,number>|null>(null);
  const headers=useMemo(()=>({Authorization:`Bearer ${token}`}),[token]);
  const refresh=useCallback(async()=>{if(!token)return;setBusy(true);try{const all=await Promise.allSettled((Object.keys(CH) as P[]).map(async p=>{const params=new URLSearchParams({status:filter,q,limit:"60"});const r=await fetch(`${API}/admin/${CH[p].key}/conversations?${params}`,{headers});if(!r.ok)throw Error(`${CH[p].name}: ${r.status}`);const d=await r.json();return(d.conversations||[]).map((x:Omit<C,"provider">)=>({...x,provider:p}));}));const merged:C[]=all.flatMap(x=>x.status==="fulfilled"?x.value:[]).sort((a,b)=>new Date(b.lastMessageAt||0).getTime()-new Date(a.lastMessageAt||0).getTime());setRows(merged);const failed=all.filter(x=>x.status==="rejected").length;setNote(`تم تحميل ${merged.length} محادثة.${failed?` تعذر تحميل ${failed} قناة؛ بقية القنوات ما زالت متاحة.`:""}`);}catch(e){setNote(e instanceof Error?e.message:"تعذر تحميل الصندوق.");}finally{setBusy(false);}},[token,q,filter,headers]);

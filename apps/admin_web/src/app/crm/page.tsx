@@ -1,9 +1,10 @@
 "use client";
+import { useAdminToken } from "../admin-token";
 import {useCallback,useEffect,useState} from "react";
 const gold="#d5ad63",panel:any={background:"#1c1a17",border:"1px solid #65502f",borderRadius:14,padding:16,marginTop:14},field:any={background:"#121212",color:"#f5ead4",border:"1px solid #65502f",borderRadius:8,padding:10,margin:5,maxWidth:"100%"};
 const btn=(on=false):any=>({background:on?gold:"#29241c",color:on?"#17130c":"#f5ead4",border:"1px solid #80653a",padding:"9px 13px",borderRadius:8,cursor:"pointer",margin:3});
 export default function CRMPage(){
- const [token,setToken]=useState(""),[customers,setCustomers]=useState<any[]>([]),[tags,setTags]=useState<any[]>([]),[selected,setSelected]=useState<any>(null),[q,setQ]=useState(""),[notice,setNotice]=useState(""),[note,setNote]=useState(""),[task,setTask]=useState(""),[tagName,setTagName]=useState(""),[points,setPoints]=useState(""),[reason,setReason]=useState("");
+ const [token,setToken]=useAdminToken(),[customers,setCustomers]=useState<any[]>([]),[tags,setTags]=useState<any[]>([]),[selected,setSelected]=useState<any>(null),[q,setQ]=useState(""),[notice,setNotice]=useState(""),[note,setNote]=useState(""),[task,setTask]=useState(""),[tagName,setTagName]=useState(""),[points,setPoints]=useState(""),[reason,setReason]=useState("");
  const api=useCallback(async(path:string,options:any={})=>{const r=await fetch(`${process.env.NEXT_PUBLIC_API_URL||"http://localhost:4000/api"}${path}`,{...options,headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`,...options.headers}});const d=await r.json();if(!r.ok)throw new Error(d.message||"تعذر تنفيذ الطلب");return d},[token]);
  const load=useCallback(async()=>{if(!token)return;try{const [c,t]=await Promise.all([api(`/admin/crm/customers?q=${encodeURIComponent(q)}`),api("/admin/crm/tags")]);setCustomers(c.customers||[]);setTags(t.tags||[]);setNotice("تم تحديث بيانات CRM")}catch(e){setNotice(e instanceof Error?e.message:"حدث خطأ")}},[api,token,q]);
  useEffect(()=>{if(token)load()},[token,load]);

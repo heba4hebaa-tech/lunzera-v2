@@ -1,4 +1,5 @@
 "use client";
+import { useAdminToken } from "../../admin-token";
 import { useCallback, useEffect, useState } from "react";
 
 type Conversation = { id:string; participantId:string; participantName:string; status:string; lastMessage?:string; lastMessageAt?:string; unreadCount:number };
@@ -6,7 +7,7 @@ type Message = { id:string; direction:"inbound"|"outbound"; text?:string; status
 const API = process.env.NEXT_PUBLIC_LUNZERA_API_URL || "http://localhost:4000/api";
 
 export default function SocialInboxPage(){
-  const [token,setToken]=useState("");
+  const [token,setToken]=useAdminToken();
   const [connected,setConnected]=useState<boolean|null>(null);
   const [conversations,setConversations]=useState<Conversation[]>([]);
   const [selected,setSelected]=useState<Conversation|null>(null);

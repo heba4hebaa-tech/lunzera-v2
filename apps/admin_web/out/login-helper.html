@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUNZERA — الحصول على رمز JWT</title>
+<style>
+  body{margin:0;min-height:100vh;background:#0f0f14;color:#f8f8f8;font-family:Arial,sans-serif;display:grid;place-items:center;padding:24px}
+  .box{width:min(560px,100%);background:#1c1a17;border:1px solid #65502f;border-radius:18px;padding:28px}
+  h1{margin:0 0 8px;color:#d4af37;font-size:22px}
+  p{color:#b9aa91;line-height:1.7}
+  label{display:block;margin-top:16px;font-weight:700;color:#e6c37d}
+  input,textarea{width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #65502f;background:#111;color:#fff;font-family:monospace}
+  button{margin-top:18px;padding:12px 22px;border:0;border-radius:10px;background:#d4af37;color:#111;font-weight:800;cursor:pointer}
+  button:disabled{opacity:.6;cursor:not-allowed}
+  a{color:#d4af37}
+  .msg{margin-top:14px;color:#e9bd76;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>LUNZERA — رمز دخول الإدارة</h1>
+  <p>أدخل بيانات حساب المدير، وستحصل على رمز JWT الصالح للصق في لوحة الإدارة.</p>
+  <label>البريد الإلكتروني<input id="email" type="email" dir="ltr" placeholder="admin@lunzera.app"></label>
+  <label>كلمة المرور<input id="password" type="password" dir="ltr"></label>
+  <button id="go">توليد الرمز</button>
+  <div class="msg" id="msg"></div>
+  <div id="result" hidden>
+    <label>رمز JWT (انسخه كاملاً)<textarea id="token" rows="5" readonly dir="ltr"></textarea></label>
+    <button id="copy">نسخ الرمز</button>
+    <p style="margin-top:18px"><a href="/">← العودة إلى لوحة الإدارة</a></p>
+  </div>
+</div>
+<script>
+const API='https://lunzera-api.onrender.com/api';
+const $=id=>document.getElementById(id);
+$('go').onclick=async()=>{
+  $('msg').textContent='جارٍ الاتصال...';
+  try{
+    const r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:$('email').value.trim(),password:$('password').value})});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.message||'فشل تسجيل الدخول');
+    $('token').value=d.token;
+    $('result').hidden=false;
+    $('msg').textContent='تم توليد الرمز. انسخه ثم الصقه في حقل JWT بلوحة الإدارة.';
+  }catch(e){$('msg').textContent=e.message||'تعذر الاتصال بالخادم';}
+};
+$('copy').onclick=async()=>{await navigator.clipboard.writeText($('token').value);$('msg').textContent='تم نسخ الرمز.';};
+</script>
+</body>
+</html>

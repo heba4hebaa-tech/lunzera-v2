@@ -1,8 +1,9 @@
 'use client';
+import { useAdminToken } from "../admin-token";
 import {useCallback,useEffect,useState} from 'react';
 const gold='#d5ad63';
 export default function MarketingPage(){
- const [token,setToken]=useState('');const [posts,setPosts]=useState<any[]>([]);const [campaigns,setCampaigns]=useState<any[]>([]);const [tab,setTab]=useState('posts');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+ const [token,setToken]=useAdminToken();const [posts,setPosts]=useState<any[]>([]);const [campaigns,setCampaigns]=useState<any[]>([]);const [tab,setTab]=useState('posts');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
  const [title,setTitle]=useState('');const [body,setBody]=useState('');const [channel,setChannel]=useState('instagram');const [scheduledAt,setScheduledAt]=useState('');const [campaignName,setCampaignName]=useState('');
  const api=useCallback(async(path:string,options:any={})=>{const r=await fetch(`${process.env.NEXT_PUBLIC_API_URL||'http://localhost:4000/api'}${path}`,{...options,headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,...options.headers}});const d=await r.json();if(!r.ok)throw new Error(d.message||'تعذر تنفيذ الطلب');return d},[token]);
  const load=useCallback(async()=>{if(!token)return;setBusy(true);try{const [p,c]=await Promise.all([api('/admin/marketing/calendar'),api('/admin/marketing/campaigns')]);setPosts(p.posts||[]);setCampaigns(c.campaigns||[]);setMessage('تم تحديث البيانات')}catch(e){setMessage(e instanceof Error?e.message:'حدث خطأ')}finally{setBusy(false)}},[api,token]);

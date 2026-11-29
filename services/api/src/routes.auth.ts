@@ -80,6 +80,26 @@ router.post('/login', loginLimiter, async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(72),
+  newPassword: z.string().min(10).max(72)
+});
+
+router.post('/change-password', requireAuth, async (req, res, next) => {
+  try {
+    const parsed = changePasswordSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: 'كلمة المرور الجديدة يجب ألا تقل عن 10 أحرف.' });
+    const { currentPassword, newPassword } = parsed.data;
+    const result = await pool.query('SELECT password_hash FROM users WHERE id=$1 LIMIT 1', [req.authUser!.id]);
+    const row = result.rows[0];
+    if (!row?.password_hash || !(await bcrypt.compare(currentPassword, row.password_hash))) {
+      return res.status(401).json({ success: false, message: 'كلمة المرور الحالية غير صحيحة.' });
+    }
+    await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2', [await bcrypt.hash(newPassword, 12), req.authUser!.id]);
+    return res.json({ success: true, message: 'تم تغيير كلمة المرور بنجاح.' });
+  } catch (error) { return next(error); }
+});
+
 router.get('/me', requireAuth, async (req, res, next) => {
   try {
     const result = await pool.query(

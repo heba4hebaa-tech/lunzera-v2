@@ -1,10 +1,11 @@
 'use client';
+import { useAdminToken } from "../admin-token";
 import {useCallback,useEffect,useState} from 'react';
 const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||'http://localhost:4000/api';
 type Category={id:string,nameAr:string,nameEn?:string,slug:string,parentId?:string|null,sortOrder:number,isActive:boolean};
 type Coupon={id:string,code:string,description?:string,discountType:'percent'|'fixed',discountValue:number,minSubtotalLyd:number,maxDiscountLyd:number|null,usageLimit:number|null,perUserLimit:number,expiresAt?:string|null,isActive:boolean,redeemedCount:number};
 export default function CatalogAdmin(){
- const [token,setToken]=useState(''),[ready,setReady]=useState(false),[categories,setCategories]=useState<Category[]>([]),[coupons,setCoupons]=useState<Coupon[]>([]),[msg,setMsg]=useState(''),[err,setErr]=useState('');
+ const [token,setToken]=useAdminToken(),[ready,setReady]=useState(false),[categories,setCategories]=useState<Category[]>([]),[coupons,setCoupons]=useState<Coupon[]>([]),[msg,setMsg]=useState(''),[err,setErr]=useState('');
  const [catName,setCatName]=useState(''),[catSlug,setCatSlug]=useState('');
  const [couponCode,setCouponCode]=useState(''),[discountType,setDiscountType]=useState<'percent'|'fixed'>('percent'),[discountValue,setDiscountValue]=useState('10'),[minSubtotal,setMinSubtotal]=useState('0'),[usageLimit,setUsageLimit]=useState(''),[expiry,setExpiry]=useState('');
  const call=useCallback(async(path:string,init:RequestInit={})=>{const r=await fetch(API+path,{...init,headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,...init.headers}});const d=await r.json();if(!r.ok)throw new Error(d.message||'فشل الطلب');return d;},[token]);

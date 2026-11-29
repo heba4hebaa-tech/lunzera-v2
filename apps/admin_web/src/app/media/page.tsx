@@ -1,4 +1,5 @@
 "use client";
+import { useAdminToken } from "../admin-token";
 import { useCallback, useEffect, useState } from "react";
 
 const API = process.env.NEXT_PUBLIC_LUNZERA_API_URL || "http://localhost:4000/api";
@@ -6,7 +7,7 @@ type MediaItem = { key: string; sizeBytes: number; lastModified: string | null; 
 type UploadResult = { publicUrl: string; key: string };
 
 export default function MediaLibraryPage() {
-  const [token, setToken] = useState("");
+  const [token,setToken]=useAdminToken();
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("أدخل رمز الإدارة لعرض المكتبة وإدارة الصور.");

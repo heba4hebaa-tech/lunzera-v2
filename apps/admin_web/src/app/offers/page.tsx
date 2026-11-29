@@ -1,9 +1,10 @@
 'use client';
+import { useAdminToken } from "../admin-token";
 import { useCallback, useEffect, useState } from 'react';
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000/api';
 export default function OffersAdminPage(){
-  const [token,setToken]=useState('');
+  const [token,setToken]=useAdminToken();
   const [products,setProducts]=useState<any[]>([]);
   const [offers,setOffers]=useState<any[]>([]);
   const [productId,setProductId]=useState('');
