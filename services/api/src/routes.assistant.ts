@@ -14,6 +14,37 @@ router.get('/admin/assistant/status', requireAuth, requireAdmin, (_req, res) => 
 });
 
 // Generates a draft only. It never sends messages to customers or social platforms.
+// AI-generated product description (Arabic + English). Draft only; never persisted automatically.
+router.post('/admin/ai/product-description', requireAuth, requireAdmin, limiter, async (req, res) => {
+  const parsed = z.object({
+    nameAr: z.string().trim().min(2).max(160),
+    nameEn: z.string().trim().max(160).optional(),
+    categoryAr: z.string().trim().max(120).optional(),
+    notes: z.string().trim().max(1000).optional(),
+    language: z.enum(['ar','en']).default('ar')
+  }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success:false, message:'بيانات المنتج غير صحيحة.' });
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return res.status(503).json({ success:false, code:'AI_DISABLED', message:'المساعد غير مفعّل. أضف OPENAI_API_KEY إلى بيئة الخادم ثم أعد تشغيل API.' });
+  const { nameAr, nameEn, categoryAr, notes, language } = parsed.data;
+  const prompt = language === 'ar'
+    ? `اكتب وصفاً تسويقياً موجزاً (3-5 جمل) بالعربية لمنتج متجر LUNZERA. لا تخترع سعراً أو مخزوناً أو سياسة شحن. المنتج: ${nameAr}${nameEn ? ' / '+nameEn : ''}${categoryAr ? '. الفئة: '+categoryAr : ''}${notes ? '. ملاحظات: '+notes : ''}`
+    : `Write a concise (3-5 sentences) English marketing description for a LUNZERA product. Do not invent price, stock, or shipping policy. Product: ${nameEn || nameAr}${categoryAr ? '. Category: '+categoryAr : ''}${notes ? '. Notes: '+notes : ''}`;
+  try {
+    const response = await fetch('https://api.openai.com/v1/responses', {
+      method:'POST', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${apiKey}` },
+      body:JSON.stringify({ model, instructions:'أنت مساعد كتابة لمتجر أزياء LUNZERA. أخرج نصاً مقترحاً فقط.', input: prompt })
+    });
+    const data = await response.json() as { output_text?:string; error?:{message?:string} };
+    if (!response.ok) return res.status(502).json({ success:false, message:data.error?.message || 'تعذر إنشاء الوصف من مزود الذكاء الاصطناعي.' });
+    const description = (data.output_text || '').trim();
+    if (!description) return res.status(502).json({ success:false, message:'لم يرجع المساعد نصاً قابلاً للاستخدام.' });
+    return res.json({ success:true, description, language, requiresHumanApproval:true, autoSaved:false });
+  } catch {
+    return res.status(502).json({ success:false, message:'تعذر الاتصال بخدمة المساعد حالياً.' });
+  }
+});
+
 router.post('/admin/assistant/draft', requireAuth, requireAdmin, limiter, async (req, res) => {
   const parsed = z.object({
     task: z.enum(['customer_reply','product_caption','campaign_ideas','rewrite']),
