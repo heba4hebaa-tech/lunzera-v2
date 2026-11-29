@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import cors from 'cors';
 import helmet from 'helmet';
 import authRoutes from './routes.auth';
+import socialAuthRoutes from './routes.socialauth';
 import catalogRoutes from './routes.catalog';
 import commerceRoutes from './routes.commerce';
 import adminRoutes from './routes.admin';
