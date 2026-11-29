@@ -71,6 +71,7 @@ export function createApp() {
     next();
   });
   app.use('/api/auth', authRoutes);
+  app.use('/api', socialAuthRoutes);
   app.use('/api', catalogRoutes);
   app.use('/api', featureRoutes);
   app.use('/api', packRoutes);
