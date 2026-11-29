@@ -35,7 +35,7 @@ export function createApp() {
     (req as express.Request & { requestId?: string }).requestId = requestId;
     next();
   });
-  app.use(helmet());
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cors({ origin: config.corsOrigin.split(',').map((v) => v.trim()) }));
   app.use(express.json({ limit: '1mb', verify: (req, _res, buffer) => {
     // body-parser types `req` as http.IncomingMessage, which has no originalUrl.
