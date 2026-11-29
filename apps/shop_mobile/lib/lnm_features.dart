@@ -63,9 +63,10 @@ class _LnmBannerState extends State<LnmBanner> {
 
 /// Notification bell with unread badge and a simple inbox.
 class LnmNotificationsButton extends StatefulWidget {
-  const LnmNotificationsButton({super.key, required this.apiBaseUrl, this.token, this.color});
+  const LnmNotificationsButton({super.key, required this.apiBaseUrl, this.token, this.tokenProvider, this.color});
   final String apiBaseUrl;
   final String? token;
+  final String? Function()? tokenProvider;
   final Color? color;
 
   @override
@@ -81,10 +82,13 @@ class _LnmNotificationsButtonState extends State<LnmNotificationsButton> {
     _load();
   }
 
-  Future<Map<String, String>> _headers() async => {
-        'Accept': 'application/json',
-        if (widget.token != null && widget.token!.isNotEmpty) 'Authorization': 'Bearer ${widget.token}',
-      };
+  Future<Map<String, String>> _headers() async {
+    final t = widget.tokenProvider?.call() ?? widget.token;
+    return {
+      'Accept': 'application/json',
+      if (t != null && t.isNotEmpty) 'Authorization': 'Bearer $t',
+    };
+  }
 
   Future<void> _load() async {
     try {
@@ -103,7 +107,8 @@ class _LnmNotificationsButtonState extends State<LnmNotificationsButton> {
           color: widget.color,
           icon: const Icon(Icons.notifications_none),
           onPressed: () async {
-            await Navigator.of(context).push(MaterialPageRoute(builder: (_) => LnmNotificationsPage(apiBaseUrl: widget.apiBaseUrl, token: widget.token)));
+            final t = widget.tokenProvider?.call() ?? widget.token;
+            await Navigator.of(context).push(MaterialPageRoute(builder: (_) => LnmNotificationsPage(apiBaseUrl: widget.apiBaseUrl, token: t)));
             await _load();
           },
         ),
