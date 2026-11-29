@@ -92,7 +92,7 @@ router.patch('/admin/orders/:id/status',async(req,res,next)=>{
         }
       }
     }
-    await client.query(`UPDATE orders SET status=$2,admin_notes=COALESCE($3,admin_notes),updated_at=NOW(),cancelled_at=CASE WHEN $2='cancelled' THEN NOW() ELSE cancelled_at END WHERE id=$1`,[id.data,newStatus,body.data.adminNotes||null]);
+    await client.query(`UPDATE orders SET status=$2::text,admin_notes=COALESCE($3,admin_notes),updated_at=NOW(),cancelled_at=CASE WHEN $2::text='cancelled' THEN NOW() ELSE cancelled_at END WHERE id=$1`,[id.data,newStatus,body.data.adminNotes||null]);
     await client.query(`INSERT INTO order_status_events(order_id,from_status,to_status,actor_user_id,note) VALUES($1,$2,$3,$4,$5)`,[id.data,oldStatus,newStatus,req.authUser!.id,body.data.adminNotes||null]);
     await client.query(`INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,details) VALUES($1,'order.status_changed','order',$2,$3)`,[req.authUser!.id,id.data,JSON.stringify({from:oldStatus,to:newStatus})]);
     await client.query('COMMIT');
