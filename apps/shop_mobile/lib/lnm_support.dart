@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -14,12 +15,25 @@ class SupportChatPage extends StatefulWidget {
 class _SupportChatPageState extends State<SupportChatPage> {
   final controller = TextEditingController();
   List<Map<String, dynamic>> _messages = [];
+  List<String> _canned = [];
   String? _threadId;
+  Timer? _timer;
 
   Map<String, String> get _h => {'Content-Type': 'application/json', 'Authorization': 'Bearer ${widget.token}'};
 
   @override
-  void initState() { super.initState(); _start(); }
+  void initState() {
+    super.initState();
+    _start();
+    _timer = Timer.periodic(const Duration(seconds: 10), (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    controller.dispose();
+    super.dispose();
+  }
 
   Future<void> _start() async {
     try {
@@ -27,21 +41,31 @@ class _SupportChatPageState extends State<SupportChatPage> {
       _threadId = jsonDecode(t.body)['threadId']?.toString();
       await _load();
     } catch (_) {}
+    try {
+      final c = await http.get(Uri.parse('${widget.apiBaseUrl}/support/canned'), headers: _h).timeout(const Duration(seconds: 12));
+      if (c.statusCode == 200 && mounted) {
+        setState(() => _canned = (jsonDecode(c.body)['items'] as List? ?? []).map((x) => x.toString()).toList());
+      }
+    } catch (_) {}
   }
 
   Future<void> _load() async {
     try {
       final r = await http.get(Uri.parse('${widget.apiBaseUrl}/support/messages'), headers: _h).timeout(const Duration(seconds: 12));
-      if (r.statusCode == 200 && mounted) setState(() => _messages = (jsonDecode(r.body)['messages'] as List? ?? []).map((x) => Map<String, dynamic>.from(x)).toList());
+      if (r.statusCode == 200 && mounted) {
+        setState(() => _messages = (jsonDecode(r.body)['messages'] as List? ?? []).map((x) => Map<String, dynamic>.from(x)).toList());
+      }
     } catch (_) {}
   }
 
   Future<void> _send() async {
     final text = controller.text.trim();
     if (text.isEmpty) return;
-    await http.post(Uri.parse('${widget.apiBaseUrl}/support/messages'), headers: _h, body: jsonEncode({'body': text})).timeout(const Duration(seconds: 12));
-    controller.clear();
-    await _load();
+    try {
+      await http.post(Uri.parse('${widget.apiBaseUrl}/support/messages'), headers: _h, body: jsonEncode({'body': text})).timeout(const Duration(seconds: 12));
+      controller.clear();
+      await _load();
+    } catch (_) {}
   }
 
   @override
@@ -68,10 +92,26 @@ class _SupportChatPageState extends State<SupportChatPage> {
               )).toList(),
             ),
           ),
+          if (_canned.isNotEmpty)
+            SizedBox(
+              height: 42,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                children: _canned.map((c) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: ActionChip(
+                    label: Text(c, style: const TextStyle(fontSize: 12)),
+                    onPressed: () => controller.text = c,
+                  ),
+                )).toList(),
+              ),
+            ),
           Row(children: [
             Expanded(child: TextField(controller: controller, decoration: const InputDecoration(labelText: 'اكتب رسالتك', border: OutlineInputBorder()))),
             IconButton(onPressed: _send, icon: const Icon(Icons.send, color: Color(0xFFC21868))),
           ]),
+          const SizedBox(height: 6),
         ]),
       ),
     );

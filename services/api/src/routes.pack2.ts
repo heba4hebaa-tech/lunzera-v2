@@ -287,6 +287,15 @@ router.get('/orders/:id/tracking', requireAuth, async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+// ---- Canned replies used by the support inbox ----
+router.get('/support/canned', requireAuth, async (_req, res, next) => {
+  try {
+    const r = await pool.query("SELECT value FROM app_settings WHERE key='canned_replies'");
+    const items = Array.isArray(r.rows[0]?.value?.items) ? r.rows[0].value.items : [];
+    return res.json({ success: true, items: items.filter((x: unknown) => typeof x === 'string').slice(0, 30) });
+  } catch (error) { return next(error); }
+});
+
 // ---- System health dashboard (API, DB, push, webhooks, queues) ----
 router.get('/admin/system-health', requireAuth, requireAdmin, async (_req, res, next) => {
   try {

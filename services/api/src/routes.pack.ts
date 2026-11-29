@@ -42,7 +42,7 @@ router.get('/admin/export/:kind', requireAuth, requireAdmin, async (req, res, ne
 router.get('/products/:id/reviews', async (req, res, next) => {
   try {
     const r = await pool.query(
-      `SELECT r.id,r.rating,r.body_ar,r.created_at,u.full_name FROM product_reviews r
+      `SELECT r.id,r.rating,r.body_ar,r.created_at,r.image_urls AS "imageUrls",u.full_name FROM product_reviews r
        JOIN users u ON u.id=r.user_id WHERE r.product_id=$1 AND r.is_approved=TRUE ORDER BY r.created_at DESC LIMIT 50`,
       [req.params.id],
     );
@@ -50,14 +50,23 @@ router.get('/products/:id/reviews', async (req, res, next) => {
   } catch (e) { return next(e); }
 });
 
+const reviewImage = z.string().trim().max(2048).refine(
+  (v) => v.startsWith('/api/media/') || /^https?:\/\//.test(v),
+  { message: 'رابط الصورة غير مقبول.' },
+);
+
 router.post('/products/:id/reviews', requireAuth, async (req, res, next) => {
   try {
-    const b = z.object({ rating: z.number().int().min(1).max(5), bodyAr: z.string().trim().min(3).max(2000) }).safeParse(req.body);
+    const b = z.object({
+      rating: z.number().int().min(1).max(5),
+      bodyAr: z.string().trim().min(3).max(2000),
+      imageUrls: z.array(reviewImage).max(3).optional(),
+    }).safeParse(req.body);
     if (!b.success) return res.status(400).json({ success: false, message: 'بيانات المراجعة غير صحيحة.' });
     await pool.query(
-      `INSERT INTO product_reviews(product_id,user_id,rating,body_ar,is_approved) VALUES($1,$2,$3,$4,FALSE)
-       ON CONFLICT(product_id,user_id) DO UPDATE SET rating=EXCLUDED.rating,body_ar=EXCLUDED.body_ar,is_approved=FALSE,created_at=NOW()`,
-      [req.params.id, req.authUser!.id, b.data.rating, b.data.bodyAr],
+      `INSERT INTO product_reviews(product_id,user_id,rating,body_ar,is_approved,image_urls) VALUES($1,$2,$3,$4,FALSE,$5)
+       ON CONFLICT(product_id,user_id) DO UPDATE SET rating=EXCLUDED.rating,body_ar=EXCLUDED.body_ar,image_urls=EXCLUDED.image_urls,is_approved=FALSE,created_at=NOW()`,
+      [req.params.id, req.authUser!.id, b.data.rating, b.data.bodyAr, JSON.stringify(b.data.imageUrls || [])],
     );
     return res.json({ success: true, message: 'تم إرسال المراجعة للمراجعة.' });
   } catch (e) { return next(e); }

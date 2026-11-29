@@ -1,14 +1,26 @@
 import { Router } from 'express';
+import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
 import { sendPushToRoles, pushConfigured } from './push';
+import { config } from './config';
 
 const router = Router();
 
 const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 const maxBytes = 4 * 1024 * 1024;
 const publicSettingKeys = new Set(['general', 'auto_reply', 'notifications']);
+
+/** Best-effort role of the caller when a token is present (banners are public). */
+function optionalRole(req: Parameters<typeof requireAuth>[0]): string | null {
+  const header = req.header('authorization');
+  if (!header?.startsWith('Bearer ')) return null;
+  try {
+    const payload = jwt.verify(header.slice(7), config.jwtSecret) as { userType?: unknown };
+    return typeof payload.userType === 'string' ? payload.userType : null;
+  } catch { return null; }
+}
 
 // Public: serve an uploaded image straight from the database.
 router.get('/media/:id', async (req, res, next) => {
@@ -47,17 +59,45 @@ router.post('/admin/media/upload', requireAuth, requireAdmin, async (req, res, n
   } catch (error) { return next(error); }
 });
 
+// Any signed-in user (a customer attaching photos to a review, a courier sharing proof).
+router.post('/media/upload', requireAuth, async (req, res, next) => {
+  try {
+    const parsed = z.object({
+      fileName: z.string().trim().max(180).optional(),
+      contentType: z.string().trim().max(100),
+      dataBase64: z.string().min(1),
+      thumbBase64: z.string().optional()
+    }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات الصورة غير صحيحة.' });
+    const { fileName, contentType, dataBase64, thumbBase64 } = parsed.data;
+    if (!allowedTypes.has(contentType)) return res.status(400).json({ success: false, message: 'الصور المدعومة: JPG و PNG و WebP و AVIF.' });
+    const bytes = Buffer.from(dataBase64, 'base64');
+    if (!bytes.length || bytes.length > 2 * 1024 * 1024) return res.status(400).json({ success: false, message: 'حجم الصورة يجب أن يكون أقل من 2 ميجابايت.' });
+    const used = await pool.query('SELECT COUNT(*)::int AS c FROM app_media WHERE created_by=$1', [req.authUser!.id]);
+    if (Number(used.rows[0].c) >= 60) return res.status(429).json({ success: false, message: 'وصلت الحد الأقصى للصور المسموح بها.' });
+    const thumb = thumbBase64 ? Buffer.from(thumbBase64, 'base64') : null;
+    const result = await pool.query(
+      'INSERT INTO app_media(content_type,data,thumb_data,file_name,created_by) VALUES($1,$2,$3,$4,$5) RETURNING id',
+      [contentType, bytes, thumb && thumb.length ? thumb : null, fileName || null, req.authUser!.id],
+    );
+    const id = result.rows[0].id;
+    return res.json({ success: true, id, url: `/api/media/${id}`, thumbUrl: thumb && thumb.length ? `/api/media/${id}?thumb=1` : undefined });
+  } catch (error) { return next(error); }
+});
+
 // Public banners for the mobile apps.
 router.get('/banners', async (req, res, next) => {
   try {
     const placement = String(req.query.placement || 'all').slice(0, 40);
+    const role = optionalRole(req);
     const result = await pool.query(
-      `SELECT id,title_ar,subtitle_ar,image_url,target_url,placement,sort_order
+      `SELECT id,title_ar,subtitle_ar,image_url,target_url,placement,sort_order,audience
        FROM app_banners WHERE is_active AND (placement=$1 OR placement='all')
+         AND (audience='all' OR audience=$2)
          AND (starts_at IS NULL OR starts_at <= NOW())
          AND (ends_at IS NULL OR ends_at >= NOW())
        ORDER BY sort_order, created_at DESC LIMIT 20`,
-      [placement],
+      [placement, role || ''],
     );
     return res.json({ success: true, banners: result.rows });
   } catch (error) { return next(error); }
@@ -81,6 +121,7 @@ const bannerSchema = z.object({
   imageUrl: z.string().trim().min(1).max(2048),
   targetUrl: z.string().trim().max(2048).optional().nullable(),
   placement: z.enum(['all', 'shop', 'admin', 'delivery']).default('all'),
+  audience: z.enum(['all', 'customer', 'admin', 'courier', 'staff']).default('all'),
   isActive: z.boolean().default(true),
   sortOrder: z.number().int().min(0).max(10000).default(0),
   startsAt: z.string().datetime().optional().nullable(),
@@ -93,9 +134,9 @@ router.post('/admin/banners', requireAuth, requireAdmin, async (req, res, next) 
     if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات الإعلان غير صحيحة.' });
     const b = parsed.data;
     const result = await pool.query(
-      `INSERT INTO app_banners(title_ar,subtitle_ar,image_url,target_url,placement,is_active,sort_order,starts_at,ends_at)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder, b.startsAt || null, b.endsAt || null],
+      `INSERT INTO app_banners(title_ar,subtitle_ar,image_url,target_url,placement,is_active,sort_order,starts_at,ends_at,audience)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder, b.startsAt || null, b.endsAt || null, b.audience],
     );
     return res.json({ success: true, id: result.rows[0].id });
   } catch (error) { return next(error); }
@@ -107,8 +148,8 @@ router.put('/admin/banners/:id', requireAuth, requireAdmin, async (req, res, nex
     if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات الإعلان غير صحيحة.' });
     const b = parsed.data;
     await pool.query(
-      `UPDATE app_banners SET title_ar=$1,subtitle_ar=$2,image_url=$3,target_url=$4,placement=$5,is_active=$6,sort_order=$7,starts_at=$8,ends_at=$9 WHERE id=$10`,
-      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder, b.startsAt || null, b.endsAt || null, req.params.id],
+      `UPDATE app_banners SET title_ar=$1,subtitle_ar=$2,image_url=$3,target_url=$4,placement=$5,is_active=$6,sort_order=$7,starts_at=$8,ends_at=$9,audience=$10 WHERE id=$11`,
+      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder, b.startsAt || null, b.endsAt || null, b.audience, req.params.id],
     );
     return res.json({ success: true });
   } catch (error) { return next(error); }
@@ -213,7 +254,7 @@ router.get('/admin/settings', requireAuth, requireAdmin, async (_req, res, next)
 router.put('/admin/settings/:key', requireAuth, requireAdmin, async (req, res, next) => {
   try {
     const key = String(req.params.key);
-    if (!['general', 'social', 'auto_reply', 'notifications', 'loyalty'].includes(key)) {
+    if (!['general', 'social', 'auto_reply', 'notifications', 'loyalty', 'canned_replies'].includes(key)) {
       return res.status(400).json({ success: false, message: 'مفتاح الإعدادات غير معروف.' });
     }
     const parsed = z.object({ value: z.record(z.unknown()) }).safeParse(req.body);

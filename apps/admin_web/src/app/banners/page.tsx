@@ -4,14 +4,14 @@ import { useAdminToken } from '../admin-token';
 import ImageUploader from '../../components/image-uploader';
 
 const API = process.env.NEXT_PUBLIC_LUNZERA_API_URL || (process.env.NODE_ENV === 'production' ? 'https://lunzera-api-v2.onrender.com/api' : 'http://localhost:4000/api');
-type Banner = { id: string; title_ar: string; subtitle_ar?: string; image_url: string; target_url?: string; placement: string; is_active: boolean; sort_order: number };
+type Banner = { id: string; title_ar: string; subtitle_ar?: string; image_url: string; target_url?: string; placement: string; audience?: string; is_active: boolean; sort_order: number };
 
 export default function BannersPage() {
   const [token] = useAdminToken();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [title, setTitle] = useState(''); const [subtitle, setSubtitle] = useState('');
   const [image, setImage] = useState(''); const [target, setTarget] = useState('');
-  const [placement, setPlacement] = useState('all'); const [active, setActive] = useState(true);
+  const [placement, setPlacement] = useState('all'); const [audience, setAudience] = useState('all'); const [active, setActive] = useState(true);
   const [startsAt, setStartsAt] = useState(''); const [endsAt, setEndsAt] = useState('');
   const [message, setMessage] = useState(''); const [error, setError] = useState('');
 
@@ -28,7 +28,7 @@ export default function BannersPage() {
     setError(''); setMessage('');
     if (!title.trim() || !image) { setError('أدخل العنوان وارفع صورة.'); return; }
     try {
-      await call('/admin/banners', { method: 'POST', body: JSON.stringify({ titleAr: title, subtitleAr: subtitle || null, imageUrl: image, targetUrl: target || null, placement, isActive: active, sortOrder: 0,
+      await call('/admin/banners', { method: 'POST', body: JSON.stringify({ titleAr: title, subtitleAr: subtitle || null, imageUrl: image, targetUrl: target || null, placement, audience, isActive: active, sortOrder: 0,
         startsAt: startsAt ? new Date(startsAt).toISOString() : null,
         endsAt: endsAt ? new Date(endsAt).toISOString() : null }) });
       setTitle(''); setSubtitle(''); setImage(''); setTarget(''); setStartsAt(''); setEndsAt(''); setMessage('تمت إضافة الإعلان.'); await load();
@@ -51,6 +51,9 @@ export default function BannersPage() {
       <select value={placement} onChange={(e) => setPlacement(e.target.value)} style={{ padding: 11, borderRadius: 10, background: '#111', color: '#fff' }}>
         <option value="all">كل التطبيقات</option><option value="shop">تطبيق العملاء</option><option value="admin">تطبيق الإدارة</option><option value="delivery">تطبيق المندوب</option>
       </select>
+      <select value={audience} onChange={(e) => setAudience(e.target.value)} style={{ padding: 11, borderRadius: 10, background: '#111', color: '#fff' }}>
+        <option value="all">يظهر للجميع</option><option value="customer">العملاء فقط</option><option value="admin">الإدارة فقط</option><option value="courier">المندوبين فقط</option><option value="staff">الموظفون فقط</option>
+      </select>
       <label><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> مفعّل</label>
       <button onClick={() => void save()} style={{ padding: '12px 20px', border: 0, borderRadius: 10, background: '#d4af37', color: '#111', fontWeight: 800, cursor: 'pointer' }}>إضافة الإعلان</button>
       {message && <p style={{ color: '#8fe0a0' }}>{message}</p>}{error && <p style={{ color: '#ff8b8b' }}>{error}</p>}
@@ -59,7 +62,7 @@ export default function BannersPage() {
       <h2>الإعلانات الحالية ({banners.length})</h2>
       {banners.map((b) => <article key={b.id} style={{ display: 'flex', gap: 14, alignItems: 'center', background: '#1c1a17', border: '1px solid #65502f', borderRadius: 12, padding: 12, marginBottom: 10 }}>
         <img src={b.image_url} alt="" style={{ width: 70, height: 50, objectFit: 'cover', borderRadius: 8 }} />
-        <div style={{ flex: 1 }}><b>{b.title_ar}</b><div style={{ color: '#b9aa91', fontSize: 13 }}>{b.subtitle_ar} · {b.placement} · {b.is_active ? 'مفعّل' : 'موقف'}</div></div>
+        <div style={{ flex: 1 }}><b>{b.title_ar}</b><div style={{ color: '#b9aa91', fontSize: 13 }}>{b.subtitle_ar} · {b.placement} · {b.audience && b.audience !== 'all' ? `لـ${b.audience}` : 'للجميع'} · {b.is_active ? 'مفعّل' : 'موقف'}</div></div>
         <button onClick={() => void remove(b.id)} style={{ padding: '8px 12px', border: 0, borderRadius: 8, background: '#a11', color: '#fff' }}>حذف</button>
       </article>)}
     </section>

@@ -21,6 +21,14 @@ export default function ReviewsPage() {
     {items.map((r) => <article key={r.id} style={{ background: '#1c1a17', border: '1px solid #65502f', borderRadius: 10, padding: 14, marginBottom: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{r.product}</b><span>⭐ {r.rating}</span></div>
       <p style={{ color: '#b9aa91' }}>{r.body_ar}</p>
+      {Array.isArray(r.image_urls) && r.image_urls.length > 0 && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+          {r.image_urls.map((u: string) => {
+            const full = u.startsWith('http') ? u : API.replace(/\/api$/, '') + u;
+            return <a key={u} href={full} target="_blank" rel="noreferrer"><img src={full} alt="" style={{ width: 70, height: 70, objectFit: 'cover', borderRadius: 8 }} /></a>;
+          })}
+        </div>
+      )}
       <small style={{ color: '#777' }}>{r.user} · {new Date(r.created_at).toLocaleString('ar')} · {r.is_approved ? 'معتمدة' : 'قيد المراجعة'}</small>
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
         {!r.is_approved && <button onClick={() => void approve(r.id, true)} style={{ padding: '8px 14px', border: 0, borderRadius: 8, background: '#2e7d32', color: '#fff' }}>اعتماد</button>}
