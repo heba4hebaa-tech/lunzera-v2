@@ -3,9 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAdminToken } from '../admin-token';
 
 const API = process.env.NEXT_PUBLIC_LUNZERA_API_URL || (process.env.NODE_ENV === 'production' ? 'https://lunzera-api-v2.onrender.com/api' : 'http://localhost:4000/api');
-type Key = 'general' | 'social' | 'auto_reply' | 'notifications';
+type Key = 'general' | 'social' | 'auto_reply' | 'notifications' | 'loyalty';
 const tabs: Array<[Key, string]> = [
-  ['general', 'عام'], ['social', 'مركز السوشيال ميديا'], ['auto_reply', 'الرد التلقائي'], ['notifications', 'التنبيهات'],
+  ['general', 'عام'], ['social', 'مركز السوشيال ميديا'], ['auto_reply', 'الرد التلقائي'], ['notifications', 'التنبيهات'], ['loyalty', 'الولاء والمخزون'],
 ];
 
 export default function SettingsPage() {
@@ -78,6 +78,14 @@ export default function SettingsPage() {
           <label>ساعات هادئة من<input type="time" value={String(draft.quietFrom ?? '')} onChange={(e) => set('quietFrom', e.target.value)} style={{ padding: 10, borderRadius: 10, background: '#111', color: '#fff' }} /></label>
           <label>إلى<input type="time" value={String(draft.quietTo ?? '')} onChange={(e) => set('quietTo', e.target.value)} style={{ padding: 10, borderRadius: 10, background: '#111', color: '#fff' }} /></label>
         </div>
+      </>}
+      {tab === 'loyalty' && <>
+        {toggle('enabled', 'تفعيل برنامج نقاط الولاء')}
+        {input('pointsPer100Lyd', 'نقاط لكل 100 د.ل')}
+        {input('redeemPoints', 'النقاط المطلوبة للاستبدال')}
+        {input('redeemValueLyd', 'قيمة القسيمة بالدينار')}
+        {input('lowStockThreshold', 'حد تنبيه المخزون المنخفض')}
+        <p style={{ color: '#b9aa91' }}>تُضاف النقاط تلقائياً عند تسليم الطلب، ويستطيع العميل تحويلها إلى قسيمة من التطبيق. فحص المخزون المنخفض من صفحة «الإرجاعات والمخزون».</p>
       </>}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
         <button onClick={async () => { const d = await call('/admin/settings/export'); const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lunzera-settings.json'; a.click(); }} style={{ padding: '8px 14px', borderRadius: 9, border: '1px solid #65502f', background: '#111', color: '#fff' }}>تصدير الإعدادات</button>

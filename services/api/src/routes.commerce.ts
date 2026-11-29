@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from './db';
 import { requireAuth } from './auth';
+import { scanLowStock } from './batch3';
 
 const router = Router();
 router.use(requireAuth);
@@ -371,6 +372,7 @@ router.post('/orders/checkout', async(req,res,next)=>{
     await client.query('DELETE FROM cart_items WHERE user_id=$1',[req.authUser!.id]);
     await client.query('COMMIT');
     res.status(201).json({success:true,replayed:false,order:{id:order.rows[0].id,orderNumber:order.rows[0].order_number,subtotalLyd:subtotal,deliveryFeeLyd:deliveryFee,discountLyd:discount,couponCode,totalLyd:total,status:'pending',paymentStatus:'unpaid'}});
+    void scanLowStock().catch(()=>undefined);
   }catch(error:any){
     await client.query('ROLLBACK');
     if(error?.message==='STOCK_CONFLICT') return res.status(409).json({success:false,message:'تغير المخزون أثناء إتمام الطلب. حدّث السلة وحاول مجدداً.'});

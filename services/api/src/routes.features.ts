@@ -213,7 +213,7 @@ router.get('/admin/settings', requireAuth, requireAdmin, async (_req, res, next)
 router.put('/admin/settings/:key', requireAuth, requireAdmin, async (req, res, next) => {
   try {
     const key = String(req.params.key);
-    if (!['general', 'social', 'auto_reply', 'notifications'].includes(key)) {
+    if (!['general', 'social', 'auto_reply', 'notifications', 'loyalty'].includes(key)) {
       return res.status(400).json({ success: false, message: 'مفتاح الإعدادات غير معروف.' });
     }
     const parsed = z.object({ value: z.record(z.unknown()) }).safeParse(req.body);

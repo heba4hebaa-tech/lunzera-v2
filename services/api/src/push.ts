@@ -16,6 +16,24 @@ export function pushConfigured(): boolean {
   return Boolean(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
 }
 
+export async function sendPushToUser(userId: string, title: string, body: string) {
+  if (!pushConfigured()) return { sent: 0, failed: 0, configured: false };
+  try {
+    const result = await pool.query('SELECT token FROM app_push_tokens WHERE user_id=$1', [userId]);
+    const tokens: string[] = result.rows.map((r) => r.token);
+    if (!tokens.length) return { sent: 0, failed: 0, configured: true };
+    const response = await getMessaging(adminApp()!).sendEachForMulticast({
+      tokens,
+      notification: { title, body },
+      data: { kind: 'lunzera_notification', clickAction: 'FLUTTER_NOTIFICATION_CLICK' },
+    });
+    return { sent: response.successCount, failed: response.failureCount, configured: true };
+  } catch (error) {
+    console.error('FCM user send failed:', error);
+    return { sent: 0, failed: 0, configured: true };
+  }
+}
+
 export async function sendPushToRoles(roles: string[], title: string, body: string, imageUrl?: string | null) {
   if (!pushConfigured()) return { sent: 0, failed: 0, configured: false };
   try {

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
 import { canViewOrderTracking } from './access.policy';
+import { awardLoyaltyForOrder } from './batch3';
 
 const router = Router();
 router.use(requireAuth);
@@ -95,7 +96,9 @@ router.patch('/courier/jobs/:orderId/status',courierOnly,async(req,res,next)=>{
       const remaining=await client.query(`SELECT 1 FROM courier_assignments WHERE courier_id=$1 AND status IN ('assigned','accepted','picked_up','out_for_delivery') LIMIT 1`,[req.authUser!.id]);
       if(!remaining.rowCount) await client.query(`DELETE FROM courier_location_updates WHERE courier_id=$1`,[req.authUser!.id]);
     }
-    await client.query('COMMIT');return res.json({success:true,status:nextStatus,orderStatus});
+    await client.query('COMMIT');
+    if(orderStatus==='delivered'){ void awardLoyaltyForOrder(id.data); }
+    return res.json({success:true,status:nextStatus,orderStatus});
   }catch(error){await client.query('ROLLBACK');next(error);}finally{client.release();}
 });
 

@@ -20,6 +20,10 @@ import 'lnm_push.dart';
 import 'lnm_reviews.dart';
 import 'lnm_delivery_otp.dart';
 import 'lnm_support.dart';
+import 'lnm_reset_password.dart';
+import 'lnm_loyalty.dart';
+import 'lnm_returns.dart';
+import 'lnm_tracking.dart';
 import 'package:geolocator/geolocator.dart';
 
 const apiBaseUrl = String.fromEnvironment(
@@ -438,6 +442,7 @@ class _AuthPageState extends State<AuthPage> {
     if(error != null) Padding(padding:const EdgeInsets.only(top:14), child:Text(error!, style:const TextStyle(color:Colors.red))),
     const SizedBox(height: 20), FilledButton(onPressed:busy ? null : submit, child:Padding(padding:const EdgeInsets.all(12), child:Text(busy ? 'جارٍ التنفيذ...' : registering ? 'إنشاء الحساب' : 'تسجيل الدخول'))),
     TextButton(onPressed:busy ? null : () => setState(() { registering=!registering; error=null; }), child:Text(registering ? 'لديك حساب؟ تسجيل الدخول' : 'ليس لديك حساب؟ أنشئي حساباً جديداً')),
+    if(!registering) TextButton(onPressed:busy ? null : () => showForgotPasswordDialog(context, apiBaseUrl), child:const Text('نسيتِ كلمة المرور؟')),
     const SizedBox(height:10), const Text('يتطلب الاتصال بخادم LUNZERA. عند إنشاء حساب، يجب أن تكون كلمة المرور 10 أحرف على الأقل.',textAlign:TextAlign.center,style:TextStyle(color:Colors.black54,fontSize:12))
   ])));
 }
@@ -525,6 +530,8 @@ class AccountPage extends StatelessWidget {
     const SizedBox(height:26),
     Card(child:ListTile(leading:const Icon(Icons.shopping_bag_outlined,color:Color(0xFFC21868)),title:const Text('طلباتي'),subtitle:const Text('متابعة الطلبات وحالاتها'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MyOrdersPage())))),
     const _NotificationCenterEntry(),
+    Card(child:ListTile(leading:const Icon(Icons.card_giftcard,color:Color(0xFFC21868)),title:const Text('نقاط الولاء'),subtitle:const Text('رصيدك واستبدال النقاط بقسائم'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>LoyaltyPage(apiBaseUrl:apiBaseUrl,token:CustomerSession.token??''))))),
+    Card(child:ListTile(leading:const Icon(Icons.keyboard_return,color:Color(0xFFC21868)),title:const Text('طلبات الإرجاع'),subtitle:const Text('حالة طلبات الإرجاع والاستبدال'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ReturnsPage(apiBaseUrl:apiBaseUrl,token:CustomerSession.token??''))))),
     Card(child:ListTile(leading:const Icon(Icons.support_agent,color:Color(0xFFC21868)),title:const Text('الدعم والمساعدة'),subtitle:const Text('تواصل معنا مباشرة'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SupportChatPage(apiBaseUrl:apiBaseUrl,token:CustomerSession.token??''))))),
     Card(child:ListTile(leading:const Icon(Icons.location_on_outlined,color:Color(0xFFC21868)),title:const Text('عناوين التوصيل'),subtitle:const Text('إضافة وحذف العناوين'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CustomerAddressesPage())))),
     const SizedBox(height:24), OutlinedButton.icon(onPressed:() async { await CustomerSession.logout(); if(context.mounted) Navigator.pop(context); }, icon:const Icon(Icons.logout), label:const Text('تسجيل الخروج'))
@@ -1366,6 +1373,11 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             Text('طريقة الدفع: ${paymentLabel(order?['paymentMethod']?.toString())}'),
           ]))),
           DeliveryOtpCard(apiBaseUrl: apiBaseUrl, orderId: widget.orderId, token: CustomerSession.token),
+          Row(children:[
+            Expanded(child:OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>TrackingPage(apiBaseUrl:apiBaseUrl,token:CustomerSession.token??'',orderId:widget.orderId))),icon:const Icon(Icons.map_outlined),label:const Text('تتبع مباشر ووقت الوصول'))),
+            const SizedBox(width: 10),
+            Expanded(child:OutlinedButton.icon(onPressed:()=>showReturnRequestDialog(context,apiBaseUrl,CustomerSession.token??'',widget.orderId),icon:const Icon(Icons.keyboard_return),label:const Text('إرجاع أو استبدال'))),
+          ]),
           _buildOrderProgress(),
           Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _CourierTrackingMap(location: courierLocation, destination: orderDestination),
