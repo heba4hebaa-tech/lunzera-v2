@@ -110,7 +110,7 @@ router.get('/products', async (req, res, next) => {
         pageValues
       );
       const ids: string[] = result.rows.map((r: any) => r.id);
-      let colorMap = new Map<string, Array<{ nameAr: string; nameEn: string; hex: string }>>();
+      let colorMap = new Map<string, Array<{ nameAr: string; nameEn: string; hex: string; imageUrl?: string | null }>>();
       if (ids.length) {
         const cr = await pool.query(
           `SELECT pv.product_id, c.name_ar, c.name_en, c.hex, pv.image_url FROM product_variants pv
