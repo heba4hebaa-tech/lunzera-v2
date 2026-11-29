@@ -91,15 +91,37 @@ router.get('/banners', async (req, res, next) => {
     const placement = String(req.query.placement || 'all').slice(0, 40);
     const role = optionalRole(req);
     const result = await pool.query(
-      `SELECT id,title_ar,subtitle_ar,image_url,target_url,placement,sort_order,audience
+      `SELECT id,title_ar,subtitle_ar,image_url,target_url,placement,sort_order,audience,ab_group
        FROM app_banners WHERE is_active AND (placement=$1 OR placement='all')
          AND (audience='all' OR audience=$2)
          AND (starts_at IS NULL OR starts_at <= NOW())
          AND (ends_at IS NULL OR ends_at >= NOW())
-       ORDER BY sort_order, created_at DESC LIMIT 20`,
+       ORDER BY sort_order, created_at DESC LIMIT 40`,
       [placement, role || ''],
     );
-    return res.json({ success: true, banners: result.rows });
+    const rows = result.rows as Array<Record<string, unknown>>;
+    // A/B testing: banners sharing an ab_group compete; serve exactly one variant (randomly) per group.
+    const byGroup = new Map<string, Array<Record<string, unknown>>>();
+    const output: Array<Record<string, unknown>> = [];
+    for (const row of rows) {
+      const group = typeof row.ab_group === 'string' && row.ab_group.trim() ? row.ab_group.trim() : null;
+      if (!group) { output.push(row); continue; }
+      const list = byGroup.get(group) || [];
+      list.push(row);
+      byGroup.set(group, list);
+    }
+    for (const list of byGroup.values()) {
+      const pick = list[Math.floor(Math.random() * list.length)];
+      output.push(pick);
+    }
+    output.sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0));
+    const served = output.slice(0, 20);
+    // count an impression for each served banner
+    if (served.length) {
+      const ids = served.map((r) => r.id);
+      await pool.query('UPDATE app_banners SET impressions=impressions+1 WHERE id = ANY($1::uuid[])', [ids]);
+    }
+    return res.json({ success: true, banners: served });
   } catch (error) { return next(error); }
 });
 
@@ -126,6 +148,7 @@ const bannerSchema = z.object({
   sortOrder: z.number().int().min(0).max(10000).default(0),
   startsAt: z.string().datetime().optional().nullable(),
   endsAt: z.string().datetime().optional().nullable(),
+  abGroup: z.string().trim().max(60).optional().nullable(),
 });
 
 router.post('/admin/banners', requireAuth, requireAdmin, async (req, res, next) => {
@@ -134,9 +157,9 @@ router.post('/admin/banners', requireAuth, requireAdmin, async (req, res, next) 
     if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات الإعلان غير صحيحة.' });
     const b = parsed.data;
     const result = await pool.query(
-      `INSERT INTO app_banners(title_ar,subtitle_ar,image_url,target_url,placement,is_active,sort_order,starts_at,ends_at,audience)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder, b.startsAt || null, b.endsAt || null, b.audience],
+      `INSERT INTO app_banners(title_ar,subtitle_ar,image_url,target_url,placement,is_active,sort_order,starts_at,ends_at,audience,ab_group)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder, b.startsAt || null, b.endsAt || null, b.audience, b.abGroup || null],
     );
     return res.json({ success: true, id: result.rows[0].id });
   } catch (error) { return next(error); }
@@ -148,10 +171,32 @@ router.put('/admin/banners/:id', requireAuth, requireAdmin, async (req, res, nex
     if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات الإعلان غير صحيحة.' });
     const b = parsed.data;
     await pool.query(
-      `UPDATE app_banners SET title_ar=$1,subtitle_ar=$2,image_url=$3,target_url=$4,placement=$5,is_active=$6,sort_order=$7,starts_at=$8,ends_at=$9,audience=$10 WHERE id=$11`,
-      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder, b.startsAt || null, b.endsAt || null, b.audience, req.params.id],
+      `UPDATE app_banners SET title_ar=$1,subtitle_ar=$2,image_url=$3,target_url=$4,placement=$5,is_active=$6,sort_order=$7,starts_at=$8,ends_at=$9,audience=$10,ab_group=$11 WHERE id=$12`,
+      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder, b.startsAt || null, b.endsAt || null, b.audience, b.abGroup || null, req.params.id],
     );
     return res.json({ success: true });
+  } catch (error) { return next(error); }
+});
+
+router.get('/admin/banners/ab-stats', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const r = await pool.query(
+      `SELECT id,title_ar,ab_group,impressions,click_count,
+              CASE WHEN impressions>0 THEN ROUND(click_count::numeric/impressions,4) ELSE 0 END AS ctr
+       FROM app_banners WHERE ab_group IS NOT NULL ORDER BY ab_group, created_at`,
+    );
+    const groups = new Map<string, Array<Record<string, unknown>>>();
+    for (const row of r.rows as Array<Record<string, unknown>>) {
+      const g = String(row.ab_group);
+      const list = groups.get(g) || [];
+      list.push(row);
+      groups.set(g, list);
+    }
+    const out = [...groups.entries()].map(([group, variants]) => {
+      const sorted = [...variants].sort((a, b) => Number(b.ctr ?? 0) - Number(a.ctr ?? 0));
+      return { group, variants: sorted, leader: sorted[0]?.id ?? null };
+    });
+    return res.json({ success: true, groups: out });
   } catch (error) { return next(error); }
 });
 

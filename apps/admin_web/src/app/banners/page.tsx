@@ -11,7 +11,7 @@ export default function BannersPage() {
   const [banners, setBanners] = useState<Banner[]>([]);
   const [title, setTitle] = useState(''); const [subtitle, setSubtitle] = useState('');
   const [image, setImage] = useState(''); const [target, setTarget] = useState('');
-  const [placement, setPlacement] = useState('all'); const [audience, setAudience] = useState('all'); const [active, setActive] = useState(true);
+  const [placement, setPlacement] = useState('all'); const [audience, setAudience] = useState('all'); const [abGroup, setAbGroup] = useState(''); const [active, setActive] = useState(true);
   const [startsAt, setStartsAt] = useState(''); const [endsAt, setEndsAt] = useState('');
   const [message, setMessage] = useState(''); const [error, setError] = useState('');
 
@@ -30,8 +30,8 @@ export default function BannersPage() {
     try {
       await call('/admin/banners', { method: 'POST', body: JSON.stringify({ titleAr: title, subtitleAr: subtitle || null, imageUrl: image, targetUrl: target || null, placement, audience, isActive: active, sortOrder: 0,
         startsAt: startsAt ? new Date(startsAt).toISOString() : null,
-        endsAt: endsAt ? new Date(endsAt).toISOString() : null }) });
-      setTitle(''); setSubtitle(''); setImage(''); setTarget(''); setStartsAt(''); setEndsAt(''); setMessage('تمت إضافة الإعلان.'); await load();
+        endsAt: endsAt ? new Date(endsAt).toISOString() : null, abGroup: abGroup.trim() || null }) });
+      setTitle(''); setSubtitle(''); setImage(''); setTarget(''); setStartsAt(''); setEndsAt(''); setAbGroup(''); setMessage('تمت إضافة الإعلان.'); await load();
     } catch (e) { setError(e instanceof Error ? e.message : 'تعذر الحفظ.'); }
   }
   async function remove(id: string) { try { await call(`/admin/banners/${id}`, { method: 'DELETE' }); await load(); } catch (e) { setError(e instanceof Error ? e.message : 'تعذر الحذف.'); } }
@@ -42,7 +42,7 @@ export default function BannersPage() {
     <section style={{ maxWidth: 720, background: '#1c1a17', border: '1px solid #65502f', borderRadius: 16, padding: 24, display: 'grid', gap: 12 }}>
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان الإعلان" style={{ padding: 11, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }} />
       <input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="وصف مختصر" style={{ padding: 11, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }} />
-      <div><ImageUploader label="رفع صورة الإعلان" onUploaded={setImage} />{image && <img src={image} alt="معاينة" style={{ width: 90, height: 60, objectFit: 'cover', marginTop: 8, borderRadius: 8 }} />}</div>
+      <input value={abGroup} onChange={(e) => setAbGroup(e.target.value)} placeholder="مجموعة A/B اختبارية (اختياري، مثال: home-banner)" style={{ padding: 11, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }} /><div><ImageUploader label="رفع صورة الإعلان" onUploaded={setImage} />{image && <img src={image} alt="معاينة" style={{ width: 90, height: 60, objectFit: 'cover', marginTop: 8, borderRadius: 8 }} />}</div>
       <input value={target} onChange={(e) => setTarget(e.target.value)} placeholder="رابط عند الضغط (اختياري)" dir="ltr" style={{ padding: 11, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }} />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <label>يبدأ من<input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} style={{ padding: 10, borderRadius: 10, background: '#111', color: '#fff' }} /></label>
