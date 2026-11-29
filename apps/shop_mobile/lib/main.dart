@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'lnm_mfa.dart';
 import 'lnm_offline.dart';
+import 'lnm_google_social.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -443,6 +444,7 @@ class _AuthPageState extends State<AuthPage> {
   final name = TextEditingController(); final identifier = TextEditingController(); final password = TextEditingController();
   bool registering = false, busy = false; String? error;
   @override void dispose() { name.dispose(); identifier.dispose(); password.dispose(); super.dispose(); }
+  Future<void> _googleLogin() async { final data = await googleSocialLogin(apiBaseUrl); if (data == null || data['token'] == null || data['user'] == null) { if (mounted) setState(() => error = 'تعذر تسجيل الدخول بـ Google.'); return; } await CustomerSession.save(data['token'].toString(), Map<String,dynamic>.from(data['user'] as Map)); registerPushToken(apiBaseUrl, data['token'].toString(), null); if (mounted) Navigator.pop(context); }
   Future<void> submit() async {
     setState(() { busy = true; error = null; });
     try {
@@ -489,6 +491,7 @@ class _AuthPageState extends State<AuthPage> {
     if(error != null) Padding(padding:const EdgeInsets.only(top:14), child:Text(error!, style:const TextStyle(color:Colors.red))),
     const SizedBox(height: 20), FilledButton(onPressed:busy ? null : submit, child:Padding(padding:const EdgeInsets.all(12), child:Text(busy ? 'جارٍ التنفيذ...' : registering ? 'إنشاء الحساب' : 'تسجيل الدخول'))),
     TextButton(onPressed:busy ? null : () => setState(() { registering=!registering; error=null; }), child:Text(registering ? 'لديك حساب؟ تسجيل الدخول' : 'ليس لديك حساب؟ أنشئي حساباً جديداً')),
+    const SizedBox(height:8), OutlinedButton.icon(onPressed:busy ? null : _googleLogin, icon:const Icon(Icons.g_mobiledata), label:const Text('المتابعة بـ Google / Continue with Google')),
     if(!registering) TextButton(onPressed:busy ? null : () => showForgotPasswordDialog(context, apiBaseUrl), child:const Text('نسيتِ كلمة المرور؟')),
     const SizedBox(height:10), const Text('يتطلب الاتصال بخادم LUNZERA. عند إنشاء حساب، يجب أن تكون كلمة المرور 10 أحرف على الأقل.',textAlign:TextAlign.center,style:TextStyle(color:Colors.black54,fontSize:12))
   ])));
