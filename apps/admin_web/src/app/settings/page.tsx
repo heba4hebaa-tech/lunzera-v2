@@ -62,7 +62,7 @@ export default function SettingsPage() {
       {tab === 'general' && <>{input('storeName', 'اسم المتجر')}{input('supportPhone', 'هاتف الدعم')}{input('whatsappNumber', 'رقم واتساب الدعم')}</>}
       {tab === 'social' && <>
         <h2 style={{ color: '#d4af37' }}>Messenger / Facebook</h2>
-        {input('metaPageId', 'معرّف الصفحة (Page ID)')}{input('metaAccessToken', 'Page Access Token', 'password')}{input('metaVerifyToken', 'Verify Token')}
+        {input('metaPageId', 'معرّف الصفحة (Page ID)')}{input('metaAccessToken', 'Page Access Token', 'password')}{input('metaAppSecret', 'Meta App Secret', 'password')}{input('metaVerifyToken', 'Verify Token')}
         <h2 style={{ color: '#d4af37', marginTop: 18 }}>WhatsApp Cloud</h2>
         {input('whatsappPhoneNumberId', 'Phone Number ID')}{input('whatsappAccessToken', 'Access Token', 'password')}{input('whatsappVerifyToken', 'Verify Token')}
         <h2 style={{ color: '#d4af37', marginTop: 18 }}>Instagram</h2>

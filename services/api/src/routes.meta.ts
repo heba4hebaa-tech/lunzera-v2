@@ -7,10 +7,26 @@ import { maybeAutoReply } from './auto-reply';
 
 const router = Router();
 const graphVersion = process.env.META_GRAPH_VERSION || 'v27.0';
-const pageId = process.env.META_PAGE_ID || '';
-const pageToken = process.env.META_PAGE_ACCESS_TOKEN || '';
-const appSecret = process.env.META_APP_SECRET || '';
-const verifyToken = process.env.META_VERIFY_TOKEN || '';
+type MetaConfig = { pageId: string; pageToken: string; appSecret: string; verifyToken: string };
+let metaCache: { at: number; cfg: MetaConfig } | null = null;
+async function metaConfig(): Promise<MetaConfig> {
+  if (metaCache && Date.now() - metaCache.at < 60000) return metaCache.cfg;
+  let stored: Record<string, unknown> = {};
+  try {
+    const r = await pool.query("SELECT value FROM app_settings WHERE key='social'");
+    if (r.rows[0]?.value && typeof r.rows[0].value === 'object') stored = r.rows[0].value;
+  } catch { /* env fallback */ }
+  const str = (v: unknown) => typeof v === 'string' ? v.trim() : '';
+  const cfg: MetaConfig = {
+    pageId: process.env.META_PAGE_ID || str(stored.metaPageId),
+    pageToken: process.env.META_PAGE_ACCESS_TOKEN || str(stored.metaAccessToken),
+    appSecret: process.env.META_APP_SECRET || str(stored.metaAppSecret),
+    verifyToken: process.env.META_VERIFY_TOKEN || str(stored.metaVerifyToken),
+  };
+  metaCache = { at: Date.now(), cfg };
+  return cfg;
+}
+
 
 type MetaMessage = {
   mid?: string;
@@ -32,7 +48,8 @@ function rawBody(req: Request): Buffer | undefined {
   return (req as Request & { rawBody?: Buffer }).rawBody;
 }
 
-function verifyMetaSignature(req: Request): boolean {
+async function verifyMetaSignature(req: Request): Promise<boolean> {
+  const { appSecret } = await metaConfig();
   if (!appSecret) return false;
   const signature = req.header('x-hub-signature-256');
   const body = rawBody(req);
@@ -44,10 +61,11 @@ function verifyMetaSignature(req: Request): boolean {
 }
 
 // Meta webhook verification handshake.
-router.get('/meta/webhook', (req, res) => {
+router.get('/meta/webhook', async (req, res, next) => {
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
+  const { verifyToken } = await metaConfig();
   if (mode === 'subscribe' && typeof token === 'string' && verifyToken && token === verifyToken && typeof challenge === 'string') {
     return res.status(200).type('text/plain').send(challenge);
   }
@@ -56,7 +74,8 @@ router.get('/meta/webhook', (req, res) => {
 
 // Public endpoint called by Meta. Raw-body HMAC verification is mandatory.
 router.post('/meta/webhook', async (req, res, next) => {
-  if (!verifyMetaSignature(req)) return res.sendStatus(401);
+  const meta = await metaConfig(); const { pageId } = meta;
+  if (!(await verifyMetaSignature(req))) return res.sendStatus(401);
   if (req.body?.object !== 'page' || !Array.isArray(req.body?.entry)) return res.sendStatus(404);
 
   // Acknowledge quickly; process each event with idempotent inserts.
@@ -119,10 +138,13 @@ router.post('/meta/webhook', async (req, res, next) => {
   }
 });
 
-router.get('/admin/meta/status', requireAuth, requireAdmin, (_req, res) => {
-  res.json({ success: true, configured: Boolean(pageId && pageToken && appSecret && verifyToken),
-    pageConnected: Boolean(pageId && pageToken), webhookConfigured: Boolean(appSecret && verifyToken),
-    pageId: pageId || null, graphVersion });
+router.get('/admin/meta/status', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const c = await metaConfig();
+    res.json({ success: true, configured: Boolean(c.pageId && c.pageToken && c.appSecret && c.verifyToken),
+      pageConnected: Boolean(c.pageId && c.pageToken), webhookConfigured: Boolean(c.appSecret && c.verifyToken),
+      pageId: c.pageId || null, graphVersion });
+  } catch (e) { next(e); }
 });
 
 router.get('/admin/meta/conversations', requireAuth, requireAdmin, async (req, res, next) => {
@@ -162,6 +184,7 @@ router.get('/admin/meta/conversations/:id/messages', requireAuth, requireAdmin, 
 });
 
 router.post('/admin/meta/conversations/:id/reply', requireAuth, requireAdmin, async (req,res,next)=>{
+  const meta = await metaConfig(); const { pageId, pageToken } = meta;
   try {
     const id=z.string().uuid().safeParse(req.params.id);
     const body=z.object({ text:z.string().trim().min(1).max(2000) }).safeParse(req.body);
