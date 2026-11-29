@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
+import { maybeAutoReply } from './auto-reply';
 
 const router = Router();
 const graphVersion = process.env.META_GRAPH_VERSION || 'v27.0';
@@ -105,6 +106,7 @@ router.post('/meta/webhook', async (req, res, next) => {
              JSON.stringify(attachments), isEcho ? 'sent' : 'received', createdAt]
           );
           await client.query('COMMIT');
+             void maybeAutoReply('messenger', { conversationId: conversation.rows[0].id, participantId: psid, pageId: targetPageId });
         } catch (error) {
           await client.query('ROLLBACK');
           console.error('Messenger webhook event processing failed:', error);

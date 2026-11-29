@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
+import { maybeAutoReply } from './auto-reply';
 
 const router = Router();
 const graphVersion = process.env.META_GRAPH_VERSION || 'v27.0';
@@ -70,6 +71,7 @@ router.post('/whatsapp/webhook', async (req, res) => {
               VALUES($1,$2,'inbound',$3,$4::jsonb,'received',$5) ON CONFLICT(provider_message_id) DO NOTHING`,
               [conversation.rows[0].id, providerMessageId, text.slice(0,8000), JSON.stringify(attachments), timestamp]);
             await client.query('COMMIT');
+             void maybeAutoReply('whatsapp', { conversationId: conversation.rows[0].id, participantId: waId, pageId: metadataPhoneId });
           } catch (error) { await client.query('ROLLBACK'); console.error('WhatsApp webhook message failed:', error); }
           finally { client.release(); }
         }

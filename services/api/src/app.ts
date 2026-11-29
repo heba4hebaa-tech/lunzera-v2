@@ -16,6 +16,7 @@ import assistantRoutes from './routes.assistant';
 import socialRoutes from './routes.social';
 import marketingRoutes from './routes.marketing';
 import crmRoutes from './routes.crm';
+import featureRoutes from './routes.features';
 import { config } from './config';
 import { pool } from './db';
 
@@ -70,6 +71,7 @@ export function createApp() {
   app.use('/api', socialRoutes);
   app.use('/api', marketingRoutes);
   app.use('/api', crmRoutes);
+  app.use('/api', featureRoutes);
   app.use('/api', adminRoutes);
 
   app.use((_req, res) => res.status(404).json({ success: false, message: 'المسار غير موجود.' }));

@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
+import { maybeAutoReply } from './auto-reply';
 
 const router = Router();
 const graphVersion = process.env.INSTAGRAM_GRAPH_VERSION || process.env.META_GRAPH_VERSION || 'v27.0';
@@ -68,6 +69,7 @@ router.post('/instagram/webhook', async (req, res) => {
             [conversation.rows[0].id, `ig:${providerMessageId}`, isEcho ? 'outbound' : 'inbound', messageText || null, JSON.stringify(attachments), isEcho ? 'sent' : 'received', createdAt]
           );
           await client.query('COMMIT');
+             void maybeAutoReply('instagram', { conversationId: conversation.rows[0].id, participantId: participantId, pageId: targetAccountId });
         } catch (error) { await client.query('ROLLBACK'); console.error('Instagram webhook event processing failed:', error); }
         finally { client.release(); }
       }

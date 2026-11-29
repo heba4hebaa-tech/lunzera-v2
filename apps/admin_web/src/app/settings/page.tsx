@@ -1,0 +1,82 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { useAdminToken } from '../admin-token';
+
+const API = process.env.NEXT_PUBLIC_LUNZERA_API_URL || (process.env.NODE_ENV === 'production' ? 'https://lunzera-api-v2.onrender.com/api' : 'http://localhost:4000/api');
+type Key = 'general' | 'social' | 'auto_reply' | 'notifications';
+const tabs: Array<[Key, string]> = [
+  ['general', 'عام'], ['social', 'مركز السوشيال ميديا'], ['auto_reply', 'الرد التلقائي'], ['notifications', 'التنبيهات'],
+];
+
+export default function SettingsPage() {
+  const [token] = useAdminToken();
+  const [tab, setTab] = useState<Key>('general');
+  const [settings, setSettings] = useState<Record<string, Record<string, unknown>>>({});
+  const [draft, setDraft] = useState<Record<string, unknown>>({});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const call = useCallback(async (path: string, init: RequestInit = {}) => {
+    const r = await fetch(`${API}${path}`, { ...init, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(init.headers || {}) } });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.message || 'تعذر تنفيذ الطلب.');
+    return d;
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    call('/admin/settings').then((d) => setSettings(d.settings || {})).catch((e) => setError(e.message));
+  }, [token, call]);
+
+  useEffect(() => { setDraft(settings[tab] || {}); }, [settings, tab]);
+
+  async function save() {
+    setBusy(true); setMessage(''); setError('');
+    try { await call(`/admin/settings/${tab}`, { method: 'PUT', body: JSON.stringify({ value: draft }) }); setMessage('تم حفظ الإعدادات بنجاح.'); }
+    catch (e) { setError(e instanceof Error ? e.message : 'تعذر الحفظ.'); }
+    finally { setBusy(false); }
+  }
+
+  const set = (key: string, value: unknown) => setDraft((d) => ({ ...d, [key]: value }));
+  const input = (key: string, label: string, type = 'text') => (
+    <label style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
+      <span style={{ fontWeight: 700 }}>{label}</span>
+      <input type={type} dir={type === 'password' ? 'ltr' : 'auto'} value={String(draft[key] ?? '')} onChange={(e) => set(key, e.target.value)} style={{ padding: 11, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }} />
+    </label>
+  );
+  const toggle = (key: string, label: string) => (
+    <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+      <input type="checkbox" checked={Boolean(draft[key])} onChange={(e) => set(key, e.target.checked)} />
+      <span>{label}</span>
+    </label>
+  );
+
+  return <main dir="rtl" style={{ minHeight: '100vh', background: '#0f0f14', color: '#f8f8f8', padding: 28, fontFamily: 'Arial' }}>
+    <a href="/" style={{ color: '#d4af37' }}>← العودة إلى لوحة التحكم</a>
+    <h1 style={{ color: '#d4af37' }}>الإعدادات</h1>
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '20px 0' }}>
+      {tabs.map(([id, label]) => <button key={id} onClick={() => setTab(id)} style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid #65502f', background: tab === id ? '#d4af37' : '#1c1a17', color: tab === id ? '#111' : '#f8f8f8', fontWeight: 700, cursor: 'pointer' }}>{label}</button>)}
+    </div>
+    <section style={{ maxWidth: 720, background: '#1c1a17', border: '1px solid #65502f', borderRadius: 16, padding: 24 }}>
+      {tab === 'general' && <>{input('storeName', 'اسم المتجر')}{input('supportPhone', 'هاتف الدعم')}{input('whatsappNumber', 'رقم واتساب الدعم')}</>}
+      {tab === 'social' && <>
+        <h2 style={{ color: '#d4af37' }}>Messenger / Facebook</h2>
+        {input('metaPageId', 'معرّف الصفحة (Page ID)')}{input('metaAccessToken', 'Page Access Token', 'password')}{input('metaVerifyToken', 'Verify Token')}
+        <h2 style={{ color: '#d4af37', marginTop: 18 }}>WhatsApp Cloud</h2>
+        {input('whatsappPhoneNumberId', 'Phone Number ID')}{input('whatsappAccessToken', 'Access Token', 'password')}{input('whatsappVerifyToken', 'Verify Token')}
+        <h2 style={{ color: '#d4af37', marginTop: 18 }}>Instagram</h2>
+        {input('instagramAccountId', 'Account ID')}{input('instagramAccessToken', 'Access Token', 'password')}
+      </>}
+      {tab === 'auto_reply' && <>
+        {toggle('enabled', 'تفعيل الرد التلقائي')}
+        <label style={{ display: 'grid', gap: 6 }}><span>نص الرد التلقائي</span><textarea rows={4} value={String(draft.message ?? '')} onChange={(e) => set('message', e.target.value)} style={{ padding: 12, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }} /></label>
+        <p style={{ color: '#b9aa91' }}>يُرسل الرد تلقائياً على رسائل Messenger وواتساب وإنستغرام عند تفعيله وضبط بيانات الربط أعلاه.</p>
+      </>}
+      {tab === 'notifications' && <>{toggle('newOrder', 'تنبيه عند طلب جديد')}{toggle('offers', 'تنبيه بالعروض')}{toggle('deliveryUpdates', 'تحديثات التوصيل')}</>}
+      <button onClick={() => void save()} disabled={!token || busy} style={{ marginTop: 18, padding: '12px 22px', border: 0, borderRadius: 10, background: '#d4af37', color: '#111', fontWeight: 800, cursor: 'pointer' }}>{busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}</button>
+      {message && <p style={{ color: '#8fe0a0' }}>{message}</p>}{error && <p style={{ color: '#ff8b8b' }}>{error}</p>}
+    </section>
+    <p style={{ marginTop: 20 }}><a href="/change-password/" style={{ color: '#d4af37' }}>تغيير كلمة المرور</a></p>
+  </main>;
+}

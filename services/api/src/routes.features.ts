@@ -1,0 +1,234 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { pool } from './db';
+import { requireAuth, requireAdmin } from './auth';
+
+const router = Router();
+
+const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+const maxBytes = 4 * 1024 * 1024;
+const publicSettingKeys = new Set(['general', 'auto_reply', 'notifications']);
+
+// Public: serve an uploaded image straight from the database.
+router.get('/media/:id', async (req, res, next) => {
+  try {
+    const result = await pool.query('SELECT content_type, data FROM app_media WHERE id=$1', [req.params.id]);
+    const row = result.rows[0];
+    if (!row) return res.status(404).json({ success: false, message: 'الصورة غير موجودة.' });
+    res.setHeader('Content-Type', row.content_type);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.send(row.data);
+  } catch (error) { return next(error); }
+});
+
+// Admin: upload a phone image as base64, stored in Neon (no external service).
+router.post('/admin/media/upload', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const parsed = z.object({
+      fileName: z.string().trim().max(180).optional(),
+      contentType: z.string().trim().max(100),
+      dataBase64: z.string().min(1)
+    }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات الصورة غير صحيحة.' });
+    const { fileName, contentType, dataBase64 } = parsed.data;
+    if (!allowedTypes.has(contentType)) return res.status(400).json({ success: false, message: 'الصور المدعومة: JPG و PNG و WebP و AVIF.' });
+    const bytes = Buffer.from(dataBase64, 'base64');
+    if (!bytes.length || bytes.length > maxBytes) return res.status(400).json({ success: false, message: 'حجم الصورة يجب أن يكون أقل من 4 ميجابايت.' });
+    const result = await pool.query(
+      'INSERT INTO app_media(content_type,data,file_name,created_by) VALUES($1,$2,$3,$4) RETURNING id',
+      [contentType, bytes, fileName || null, req.authUser!.id],
+    );
+    const id = result.rows[0].id;
+    return res.json({ success: true, id, url: `/api/media/${id}` });
+  } catch (error) { return next(error); }
+});
+
+// Public banners for the mobile apps.
+router.get('/banners', async (req, res, next) => {
+  try {
+    const placement = String(req.query.placement || 'all').slice(0, 40);
+    const result = await pool.query(
+      `SELECT id,title_ar,subtitle_ar,image_url,target_url,placement,sort_order
+       FROM app_banners WHERE is_active AND (placement=$1 OR placement='all')
+       ORDER BY sort_order, created_at DESC LIMIT 20`,
+      [placement],
+    );
+    return res.json({ success: true, banners: result.rows });
+  } catch (error) { return next(error); }
+});
+
+router.get('/admin/banners', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const result = await pool.query('SELECT * FROM app_banners ORDER BY sort_order, created_at DESC');
+    return res.json({ success: true, banners: result.rows });
+  } catch (error) { return next(error); }
+});
+
+const bannerSchema = z.object({
+  titleAr: z.string().trim().min(2).max(160),
+  subtitleAr: z.string().trim().max(240).optional().nullable(),
+  imageUrl: z.string().trim().min(1).max(2048),
+  targetUrl: z.string().trim().max(2048).optional().nullable(),
+  placement: z.enum(['all', 'shop', 'admin', 'delivery']).default('all'),
+  isActive: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).max(10000).default(0),
+});
+
+router.post('/admin/banners', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const parsed = bannerSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات الإعلان غير صحيحة.' });
+    const b = parsed.data;
+    const result = await pool.query(
+      `INSERT INTO app_banners(title_ar,subtitle_ar,image_url,target_url,placement,is_active,sort_order)
+       VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder],
+    );
+    return res.json({ success: true, id: result.rows[0].id });
+  } catch (error) { return next(error); }
+});
+
+router.put('/admin/banners/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const parsed = bannerSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات الإعلان غير صحيحة.' });
+    const b = parsed.data;
+    await pool.query(
+      `UPDATE app_banners SET title_ar=$1,subtitle_ar=$2,image_url=$3,target_url=$4,placement=$5,is_active=$6,sort_order=$7 WHERE id=$8`,
+      [b.titleAr, b.subtitleAr || null, b.imageUrl, b.targetUrl || null, b.placement, b.isActive, b.sortOrder, req.params.id],
+    );
+    return res.json({ success: true });
+  } catch (error) { return next(error); }
+});
+
+router.delete('/admin/banners/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  try { await pool.query('DELETE FROM app_banners WHERE id=$1', [req.params.id]); return res.json({ success: true }); }
+  catch (error) { return next(error); }
+});
+
+// Notifications for signed-in app users.
+router.get('/notifications', requireAuth, async (req, res, next) => {
+  try {
+    const role = req.authUser!.userType;
+    const result = await pool.query(
+      `SELECT n.id,n.title_ar,n.body_ar,n.image_url,n.created_at,
+              EXISTS(SELECT 1 FROM app_notification_reads r WHERE r.notification_id=n.id AND r.user_id=$2) AS is_read
+       FROM app_notifications n
+       WHERE n.target_role IN ('all',$1)
+       ORDER BY n.created_at DESC LIMIT 50`,
+      [role, req.authUser!.id],
+    );
+    const unread = result.rows.filter((r) => !r.is_read).length;
+    return res.json({ success: true, notifications: result.rows, unread });
+  } catch (error) { return next(error); }
+});
+
+router.post('/notifications/:id/read', requireAuth, async (req, res, next) => {
+  try {
+    await pool.query(
+      'INSERT INTO app_notification_reads(notification_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',
+      [req.params.id, req.authUser!.id],
+    );
+    return res.json({ success: true });
+  } catch (error) { return next(error); }
+});
+
+router.get('/admin/notifications', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const result = await pool.query('SELECT * FROM app_notifications ORDER BY created_at DESC LIMIT 100');
+    return res.json({ success: true, notifications: result.rows });
+  } catch (error) { return next(error); }
+});
+
+const notificationSchema = z.object({
+  titleAr: z.string().trim().min(2).max(160),
+  bodyAr: z.string().trim().min(2).max(1000),
+  targetRole: z.enum(['all', 'customer', 'admin', 'courier', 'staff']).default('all'),
+  imageUrl: z.string().trim().max(2048).optional().nullable(),
+});
+
+router.post('/admin/notifications', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const parsed = notificationSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات التنبيه غير صحيحة.' });
+    const n = parsed.data;
+    const result = await pool.query(
+      'INSERT INTO app_notifications(title_ar,body_ar,target_role,image_url,created_by) VALUES($1,$2,$3,$4,$5) RETURNING id',
+      [n.titleAr, n.bodyAr, n.targetRole, n.imageUrl || null, req.authUser!.id],
+    );
+    return res.json({ success: true, id: result.rows[0].id });
+  } catch (error) { return next(error); }
+});
+
+router.delete('/admin/notifications/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  try { await pool.query('DELETE FROM app_notifications WHERE id=$1', [req.params.id]); return res.json({ success: true }); }
+  catch (error) { return next(error); }
+});
+
+// Push token registration (real Firebase delivery is enabled once server credentials are added).
+router.post('/push-tokens', requireAuth, async (req, res, next) => {
+  try {
+    const parsed = z.object({ token: z.string().trim().min(10).max(512), platform: z.string().trim().max(20).default('android') }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: 'رمز الإشعارات غير صالح.' });
+    await pool.query(
+      `INSERT INTO app_push_tokens(user_id,token,platform) VALUES($1,$2,$3)
+       ON CONFLICT (token) DO UPDATE SET user_id=EXCLUDED.user_id, platform=EXCLUDED.platform, created_at=NOW()`,
+      [req.authUser!.id, parsed.data.token, parsed.data.platform],
+    );
+    return res.json({ success: true });
+  } catch (error) { return next(error); }
+});
+
+router.get('/admin/push-tokens', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const result = await pool.query('SELECT platform, COUNT(*)::int AS count FROM app_push_tokens GROUP BY platform');
+    return res.json({ success: true, tokens: result.rows });
+  } catch (error) { return next(error); }
+});
+
+// Settings: social integrations, auto-reply and preferences.
+router.get('/admin/settings', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const result = await pool.query('SELECT key, value, updated_at FROM app_settings ORDER BY key');
+    const settings: Record<string, unknown> = {};
+    for (const row of result.rows) settings[row.key] = row.value;
+    return res.json({ success: true, settings });
+  } catch (error) { return next(error); }
+});
+
+router.put('/admin/settings/:key', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const key = String(req.params.key);
+    if (!['general', 'social', 'auto_reply', 'notifications'].includes(key)) {
+      return res.status(400).json({ success: false, message: 'مفتاح الإعدادات غير معروف.' });
+    }
+    const parsed = z.object({ value: z.record(z.unknown()) }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: 'صيغة الإعدادات غير صحيحة.' });
+    await pool.query(
+      `INSERT INTO app_settings(key,value,updated_by) VALUES($1,$2,$3)
+       ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_by=EXCLUDED.updated_by, updated_at=NOW()`,
+      [key, parsed.data.value, req.authUser!.id],
+    );
+    return res.json({ success: true });
+  } catch (error) { return next(error); }
+});
+
+// Helper used by webhooks to resolve the configured auto-reply text.
+export async function resolveAutoReply(): Promise<string | null> {
+  try {
+    const result = await pool.query("SELECT value FROM app_settings WHERE key='auto_reply'");
+    const value = result.rows[0]?.value as { enabled?: boolean; message?: string } | undefined;
+    if (!value?.enabled || !value.message?.trim()) return null;
+    return value.message.trim();
+  } catch { return null; }
+}
+
+router.get('/settings/:key', async (req, res, next) => {
+  try {
+    if (!publicSettingKeys.has(req.params.key)) return res.status(404).json({ success: false, message: 'غير موجود.' });
+    const result = await pool.query('SELECT value FROM app_settings WHERE key=$1', [req.params.key]);
+    return res.json({ success: true, value: result.rows[0]?.value ?? {} });
+  } catch (error) { return next(error); }
+});
+
+export default router;
