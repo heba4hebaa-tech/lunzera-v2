@@ -54,6 +54,9 @@ router.put('/admin/stores/:id', requireAuth, requireAdmin, async (req, res, next
 
 router.delete('/admin/stores/:id', requireAuth, requireAdmin, async (req, res, next) => {
   try {
+    await pool.query('UPDATE products SET store_id=NULL WHERE store_id=$1', [req.params.id]);
+    await pool.query('UPDATE orders SET store_id=NULL WHERE store_id=$1', [req.params.id]);
+    await pool.query('UPDATE users SET store_id=NULL WHERE store_id=$1', [req.params.id]);
     await pool.query('DELETE FROM stores WHERE id=$1', [req.params.id]);
     return res.json({ success: true });
   } catch (error) { return next(error); }
@@ -72,7 +75,7 @@ router.put('/admin/stores/:id/products/:productId', requireAuth, requireAdmin, a
 router.get('/admin/stores/:id/inventory', requireAuth, requireAdmin, async (req, res, next) => {
   try {
     const r = await pool.query(
-      `SELECT p.id AS "productId", p.name_ar AS "nameAr", p.sku, p.stock_quantity AS "globalStock",
+      `SELECT p.id AS "productId", p.name_ar AS "nameAr", p.sku,
               COALESCE(si.quantity,0)::int AS "storeQuantity"
        FROM products p LEFT JOIN store_inventory si ON si.product_id=p.id AND si.store_id=$1
        ORDER BY p.name_ar`,
