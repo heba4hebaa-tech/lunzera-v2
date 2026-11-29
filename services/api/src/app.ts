@@ -4,6 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import authRoutes from './routes.auth';
 import socialAuthRoutes from './routes.socialauth';
+import storeRoutes from './routes.stores';
 import catalogRoutes from './routes.catalog';
 import commerceRoutes from './routes.commerce';
 import adminRoutes from './routes.admin';
@@ -72,6 +73,7 @@ export function createApp() {
   });
   app.use('/api/auth', authRoutes);
   app.use('/api', socialAuthRoutes);
+  app.use('/api', storeRoutes);
   app.use('/api', catalogRoutes);
   app.use('/api', featureRoutes);
   app.use('/api', packRoutes);

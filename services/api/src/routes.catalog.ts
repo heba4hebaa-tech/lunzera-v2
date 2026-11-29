@@ -70,11 +70,12 @@ router.get('/products', async (req, res, next) => {
       maxPrice: z.coerce.number().min(0).optional(),
       page: z.coerce.number().int().min(1).default(1),
       limit: z.coerce.number().int().min(1).max(60).default(20),
-      includeInactive: z.enum(['true','false']).optional()
+      includeInactive: z.enum(['true','false']).optional(),
+      storeId: z.string().uuid().optional()
     }).safeParse(req.query);
     if (!parsed.success) return res.status(400).json({ success: false, message: 'معايير البحث غير صحيحة.' });
 
-    const { q, categoryId, minPrice, maxPrice, page, limit, includeInactive } = parsed.data;
+    const { q, categoryId, minPrice, maxPrice, page, limit, includeInactive, storeId } = parsed.data;
     const adminView = includeInactive === 'true' && req.header('authorization');
     if (adminView) {
       // Admin-only view is re-authorized below by checking the bearer token.
@@ -91,7 +92,8 @@ router.get('/products', async (req, res, next) => {
         values.push(`%${q}%`);
         where.push(`(p.name_ar ILIKE $${values.length} OR p.name_en ILIKE $${values.length} OR p.sku ILIKE $${values.length})`);
       }
-      if (categoryId) { values.push(categoryId); where.push(`p.category_id = $${values.length}`); }
+      if (categoryId) { values.push(categoryId); where.push(`p.category_id = ${values.length}`); }
+      if (storeId) { values.push(storeId); where.push(`(p.store_id = ${values.length} OR p.store_id IS NULL)`); }
       if (minPrice !== undefined) { values.push(minPrice); where.push(`p.price_lyd >= $${values.length}`); }
       if (maxPrice !== undefined) { values.push(maxPrice); where.push(`p.price_lyd <= $${values.length}`); }
       const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
