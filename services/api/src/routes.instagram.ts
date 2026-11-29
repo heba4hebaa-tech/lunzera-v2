@@ -8,15 +8,28 @@ import { maybeAutoReply } from './auto-reply';
 const router = Router();
 const graphVersion = process.env.INSTAGRAM_GRAPH_VERSION || process.env.META_GRAPH_VERSION || 'v27.0';
 const graphHost = (process.env.INSTAGRAM_GRAPH_HOST || 'https://graph.facebook.com').replace(/\/$/, '');
-const instagramAccountId = process.env.INSTAGRAM_ACCOUNT_ID || '';
-const accessToken = process.env.INSTAGRAM_ACCESS_TOKEN || '';
-const appSecret = process.env.INSTAGRAM_APP_SECRET || process.env.META_APP_SECRET || '';
-const verifyToken = process.env.INSTAGRAM_VERIFY_TOKEN || '';
+type IgConfig = { instagramAccountId: string; accessToken: string; appSecret: string; verifyToken: string };
+let igCache: { at: number; cfg: IgConfig } | null = null;
+async function igConfig(): Promise<IgConfig> {
+  if (igCache && Date.now() - igCache.at < 60000) return igCache.cfg;
+  let v: Record<string, unknown> = {};
+  try { const r = await pool.query("SELECT value FROM app_settings WHERE key='social'"); if (r.rows[0]?.value && typeof r.rows[0].value === 'object') v = r.rows[0].value; } catch {}
+  const str = (x: unknown) => typeof x === 'string' ? x.trim() : '';
+  const cfg: IgConfig = {
+    instagramAccountId: process.env.INSTAGRAM_ACCOUNT_ID || str(v.instagramAccountId),
+    accessToken: process.env.INSTAGRAM_ACCESS_TOKEN || str(v.instagramAccessToken),
+    appSecret: process.env.INSTAGRAM_APP_SECRET || process.env.META_APP_SECRET || str(v.metaAppSecret),
+    verifyToken: process.env.INSTAGRAM_VERIFY_TOKEN || str(v.metaVerifyToken) || str(v.whatsappVerifyToken),
+  };
+  igCache = { at: Date.now(), cfg };
+  return cfg;
+}
 
 type InstagramMessage = { mid?: string; text?: string; is_echo?: boolean; attachments?: Array<{ type?: string; payload?: { url?: string } }> };
 type InstagramEvent = { sender?: { id?: string }; recipient?: { id?: string }; timestamp?: number; message?: InstagramMessage };
 function rawBody(req: Request): Buffer | undefined { return (req as Request & { rawBody?: Buffer }).rawBody; }
-function verifySignature(req: Request): boolean {
+async function verifySignature(req: Request): Promise<boolean> {
+  const { appSecret } = await igConfig();
   if (!appSecret) return false;
   const signature = req.header('x-hub-signature-256'); const body = rawBody(req);
   if (!signature?.startsWith('sha256=') || !body) return false;
@@ -26,19 +39,21 @@ function verifySignature(req: Request): boolean {
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 
-router.get('/instagram/webhook', (req, res) => {
+router.get('/instagram/webhook', async (req, res, next) => {
   const mode = req.query['hub.mode']; const token = req.query['hub.verify_token']; const challenge = req.query['hub.challenge'];
+  const { verifyToken } = await igConfig();
   if (mode === 'subscribe' && typeof token === 'string' && verifyToken && token === verifyToken && typeof challenge === 'string') return res.status(200).type('text/plain').send(challenge);
   return res.sendStatus(403);
 });
 
 router.post('/instagram/webhook', async (req, res) => {
-  if (!verifySignature(req)) return res.sendStatus(401);
+  if (!(await verifySignature(req))) return res.sendStatus(401);
   if (req.body?.object !== 'instagram' || !Array.isArray(req.body?.entry)) return res.sendStatus(404);
   res.sendStatus(200);
   try {
     for (const entry of req.body.entry as Array<{ id?: string; time?: number; messaging?: InstagramEvent[] }>) {
       const accountId = String(entry.id || '');
+      const { instagramAccountId } = await igConfig();
       if (instagramAccountId && accountId !== instagramAccountId) continue;
       for (const event of entry.messaging || []) {
         const message = event.message; const senderId = event.sender?.id; const recipientId = event.recipient?.id;
@@ -77,8 +92,11 @@ router.post('/instagram/webhook', async (req, res) => {
   } catch (error) { console.error('Instagram webhook processing failed:', error); }
 });
 
-router.get('/admin/instagram/status', requireAuth, requireAdmin, (_req, res) => {
-  res.json({ success: true, configured: Boolean(instagramAccountId && accessToken && appSecret && verifyToken), accountConnected: Boolean(instagramAccountId && accessToken), webhookConfigured: Boolean(appSecret && verifyToken), accountId: instagramAccountId || null, graphVersion, graphHost });
+router.get('/admin/instagram/status', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const c = await igConfig();
+    res.json({ success: true, configured: Boolean(c.instagramAccountId && c.accessToken && c.appSecret && c.verifyToken), accountConnected: Boolean(c.instagramAccountId && c.accessToken), webhookConfigured: Boolean(c.appSecret && c.verifyToken), accountId: c.instagramAccountId || null, graphVersion, graphHost });
+  } catch (e) { next(e); }
 });
 
 router.get('/admin/instagram/conversations', requireAuth, requireAdmin, async (req, res, next) => {
@@ -107,6 +125,7 @@ router.get('/admin/instagram/conversations/:id/messages', requireAuth, requireAd
 });
 
 router.post('/admin/instagram/conversations/:id/reply', requireAuth, requireAdmin, async (req,res,next) => {
+    const cfg=await igConfig(); const accessToken=cfg.accessToken, instagramAccountId=cfg.instagramAccountId;
   try {
     const id=z.string().uuid().safeParse(req.params.id); const body=z.object({text:z.string().trim().min(1).max(2000)}).safeParse(req.body);
     if(!id.success||!body.success) return res.status(400).json({success:false,message:'نص الرسالة غير صحيح.'});
@@ -126,7 +145,7 @@ router.post('/admin/instagram/conversations/:id/reply', requireAuth, requireAdmi
   } catch(error) { return next(error); }
 });
 
-router.patch('/admin/instagram/conversations/:id/status', requireAuth, requireAdmin, async(req,res,next)=>{
+router.patch('/admin/instagram/conversations/:id/status', requireAuth, requireAdmin, async(req,res,next)=>{ const cfg=await igConfig(); const accessToken=cfg.accessToken, instagramAccountId=cfg.instagramAccountId;
   try { const id=z.string().uuid().safeParse(req.params.id); const body=z.object({status:z.enum(['open','pending','closed'])}).safeParse(req.body); if(!id.success||!body.success)return res.status(400).json({success:false,message:'الحالة غير صحيحة.'}); const result=await pool.query("UPDATE social_conversations SET status=$2,updated_at=NOW() WHERE id=$1 AND provider='instagram' RETURNING id",[id.data,body.data.status]); if(!result.rowCount)return res.status(404).json({success:false,message:'المحادثة غير موجودة.'}); return res.json({success:true}); } catch(error) { return next(error); }
 });
 

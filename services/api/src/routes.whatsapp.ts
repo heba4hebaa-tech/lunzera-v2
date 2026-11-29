@@ -7,16 +7,29 @@ import { maybeAutoReply } from './auto-reply';
 
 const router = Router();
 const graphVersion = process.env.META_GRAPH_VERSION || 'v27.0';
-const phoneNumberId = process.env.WA_PHONE_NUMBER_ID || '';
-const accessToken = process.env.WA_ACCESS_TOKEN || '';
-const appSecret = process.env.META_APP_SECRET || '';
-const verifyToken = process.env.WA_VERIFY_TOKEN || '';
+type WaConfig = { phoneNumberId: string; accessToken: string; appSecret: string; verifyToken: string };
+let waCache: { at: number; cfg: WaConfig } | null = null;
+async function waConfig(): Promise<WaConfig> {
+  if (waCache && Date.now() - waCache.at < 60000) return waCache.cfg;
+  let v: Record<string, unknown> = {};
+  try { const r = await pool.query("SELECT value FROM app_settings WHERE key='social'"); if (r.rows[0]?.value && typeof r.rows[0].value === 'object') v = r.rows[0].value; } catch {}
+  const str = (x: unknown) => typeof x === 'string' ? x.trim() : '';
+  const cfg: WaConfig = {
+    phoneNumberId: process.env.WA_PHONE_NUMBER_ID || str(v.whatsappPhoneNumberId),
+    accessToken: process.env.WA_ACCESS_TOKEN || str(v.whatsappAccessToken),
+    appSecret: process.env.META_APP_SECRET || str(v.metaAppSecret),
+    verifyToken: process.env.WA_VERIFY_TOKEN || str(v.whatsappVerifyToken),
+  };
+  waCache = { at: Date.now(), cfg };
+  return cfg;
+}
 
 type WaMessage = { id?: string; from?: string; timestamp?: string; type?: string; text?: { body?: string }; image?: { id?: string; mime_type?: string; caption?: string }; document?: { id?: string; filename?: string; mime_type?: string; caption?: string }; video?: { id?: string; mime_type?: string; caption?: string }; audio?: { id?: string; mime_type?: string }; location?: { latitude?: number; longitude?: number; name?: string; address?: string }; interactive?: unknown; button?: { text?: string }; };
 type WaStatus = { id?: string; status?: string; timestamp?: string; recipient_id?: string; errors?: unknown[] };
 
 function rawBody(req: Request): Buffer | undefined { return (req as Request & { rawBody?: Buffer }).rawBody; }
-function verifySignature(req: Request): boolean {
+async function verifySignature(req: Request): Promise<boolean> {
+  const { appSecret } = await waConfig();
   if (!appSecret) return false;
   const signature = req.header('x-hub-signature-256');
   const body = rawBody(req);
@@ -27,10 +40,11 @@ function verifySignature(req: Request): boolean {
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 
-router.get('/whatsapp/webhook', (req, res) => {
+router.get('/whatsapp/webhook', async (req, res, next) => {
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
+  const { verifyToken } = await waConfig();
   if (mode === 'subscribe' && typeof token === 'string' && verifyToken && token === verifyToken && typeof challenge === 'string') {
     return res.status(200).type('text/plain').send(challenge);
   }
@@ -38,7 +52,7 @@ router.get('/whatsapp/webhook', (req, res) => {
 });
 
 router.post('/whatsapp/webhook', async (req, res) => {
-  if (!verifySignature(req)) return res.sendStatus(401);
+  if (!(await verifySignature(req))) return res.sendStatus(401);
   if (req.body?.object !== 'whatsapp_business_account' || !Array.isArray(req.body?.entry)) return res.sendStatus(404);
   res.sendStatus(200);
   try {
@@ -47,7 +61,8 @@ router.post('/whatsapp/webhook', async (req, res) => {
         if (change.field !== 'messages') continue;
         const value = change.value || {};
         const metadataPhoneId = String(value.metadata?.phone_number_id || '');
-        if (phoneNumberId && metadataPhoneId !== phoneNumberId) continue;
+        const { phoneNumberId } = await waConfig();
+  if (phoneNumberId && metadataPhoneId !== phoneNumberId) continue;
         const contacts = new Map<string, string>((value.contacts || []).map((c: any) => [String(c.wa_id || ''), String(c.profile?.name || '')]));
         for (const message of (value.messages || []) as WaMessage[]) {
           const waId = String(message.from || '');
@@ -86,8 +101,11 @@ router.post('/whatsapp/webhook', async (req, res) => {
   } catch (error) { console.error('WhatsApp webhook processing failed:', error); }
 });
 
-router.get('/admin/whatsapp/status', requireAuth, requireAdmin, (_req,res) => {
-  res.json({ success:true, configured:Boolean(phoneNumberId && accessToken && appSecret && verifyToken), phoneNumberConnected:Boolean(phoneNumberId && accessToken), webhookConfigured:Boolean(appSecret && verifyToken), phoneNumberId:phoneNumberId || null, graphVersion });
+router.get('/admin/whatsapp/status', requireAuth, requireAdmin, async (_req,res,next) => {
+  try {
+    const c = await waConfig();
+    res.json({ success:true, configured:Boolean(c.phoneNumberId && c.accessToken && c.appSecret && c.verifyToken), phoneNumberConnected:Boolean(c.phoneNumberId && c.accessToken), webhookConfigured:Boolean(c.appSecret && c.verifyToken), phoneNumberId:c.phoneNumberId || null, graphVersion });
+  } catch(e) { next(e); }
 });
 
 router.get('/admin/whatsapp/conversations', requireAuth, requireAdmin, async(req,res,next)=>{
@@ -114,7 +132,7 @@ router.get('/admin/whatsapp/conversations/:id/messages', requireAuth, requireAdm
   }catch(error){return next(error);}
 });
 
-router.post('/admin/whatsapp/conversations/:id/reply', requireAuth, requireAdmin, async(req,res,next)=>{
+router.post('/admin/whatsapp/conversations/:id/reply', requireAuth, requireAdmin, async(req,res,next)=>{ const wa=await waConfig(); const phoneNumberId=wa.phoneNumberId, accessToken=wa.accessToken;
   try{
     const id=z.string().uuid().safeParse(req.params.id);const body=z.object({text:z.string().trim().min(1).max(4096)}).safeParse(req.body);
     if(!id.success||!body.success)return res.status(400).json({success:false,message:'نص الرسالة غير صحيح.'});
