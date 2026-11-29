@@ -8,7 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'lunzera_design_theme.dart';
 
-const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api.onrender.com/api');
+const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api-v2.onrender.com/api');
 const brand = Color(0xFFC21868);
 
 void main() => runApp(const LunzeraDeliveryApp());

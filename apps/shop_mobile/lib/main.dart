@@ -18,7 +18,7 @@ import 'lunzera_design_theme.dart';
 
 const apiBaseUrl = String.fromEnvironment(
   'LUNZERA_API_URL',
-  defaultValue: 'https://lunzera-api.onrender.com/api',
+  defaultValue: 'https://lunzera-api-v2.onrender.com/api',
 );
 
 // V0.30: checkout idempotency token (kept stable for retry while this checkout screen remains open).
