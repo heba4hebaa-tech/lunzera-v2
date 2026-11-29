@@ -435,7 +435,10 @@ class _ShopHomePageState extends State<ShopHomePage> {
                       Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                       const SizedBox(height: 5),
                       Row(children: [Expanded(child: Text('${p.price.toStringAsFixed(3)} د.ل', style: const TextStyle(color: Color(0xFFC21868), fontWeight: FontWeight.bold))), if (p.compareAtPrice != null && p.compareAtPrice! > p.price) Text('${p.compareAtPrice!.toStringAsFixed(3)}', style: const TextStyle(fontSize: 11, color: Colors.grey, decoration: TextDecoration.lineThrough))]),
-                      if (p.colors.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: p.colors.take(6).map((c) => Container(margin: const EdgeInsets.only(left: 4), width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, color: _hexColor(c['hex']?.toString() ?? '#CCCCCC'), border: Border.all(color: Colors.black26)))).toList())),
+                      if (p.colors.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: p.colors.take(6).map((c) {
+                        final img = (c['imageUrl'] ?? '').toString();
+                        return Container(margin: const EdgeInsets.only(left: 4), width: 16, height: 16, decoration: BoxDecoration(shape: BoxShape.circle, color: _hexColor(c['hex']?.toString() ?? '#CCCCCC'), image: img.isNotEmpty ? DecorationImage(image: NetworkImage(mediaUrlOf(img)), fit: BoxFit.cover) : null, border: Border.all(color: Colors.black26));
+                      }).toList())),
                       const SizedBox(height: 6),
                       SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: () async { final ok = await LocalCart.add(p); if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'تمت الإضافة للسلة' : 'تعذرت الإضافة'))); }, icon: const Icon(Icons.add_shopping_cart, size: 16), label: const Text('أضف للسلة'))),
                     ])),
@@ -1588,7 +1591,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           const SizedBox(height: 18), const Text('اللون', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8),
           Wrap(spacing: 10, children: variants.where((v) => (v['colorName'] ?? '').toString().isNotEmpty).map((v) {
             final hex = (v['colorHex'] ?? '').toString(); final isSel = selectedVariant?['colorName'] == v['colorName'];
-            return GestureDetector(onTap: () => selectColor(v['colorName'].toString()), child: Container(width: 34, height: 34, decoration: BoxDecoration(shape: BoxShape.circle, color: _hexColor(hex.isEmpty ? '#CCCCCC' : hex), border: Border.all(color: isSel ? const Color(0xFFC21868) : Colors.black26, width: isSel ? 3 : 1)), child: isSel ? const Icon(Icons.check, size: 16, color: Colors.white) : null));
+            final img=(v['imageUrl']??'').toString();
+            return GestureDetector(onTap: () => selectColor(v['colorName'].toString()), child: Container(width: 34, height: 34, decoration: BoxDecoration(shape: BoxShape.circle, color: _hexColor(hex.isEmpty ? '#CCCCCC' : hex), image: img.isNotEmpty ? DecorationImage(image: NetworkImage(mediaUrlOf(img)), fit: BoxFit.cover) : null, border: Border.all(color: isSel ? const Color(0xFFC21868) : Colors.black26, width: isSel ? 3 : 1)), child: isSel ? const Icon(Icons.check, size: 16, color: Colors.white) : null));
           }).toList()),
         ],
         if (variantSizes.isNotEmpty) ...[
