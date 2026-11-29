@@ -312,7 +312,7 @@ router.get('/products/:id/variants', requireAuth, requireAdmin, async (req, res,
     if (!product.rowCount) return res.status(404).json({ success:false,message:'المنتج غير موجود.' });
     const result = await pool.query(
       `SELECT id,product_id,sku,color_name,color_id,size_name,price_lyd,attributes,stock_quantity,image_url,is_active,c.hex AS color_hex
-       FROM product_variants WHERE product_id=$1 ORDER BY color_name NULLS LAST,size_name NULLS LAST,sku NULLS LAST`,
+       FROM product_variants pv LEFT JOIN colors c ON c.id=pv.color_id WHERE pv.product_id=$1 ORDER BY pv.color_name NULLS LAST,pv.size_name NULLS LAST,pv.sku NULLS LAST`,
       [id.data]
     );
     return res.json({ success:true, product:product.rows[0], variants:result.rows.map(v=>({
