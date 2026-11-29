@@ -133,7 +133,7 @@ router.get('/orders/:id/delivery-otp', requireAuth, async (req, res, next) => {
   try {
     const role = req.authUser!.userType;
     const r = await pool.query(
-      `SELECT delivery_otp FROM orders WHERE id=$1 AND ($2 IN ('admin','staff','courier') OR user_id=$3)`,
+      `SELECT delivery_otp FROM orders WHERE id=$1 AND ($2 IN ('admin','staff','courier') OR customer_id=$3)`,
       [req.params.id, role, req.authUser!.id],
     );
     const otp = r.rows[0]?.delivery_otp ?? null;

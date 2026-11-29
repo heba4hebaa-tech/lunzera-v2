@@ -85,7 +85,7 @@ router.patch('/courier/jobs/:orderId/status',courierOnly,async(req,res,next)=>{
     const nextStatus=body.data.status;
     const allowed:Record<string,string[]>={accepted:['picked_up'],picked_up:['out_for_delivery'],out_for_delivery:['delivered','failed_delivery']};
     if(!allowed[assignment.rows[0].status]?.includes(nextStatus)) {await client.query('ROLLBACK');return res.status(409).json({success:false,message:'تسلسل حالة التوصيل غير صالح.'});}
-    await client.query(`UPDATE courier_assignments SET status=$2,completed_at=CASE WHEN $2 IN ('delivered','failed_delivery') THEN NOW() ELSE completed_at END,updated_at=NOW() WHERE id=$1`,[assignment.rows[0].id,nextStatus]);
+    await client.query(`UPDATE courier_assignments SET status=$2,completed_at=CASE WHEN $2::text IN ('delivered','failed_delivery') THEN NOW() ELSE completed_at END,updated_at=NOW() WHERE id=$1`,[assignment.rows[0].id,nextStatus]);
     const orderStatus=nextStatus==='picked_up'?'out_for_delivery':nextStatus;
     await client.query(`UPDATE orders SET status=$2,updated_at=NOW() WHERE id=$1`,[id.data,orderStatus]);
     if(nextStatus==='picked_up') await client.query(`UPDATE orders SET delivery_otp=$2 WHERE id=$1`,[id.data,String(randomInt(100000,999999))]);
