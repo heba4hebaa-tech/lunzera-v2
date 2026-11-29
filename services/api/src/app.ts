@@ -56,6 +56,7 @@ export function createApp() {
   app.get('/api/health', readiness);
   app.use('/api/auth', authRoutes);
   app.use('/api', catalogRoutes);
+  app.use('/api', featureRoutes);
   // Public / per-route-auth routers MUST be registered before the routers
   // below that enforce auth at router level (router.use(requireAuth)), otherwise
   // their public endpoints — design settings, Meta/WhatsApp/Instagram webhooks —
@@ -71,7 +72,6 @@ export function createApp() {
   app.use('/api', socialRoutes);
   app.use('/api', marketingRoutes);
   app.use('/api', crmRoutes);
-  app.use('/api', featureRoutes);
   app.use('/api', adminRoutes);
 
   app.use((_req, res) => res.status(404).json({ success: false, message: 'المسار غير موجود.' }));
