@@ -1,3 +1,4 @@
+apply(plugin = "com.google.firebase.crashlytics")
 apply(plugin = "com.google.gms.google-services")
 plugins {
     id("com.android.application")

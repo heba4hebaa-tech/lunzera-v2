@@ -73,7 +73,16 @@ export default function SettingsPage() {
         <label style={{ display: 'grid', gap: 6 }}><span>نص الرد التلقائي</span><textarea rows={4} value={String(draft.message ?? '')} onChange={(e) => set('message', e.target.value)} style={{ padding: 12, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }} /></label>
         <p style={{ color: '#b9aa91' }}>يُرسل الرد تلقائياً على رسائل Messenger وواتساب وإنستغرام عند تفعيله وضبط بيانات الربط أعلاه.</p>
       </>}
-      {tab === 'notifications' && <>{toggle('newOrder', 'تنبيه عند طلب جديد')}{toggle('offers', 'تنبيه بالعروض')}{toggle('deliveryUpdates', 'تحديثات التوصيل')}</>}
+      {tab === 'notifications' && <>{toggle('newOrder', 'تنبيه عند طلب جديد')}{toggle('offers', 'تنبيه بالعروض')}{toggle('deliveryUpdates', 'تحديثات التوصيل')}
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
+          <label>ساعات هادئة من<input type="time" value={String(draft.quietFrom ?? '')} onChange={(e) => set('quietFrom', e.target.value)} style={{ padding: 10, borderRadius: 10, background: '#111', color: '#fff' }} /></label>
+          <label>إلى<input type="time" value={String(draft.quietTo ?? '')} onChange={(e) => set('quietTo', e.target.value)} style={{ padding: 10, borderRadius: 10, background: '#111', color: '#fff' }} /></label>
+        </div>
+      </>}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
+        <button onClick={async () => { const d = await call('/admin/settings/export'); const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lunzera-settings.json'; a.click(); }} style={{ padding: '8px 14px', borderRadius: 9, border: '1px solid #65502f', background: '#111', color: '#fff' }}>تصدير الإعدادات</button>
+        <label style={{ padding: '8px 14px', borderRadius: 9, border: '1px solid #65502f', background: '#111', color: '#fff', cursor: 'pointer' }}>استيراد الإعدادات<input type="file" accept="application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; const obj = JSON.parse(await f.text()); await call('/admin/settings/import', { method: 'PUT', body: JSON.stringify(obj) }); setMessage('تم استيراد الإعدادات.'); const d = await call('/admin/settings'); setSettings(d.settings || {}); }} /></label>
+      </div>
       <button onClick={() => void save()} disabled={!token || busy} style={{ marginTop: 18, padding: '12px 22px', border: 0, borderRadius: 10, background: '#d4af37', color: '#111', fontWeight: 800, cursor: 'pointer' }}>{busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}</button>
       {message && <p style={{ color: '#8fe0a0' }}>{message}</p>}{error && <p style={{ color: '#ff8b8b' }}>{error}</p>}
     </section>

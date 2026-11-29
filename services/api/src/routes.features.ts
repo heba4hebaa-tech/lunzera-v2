@@ -245,4 +245,28 @@ router.get('/settings/:key', async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+router.get('/admin/settings/export', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const r = await pool.query('SELECT key,value FROM app_settings ORDER BY key');
+    const out: Record<string, unknown> = {};
+    for (const row of r.rows) out[row.key] = row.value;
+    return res.json({ success: true, settings: out });
+  } catch (e) { return next(e); }
+});
+
+router.put('/admin/settings/import', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const b = z.object({ settings: z.record(z.record(z.unknown())) }).safeParse(req.body);
+    if (!b.success) return res.status(400).json({ success: false, message: 'صيغة الإعدادات غير صحيحة.' });
+    for (const [key, value] of Object.entries(b.data.settings)) {
+      await pool.query(
+        `INSERT INTO app_settings(key,value,updated_by) VALUES($1,$2,$3)
+         ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
+        [key, value, req.authUser!.id],
+      );
+    }
+    return res.json({ success: true });
+  } catch (e) { return next(e); }
+});
+
 export default router;

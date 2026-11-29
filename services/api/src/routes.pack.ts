@@ -153,4 +153,75 @@ router.post('/delivery/jobs/:id/complete', requireAuth, async (req, res, next) =
   } catch (e) { return next(e); }
 });
 
+// Support chat between customers and admins.
+router.post('/support/threads', requireAuth, async (req, res, next) => {
+  try {
+    const r = await pool.query(
+      `INSERT INTO support_threads(user_id) VALUES($1)
+       ON CONFLICT DO NOTHING RETURNING id`, [req.authUser!.id],
+    );
+    if (!r.rowCount) {
+      const existing = await pool.query('SELECT id FROM support_threads WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1', [req.authUser!.id]);
+      return res.json({ success: true, threadId: existing.rows[0].id });
+    }
+    return res.json({ success: true, threadId: r.rows[0].id });
+  } catch (e) { return next(e); }
+});
+
+router.get('/support/messages', requireAuth, async (req, res, next) => {
+  try {
+    const r = await pool.query(
+      `SELECT m.id,m.body,m.is_staff,m.created_at FROM support_messages m
+       JOIN support_threads t ON t.id=m.thread_id WHERE t.user_id=$1 ORDER BY m.created_at LIMIT 200`,
+      [req.authUser!.id],
+    );
+    return res.json({ success: true, messages: r.rows });
+  } catch (e) { return next(e); }
+});
+
+router.post('/support/messages', requireAuth, async (req, res, next) => {
+  try {
+    const b = z.object({ body: z.string().trim().min(1).max(2000) }).safeParse(req.body);
+    if (!b.success) return res.status(400).json({ success: false, message: 'اكتب رسالة صحيحة.' });
+    const t = await pool.query('SELECT id FROM support_threads WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1', [req.authUser!.id]);
+    if (!t.rowCount) return res.status(400).json({ success: false, message: 'ابدأ محادثة أولاً.' });
+    await pool.query('INSERT INTO support_messages(thread_id,sender_id,body,is_staff) VALUES($1,$2,$3,FALSE)', [t.rows[0].id, req.authUser!.id, b.data.body]);
+    await pool.query('UPDATE support_threads SET updated_at=NOW() WHERE id=$1', [t.rows[0].id]);
+    return res.json({ success: true });
+  } catch (e) { return next(e); }
+});
+
+router.get('/admin/support/threads', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const r = await pool.query(
+      `SELECT t.id,t.subject,t.status,t.created_at,t.updated_at,u.full_name,u.phone,u.email,
+        (SELECT COUNT(*)::int FROM support_messages m WHERE m.thread_id=t.id) AS messages
+       FROM support_threads t JOIN users u ON u.id=t.user_id ORDER BY t.updated_at DESC LIMIT 100`,
+    );
+    return res.json({ success: true, threads: r.rows });
+  } catch (e) { return next(e); }
+});
+
+router.get('/admin/support/threads/:id/messages', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const r = await pool.query('SELECT id,body,is_staff,created_at FROM support_messages WHERE thread_id=$1 ORDER BY created_at LIMIT 300', [req.params.id]);
+    return res.json({ success: true, messages: r.rows });
+  } catch (e) { return next(e); }
+});
+
+router.post('/admin/support/threads/:id/messages', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const b = z.object({ body: z.string().trim().min(1).max(2000) }).safeParse(req.body);
+    if (!b.success) return res.status(400).json({ success: false, message: 'اكتب رداً صحيحاً.' });
+    await pool.query('INSERT INTO support_messages(thread_id,sender_id,body,is_staff) VALUES($1,$2,$3,TRUE)', [req.params.id, req.authUser!.id, b.data.body]);
+    await pool.query('UPDATE support_threads SET status=\'replied\',updated_at=NOW() WHERE id=$1', [req.params.id]);
+    const u = await pool.query('SELECT user_id FROM support_threads WHERE id=$1', [req.params.id]);
+    if (u.rowCount) {
+      const { sendPushToRoles } = await import('./push');
+      await sendPushToRoles(['all'], 'رد من الدعم', b.data.body.slice(0, 120));
+    }
+    return res.json({ success: true });
+  } catch (e) { return next(e); }
+});
+
 export default router;

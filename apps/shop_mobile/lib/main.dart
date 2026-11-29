@@ -19,6 +19,7 @@ import 'lnm_features.dart';
 import 'lnm_push.dart';
 import 'lnm_reviews.dart';
 import 'lnm_delivery_otp.dart';
+import 'lnm_support.dart';
 import 'package:geolocator/geolocator.dart';
 
 const apiBaseUrl = String.fromEnvironment(
@@ -524,6 +525,7 @@ class AccountPage extends StatelessWidget {
     const SizedBox(height:26),
     Card(child:ListTile(leading:const Icon(Icons.shopping_bag_outlined,color:Color(0xFFC21868)),title:const Text('طلباتي'),subtitle:const Text('متابعة الطلبات وحالاتها'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MyOrdersPage())))),
     const _NotificationCenterEntry(),
+    Card(child:ListTile(leading:const Icon(Icons.support_agent,color:Color(0xFFC21868)),title:const Text('الدعم والمساعدة'),subtitle:const Text('تواصل معنا مباشرة'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SupportChatPage(apiBaseUrl:apiBaseUrl,token:CustomerSession.token??''))))),
     Card(child:ListTile(leading:const Icon(Icons.location_on_outlined,color:Color(0xFFC21868)),title:const Text('عناوين التوصيل'),subtitle:const Text('إضافة وحذف العناوين'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CustomerAddressesPage())))),
     const SizedBox(height:24), OutlinedButton.icon(onPressed:() async { await CustomerSession.logout(); if(context.mounted) Navigator.pop(context); }, icon:const Icon(Icons.logout), label:const Text('تسجيل الخروج'))
   ])));

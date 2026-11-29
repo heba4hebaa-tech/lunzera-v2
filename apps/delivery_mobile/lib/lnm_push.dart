@@ -1,11 +1,17 @@
 import 'dart:convert';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:http/http.dart' as http;
 
 Future<void> initFirebase() async {
   try {
     await Firebase.initializeApp();
+    await FirebaseAnalytics.instance.logAppOpen();
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
+    FlutterError.onError = (details) => FirebaseCrashlytics.instance.recordFlutterFatalError(details);
     final messaging = FirebaseMessaging.instance;
     await messaging.requestPermission(alert: true, badge: true, sound: true, provisional: false);
     await messaging.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);

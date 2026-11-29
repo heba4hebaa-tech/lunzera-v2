@@ -18,6 +18,16 @@ export function pushConfigured(): boolean {
 
 export async function sendPushToRoles(roles: string[], title: string, body: string, imageUrl?: string | null) {
   if (!pushConfigured()) return { sent: 0, failed: 0, configured: false };
+  try {
+    const s = await pool.query("SELECT value FROM app_settings WHERE key='notifications'");
+    const prefs = (s.rows[0]?.value || {}) as { quietFrom?: string; quietTo?: string };
+    if (prefs.quietFrom && prefs.quietTo) {
+      const now = new Date().getHours();
+      const from = Number(prefs.quietFrom.split(':')[0]);
+      const to = Number(prefs.quietTo.split(':')[0]);
+      if (from <= to ? now >= from && now < to : now >= from || now < to) return { sent: 0, failed: 0, configured: true, skipped: 'quiet_hours' };
+    }
+  } catch { /* ignore preference errors */ }
   const wantAll = roles.includes('all');
   const rolesToUse = wantAll ? [] : roles;
   const result = await pool.query(
