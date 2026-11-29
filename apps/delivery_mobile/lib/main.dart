@@ -8,11 +8,17 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'lunzera_design_theme.dart';
 import 'lnm_features.dart';
+import 'lnm_push.dart';
 
 const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api-v2.onrender.com/api');
 const brand = Color(0xFFC21868);
 
-void main() => runApp(const LunzeraDeliveryApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  configurePush(apiBaseUrl: apiBaseUrl);
+  await initFirebase();
+  runApp(const LunzeraDeliveryApp());
+}
 
 class LunzeraDeliveryApp extends StatefulWidget {
   const LunzeraDeliveryApp({super.key});
@@ -86,6 +92,7 @@ class _LoginPageState extends State<LoginPage> {
       final data=await Api.request('/auth/login',method:'POST',body:{'identifier':identifier.text.trim(),'password':password.text});
       if(data['user']?['userType']!='courier') throw Exception('هذا الحساب ليس حساب مندوب.');
       if(!mounted)return;
+      registerPushToken(apiBaseUrl, data['token'].toString(), null);
       Navigator.of(context).pushReplacement(MaterialPageRoute(builder:(_)=>CourierHome(token:data['token'].toString(),name:data['user']?['fullName']?.toString()??'مندوب')));
     }catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));}
     finally{if(mounted)setState(()=>busy=false);}

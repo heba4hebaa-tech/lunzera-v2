@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
+import { sendPushToRoles, pushConfigured } from './push';
 
 const router = Router();
 
@@ -156,7 +157,8 @@ router.post('/admin/notifications', requireAuth, requireAdmin, async (req, res, 
       'INSERT INTO app_notifications(title_ar,body_ar,target_role,image_url,created_by) VALUES($1,$2,$3,$4,$5) RETURNING id',
       [n.titleAr, n.bodyAr, n.targetRole, n.imageUrl || null, req.authUser!.id],
     );
-    return res.json({ success: true, id: result.rows[0].id });
+    const push = await sendPushToRoles([n.targetRole], n.titleAr, n.bodyAr, n.imageUrl);
+    return res.json({ success: true, id: result.rows[0].id, push });
   } catch (error) { return next(error); }
 });
 
@@ -182,7 +184,7 @@ router.post('/push-tokens', requireAuth, async (req, res, next) => {
 router.get('/admin/push-tokens', requireAuth, requireAdmin, async (_req, res, next) => {
   try {
     const result = await pool.query('SELECT platform, COUNT(*)::int AS count FROM app_push_tokens GROUP BY platform');
-    return res.json({ success: true, tokens: result.rows });
+    return res.json({ success: true, configured: pushConfigured(), tokens: result.rows });
   } catch (error) { return next(error); }
 });
 

@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "111855668596",
+    "project_id": "lunzera",
+    "storage_bucket": "lunzera.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:111855668596:android:42d0f07503b6f6da457021",
+        "android_client_info": {
+          "package_name": "com.lunzera.admin.admin_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMbkueXAmyBaWKgqHiIye8zQoxfpVeHhM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:111855668596:android:e2b2d147b2642cc9457021",
+        "android_client_info": {
+          "package_name": "com.lunzera.delivery.delivery_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMbkueXAmyBaWKgqHiIye8zQoxfpVeHhM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:111855668596:android:185f402d2e24eae6457021",
+        "android_client_info": {
+          "package_name": "com.lunzera.shop.shop_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMbkueXAmyBaWKgqHiIye8zQoxfpVeHhM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

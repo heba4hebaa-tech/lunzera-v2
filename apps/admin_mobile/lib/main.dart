@@ -7,12 +7,18 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'lunzera_design_theme.dart';
 import 'lnm_features.dart';
+import 'lnm_push.dart';
 
 const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api-v2.onrender.com/api');
 const _tokenKey = 'lunzera_admin_access_token';
 const _brand = Color(0xFFC21868);
 
-void main() => runApp(const LunzeraAdminApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  configurePush(apiBaseUrl: apiBaseUrl);
+  await initFirebase();
+  runApp(const LunzeraAdminApp());
+}
 
 class LunzeraAdminApp extends StatefulWidget {
   const LunzeraAdminApp({super.key});
@@ -131,6 +137,7 @@ class _SessionGateState extends State<SessionGate> {
     if (mounted) setState(() => _loading = false);
   }
   Future<void> _onLogin(String token, String? name, String? userType) async {
+    await registerPushToken(apiBaseUrl, token, null);
     await _storage.write(key: _tokenKey, value: token);
     if (!mounted) return;
     setState(() { _token = token; _name = name; _userType = userType; });

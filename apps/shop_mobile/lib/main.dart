@@ -16,6 +16,8 @@ import 'tracking_response_classifier.dart';
 import 'network_recovery_gate.dart';
 import 'lunzera_design_theme.dart';
 import 'lnm_features.dart';
+import 'lnm_push.dart';
+import 'package:geolocator/geolocator.dart';
 
 const apiBaseUrl = String.fromEnvironment(
   'LUNZERA_API_URL',
@@ -32,7 +34,12 @@ String createCheckoutRequestKey() {
   return '${hex.substring(0,8)}-${hex.substring(8,12)}-${hex.substring(12,16)}-${hex.substring(16,20)}-${hex.substring(20)}';
 }
 
-void main() => runApp(const LunzeraShopApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  configurePush(apiBaseUrl: apiBaseUrl);
+  await initFirebase();
+  runApp(const LunzeraShopApp());
+}
 
 class LunzeraShopApp extends StatefulWidget {
   const LunzeraShopApp({super.key});
@@ -230,7 +237,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
   Future<void> toggleFavorite(String id) async { final prefs = await SharedPreferences.getInstance(); setState(() { if (!favoriteIds.add(id)) favoriteIds.remove(id); }); await prefs.setStringList('lunzera_favorites', favoriteIds.toList()); }
 
   @override
-  void initState() { super.initState(); CustomerSession.load().then((_) { if (mounted) setState(() {}); }); loadFavorites(); LocalCart.load().then((_) { if (mounted) setState(() {}); }); loadCategories(); loadProducts(); }
+  void initState() { super.initState(); CustomerSession.load().then((_) { if (mounted) setState(() {}); registerPushToken(); }); loadFavorites(); LocalCart.load().then((_) { if (mounted) setState(() {}); }); loadCategories(); loadProducts(); }
 
   Future<void> loadCategories() async {
     try { final r = await http.get(Uri.parse('$apiBaseUrl/categories')).timeout(const Duration(seconds: 10));
@@ -414,6 +421,7 @@ class _AuthPageState extends State<AuthPage> {
       final data = jsonDecode(response.body) as Map<String,dynamic>;
       if (response.statusCode < 200 || response.statusCode >= 300 || data['token']==null || data['user']==null) throw Exception((data['message'] ?? 'تعذر تسجيل الدخول').toString());
       await CustomerSession.save(data['token'].toString(), Map<String,dynamic>.from(data['user'] as Map));
+    registerPushToken(apiBaseUrl, data['token'].toString(), null);
       if (mounted) Navigator.pop(context);
     } catch (e) { if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ','')); }
     if (mounted) setState(() { busy = false; });
@@ -603,9 +611,10 @@ class _CustomerAddressesPageState extends State<CustomerAddressesPage> {
 }
 
 class AddressEditPage extends StatefulWidget {const AddressEditPage({super.key});@override State<AddressEditPage> createState()=>_AddressEditPageState();}
-class _AddressEditPageState extends State<AddressEditPage>{final label=TextEditingController(text:'المنزل');final address=TextEditingController();final details=TextEditingController();bool isDefault=false,busy=false;String? error;@override void dispose(){label.dispose();address.dispose();details.dispose();super.dispose();}
-Future<void> save()async{if(address.text.trim().length<5){setState(()=>error='اكتبي العنوان بالتفصيل (5 أحرف على الأقل).');return;}setState(()=>busy=true);try{final r=await http.post(Uri.parse('$apiBaseUrl/addresses'),headers:customerHeaders(),body:jsonEncode({'label':label.text.trim(),'addressText':address.text.trim(),'buildingDetails':details.text.trim().isEmpty?null:details.text.trim(),'isDefault':isDefault})).timeout(const Duration(seconds:15));final d=jsonDecode(r.body);if(r.statusCode<200||r.statusCode>=300)throw Exception(d['message']??'تعذر حفظ العنوان');if(mounted)Navigator.pop(context,true);}catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));}if(mounted)setState(()=>busy=false);}
-@override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(title:const Text('عنوان جديد')),body:ListView(padding:const EdgeInsets.all(20),children:[TextField(controller:label,decoration:const InputDecoration(labelText:'اسم العنوان (المنزل / العمل)',border:OutlineInputBorder())),const SizedBox(height:12),TextField(controller:address,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'العنوان بالتفصيل',hintText:'المدينة، المنطقة، الشارع...',border:OutlineInputBorder())),const SizedBox(height:12),TextField(controller:details,decoration:const InputDecoration(labelText:'تفاصيل إضافية (رقم المبنى، الدور...)',border:OutlineInputBorder())),CheckboxListTile(value:isDefault,onChanged:(v)=>setState(()=>isDefault=v??false),title:const Text('اجعل هذا عنواني الافتراضي'),contentPadding:EdgeInsets.zero),if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),const SizedBox(height:14),FilledButton(onPressed:busy?null:save,child:Text(busy?'جارٍ الحفظ...':'حفظ العنوان'))])));
+class _AddressEditPageState extends State<AddressEditPage>{final label=TextEditingController(text:'المنزل');final address=TextEditingController();final details=TextEditingController();bool isDefault=false,busy=false,locating=false;double? lat,lng;String? error;@override void dispose(){label.dispose();address.dispose();details.dispose();super.dispose();}
+Future<void> _detectLocation()async{setState(()=>locating=true);try{if(!await Geolocator.isLocationServiceEnabled())throw Exception('فعّل خدمة الموقع على الهاتف.');var perm=await Geolocator.checkPermission();if(perm==LocationPermission.denied)perm=await Geolocator.requestPermission();if(perm==LocationPermission.denied||perm==LocationPermission.deniedForever)throw Exception('يلزم السماح بالوصول إلى الموقع.');final pos=await Geolocator.getCurrentPosition();lat=pos.latitude;lng=pos.longitude;final uri=Uri.parse('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lng&accept-language=ar');final resp=await http.get(uri,headers:{'User-Agent':'LUNZERA/1.0'}).timeout(const Duration(seconds:10));if(resp.statusCode==200){final d=jsonDecode(resp.body) as Map<String,dynamic>;final name=(d['display_name']??'').toString();if(name.isNotEmpty)address.text=name;}if(mounted)setState(()=>locating=false);}catch(e){if(mounted)setState((){locating=false;error=e.toString().replaceFirst('Exception: ','');});}}
+Future<void> save()async{if(address.text.trim().length<5){setState(()=>error='اكتبي العنوان بالتفصيل (5 أحرف على الأقل).');return;}setState(()=>busy=true);try{final r=await http.post(Uri.parse('$apiBaseUrl/addresses'),headers:customerHeaders(),body:jsonEncode({'label':label.text.trim(),'addressText':address.text.trim(),'buildingDetails':details.text.trim().isEmpty?null:details.text.trim(),'isDefault':isDefault,if(lat!=null&&lng!=null)'latitude':lat,'longitude':lng})).timeout(const Duration(seconds:15));final d=jsonDecode(r.body);if(r.statusCode<200||r.statusCode>=300)throw Exception(d['message']??'تعذر حفظ العنوان');if(mounted)Navigator.pop(context,true);}catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));}if(mounted)setState(()=>busy=false);}
+@override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(title:const Text('عنوان جديد')),body:ListView(padding:const EdgeInsets.all(20),children:[TextField(controller:label,decoration:const InputDecoration(labelText:'اسم العنوان (المنزل / العمل)',border:OutlineInputBorder())),const SizedBox(height:12),OutlinedButton.icon(onPressed:locating?null:_detectLocation,icon:Icon(locating?Icons.hourglass_top:Icons.my_location,size:18),label:Text(locating?'جارٍ تحديد الموقع...':'حدّد موقعي تلقائياً')),const SizedBox(height:12),TextField(controller:address,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'العنوان بالتفصيل',hintText:'المدينة، المنطقة، الشارع...',border:OutlineInputBorder())),const SizedBox(height:12),TextField(controller:details,decoration:const InputDecoration(labelText:'تفاصيل إضافية (رقم المبنى، الدور...)',border:OutlineInputBorder())),CheckboxListTile(value:isDefault,onChanged:(v)=>setState(()=>isDefault=v??false),title:const Text('اجعل هذا عنواني الافتراضي'),contentPadding:EdgeInsets.zero),if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),const SizedBox(height:14),FilledButton(onPressed:busy?null:save,child:Text(busy?'جارٍ الحفظ...':'حفظ العنوان'))])));
 }
 // V0.47: Local quiet-hours helper. Suppresses foreground snackbars during the configured interval.
 class _NoticeQuietHours {
