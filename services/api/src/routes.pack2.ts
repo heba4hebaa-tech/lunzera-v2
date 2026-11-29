@@ -5,7 +5,7 @@ import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
-import { sendPushToUser } from './push';
+import { sendPushToRoles, sendPushToUser } from './push';
 import { awardLoyaltyForOrder, getLoyaltySettings, redeemLoyaltyPoints, scanLowStock } from './batch3';
 
 const router = Router();
@@ -284,6 +284,77 @@ router.get('/orders/:id/tracking', requireAuth, async (req, res, next) => {
       destination: address.latitude != null ? { latitude: Number(address.latitude), longitude: Number(address.longitude) } : null,
       etaMinutes,
     });
+  } catch (error) { return next(error); }
+});
+
+// ---- System health dashboard (API, DB, push, webhooks, queues) ----
+router.get('/admin/system-health', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const started = Date.now();
+    const [db, tokens, threads, returns, orders, users] = await Promise.all([
+      pool.query('SELECT 1'),
+      pool.query('SELECT COUNT(*)::int AS c FROM app_push_tokens'),
+      pool.query("SELECT COUNT(*)::int AS c FROM support_threads WHERE status <> 'closed'"),
+      pool.query("SELECT COUNT(*)::int AS c FROM return_requests WHERE status='pending'"),
+      pool.query("SELECT COUNT(*)::int FILTER (WHERE created_at >= date_trunc('day',NOW()))::int AS c FROM orders"),
+      pool.query('SELECT COUNT(*)::int AS c FROM users'),
+    ]);
+    void db;
+    const [migrations, settings] = await Promise.all([
+      pool.query('SELECT COUNT(*)::int AS c FROM schema_migrations'),
+      pool.query("SELECT key,value FROM app_settings WHERE key IN ('webhook_health','loyalty')"),
+    ]);
+    const webhookHealth: Record<string, { last?: string; hits?: number }> = {};
+    let loyalty: unknown = null;
+    for (const row of settings.rows) {
+      if (row.key === 'webhook_health') Object.assign(webhookHealth, row.value || {});
+      if (row.key === 'loyalty') loyalty = row.value;
+    }
+    const { pushConfigured } = await import('./push');
+    const lowSettings = settings.rows.find((r) => r.key === 'loyalty');
+    const threshold = Number((lowSettings?.value || {}).lowStockThreshold ?? 5);
+    const low = await pool.query(
+      `SELECT COUNT(*)::int AS c FROM product_variants WHERE is_active=TRUE AND stock_quantity <= $1`,
+      [threshold],
+    );
+    return res.json({
+      success: true,
+      checkedAt: new Date().toISOString(),
+      db: { status: 'connected', latencyMs: Date.now() - started },
+      push: { configured: pushConfigured(), tokens: tokens.rows[0].c },
+      migrations: migrations.rows[0].c,
+      queues: {
+        openSupportThreads: threads.rows[0].c,
+        pendingReturns: returns.rows[0].c,
+        lowStockItems: low.rows[0].c,
+        lowStockThreshold: threshold,
+      },
+      today: { orders: orders.rows[0].c, users: users.rows[0].c },
+      webhooks: webhookHealth,
+      loyalty,
+    });
+  } catch (error) { return next(error); }
+});
+
+// ---- Daily summary push (orders, sales, open work) ----
+router.post('/admin/reports/daily-push', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const stats = await pool.query(
+      `SELECT COUNT(*)::int AS orders, COALESCE(SUM(total_lyd),0) AS sales
+         FROM orders WHERE created_at >= date_trunc('day',NOW() - interval '1 day')
+          AND created_at < date_trunc('day',NOW())`,
+    );
+    const open = await pool.query(
+      `SELECT (SELECT COUNT(*)::int FROM support_threads WHERE status<>'closed') AS support,
+              (SELECT COUNT(*)::int FROM return_requests WHERE status='pending') AS returns`,
+    );
+    const body = `أمس: ${stats.rows[0].orders} طلب · ${Number(stats.rows[0].sales).toFixed(2)} د.ل — ${open.rows[0].support} محادثة دعم و${open.rows[0].returns} طلب إرجاع بانتظار المعالجة.`;
+    await pool.query(
+      `INSERT INTO app_notifications(title_ar,body_ar,target_role,created_by) VALUES('التقرير اليومي',$1,'admin',$2)`,
+      [body, req.authUser!.id],
+    );
+    const push = await sendPushToRoles(['admin', 'staff'], 'التقرير اليومي', body);
+    return res.json({ success: true, body, push });
   } catch (error) { return next(error); }
 });
 

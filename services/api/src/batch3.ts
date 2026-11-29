@@ -109,6 +109,24 @@ export async function scanLowStock(): Promise<{ threshold: number; items: Array<
   return { threshold, items, push };
 }
 
+/** Remember when each social webhook last delivered a payload (health monitor). */
+export async function recordWebhookHit(channel: string) {
+  try {
+    const key = 'webhook_health';
+    const r = await pool.query('SELECT value FROM app_settings WHERE key=$1', [key]);
+    const current = (r.rows[0]?.value || {}) as Record<string, { last?: string; hits?: number }>;
+    const prev = current[channel] || { hits: 0 };
+    current[channel] = { last: new Date().toISOString(), hits: Number(prev.hits || 0) + 1 };
+    await pool.query(
+      `INSERT INTO app_settings(key,value,updated_by) VALUES($1,$2,NULL)
+       ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()`,
+      [key, current],
+    );
+  } catch (error) {
+    console.error('webhook health record failed:', error);
+  }
+}
+
 /** Turn loyalty points into a single-use coupon the customer can apply at checkout. */
 export async function redeemLoyaltyPoints(customerId: string): Promise<{ code: string; valueLyd: number; points: number }> {
   const settings = await getLoyaltySettings();

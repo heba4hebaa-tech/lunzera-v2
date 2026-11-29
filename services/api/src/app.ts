@@ -19,6 +19,7 @@ import crmRoutes from './routes.crm';
 import featureRoutes from './routes.features';
 import packRoutes from './routes.pack';
 import pack2Routes from './routes.pack2';
+import { recordWebhookHit } from './batch3';
 import { config } from './config';
 import { pool } from './db';
 
@@ -56,6 +57,17 @@ export function createApp() {
   app.get('/api/ready', readiness);
   // Keep the existing health endpoint for backwards compatibility.
   app.get('/api/health', readiness);
+
+  // Health monitor: remember when each social webhook last delivered a payload.
+  app.use((req, _res, next) => {
+    const p = req.path;
+    const channel = p.startsWith('/api/meta/webhook') ? 'meta'
+      : p.startsWith('/api/whatsapp/webhook') ? 'whatsapp'
+      : p.startsWith('/api/instagram/webhook') ? 'instagram'
+      : null;
+    if (channel) void recordWebhookHit(channel);
+    next();
+  });
   app.use('/api/auth', authRoutes);
   app.use('/api', catalogRoutes);
   app.use('/api', featureRoutes);
