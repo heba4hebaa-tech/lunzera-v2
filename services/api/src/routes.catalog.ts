@@ -82,7 +82,7 @@ router.get('/products', async (req, res, next) => {
       const { requireAuth: auth, requireAdmin: admin } = await import('./auth');
       return auth(req, res, () => admin(req, res, () => runProductQuery(true)));
     }
-    return runProductQuery(false);
+    return await runProductQuery(false);
 
     async function runProductQuery(showInactive: boolean) {
       const values: any[] = [];
@@ -93,7 +93,7 @@ router.get('/products', async (req, res, next) => {
         where.push(`(p.name_ar ILIKE $${values.length} OR p.name_en ILIKE $${values.length} OR p.sku ILIKE $${values.length})`);
       }
       if (categoryId) { values.push(categoryId); where.push(`p.category_id = ${values.length}`); }
-      if (storeId) { values.push(storeId); where.push(`(p.store_id = ${values.length} OR p.store_id IS NULL)`); }
+      if (storeId) { values.push(storeId); where.push(`(p.store_id = $${values.length} OR p.store_id IS NULL)`); }
       if (minPrice !== undefined) { values.push(minPrice); where.push(`p.price_lyd >= $${values.length}`); }
       if (maxPrice !== undefined) { values.push(maxPrice); where.push(`p.price_lyd <= $${values.length}`); }
       const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
