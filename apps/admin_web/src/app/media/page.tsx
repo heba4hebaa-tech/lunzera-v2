@@ -72,8 +72,8 @@ export default function MediaLibraryPage() {
     <section style={{ maxWidth: 1100, margin: "0 auto", background: "white", border: "1px solid #f3d7e4", borderRadius: 20, padding: 22 }}>
       <h1 style={{ marginTop: 0 }}>مكتبة الصور السحابية</h1>
       <p style={{ color: "#806b79" }}>إدارة صور المنتجات المخزنة في S3 أو Cloudflare R2. الصيغ المدعومة JPEG وPNG وWebP وAVIF، والحد الأقصى المعلن 8 ميغابايت.</p>
-      <label style={{ display: "block", fontWeight: 700, margin: "18px 0 8px" }}>رمز دخول الإدارة (JWT)</label>
-      <input type="password" value={token} onChange={e => setToken(e.target.value)} placeholder="الصق رمز الإدارة" style={{ width: "100%", boxSizing: "border-box", padding: 13, border: "1px solid #e9c7d8", borderRadius: 11 }} />
+      <label style={{ display: "block", fontWeight: 700, margin: "18px 0 8px" }}>رمز الدخول</label>
+      <input type="password" value={token} onChange={e => setToken(e.target.value)} placeholder="محفوظ تلقائياً" style={{ width: "100%", boxSizing: "border-box", padding: 13, border: "1px solid #e9c7d8", borderRadius: 11 }} />
       <label style={{ display: "block", fontWeight: 700, margin: "18px 0 8px" }}>اختر صورة جديدة</label>
       <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e => setFile(e.target.files?.[0] || null)} />
       {file && <p style={{ color: "#806b79" }}>{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}

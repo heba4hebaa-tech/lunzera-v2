@@ -74,9 +74,9 @@ export default function SocialInboxPage(){
       </div>
     </header>
     <section style={{background:"white",padding:16,border:"1px solid #f3d7e4",borderRadius:18,marginBottom:16}}>
-      <label style={{display:"block",fontWeight:700,marginBottom:8}}>رمز دخول الإدارة (JWT)</label>
+      <label style={{display:"block",fontWeight:700,marginBottom:8}}>رمز الدخول</label>
       <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-        <input value={token} onChange={e=>setToken(e.target.value)} type="password" placeholder="الصق رمز الإدارة هنا" style={{flex:1,minWidth:240,padding:12,border:"1px solid #e9c7d8",borderRadius:10}}/>
+        <input value={token} onChange={e=>setToken(e.target.value)} type="password" placeholder="تم تسجيل الدخول تلقائياً" style={{flex:1,minWidth:240,padding:12,border:"1px solid #e9c7d8",borderRadius:10}}/>
         <button onClick={loadConversations} disabled={!token||busy} style={{background:"#c21868",color:"white",border:0,borderRadius:10,padding:"0 20px",fontWeight:700}}>تحديث الصندوق</button>
       </div>
       <p style={{color:"#866d7d",fontSize:13,marginBottom:0}}>{notice}</p>

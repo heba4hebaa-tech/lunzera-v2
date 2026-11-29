@@ -13,7 +13,7 @@ export default function CRMPage(){
  async function createTag(e:any){e.preventDefault();await action("/admin/crm/tags",{name:tagName,color:"#D5AD63"});setTagName("")}
  return <main dir="rtl" style={{minHeight:"100vh",background:"#101010",color:"#f5ead4",padding:26,fontFamily:"Arial"}}>
  <a href="/" style={{color:gold}}>← لوحة الإدارة</a><h1 style={{marginTop:20}}>إدارة علاقات العملاء CRM</h1><p style={{color:"#b9aa91"}}>ملفات العملاء، سجل المشتريات، التصنيفات، المتابعة وبرنامج الولاء.</p>
- <label>رمز دخول الإدارة <input type="password" value={token} onChange={e=>setToken(e.target.value)} placeholder="JWT" style={field}/></label>
+ <label>رمز دخول الإدارة <input type="password" value={token} onChange={e=>setToken(e.target.value)} placeholder="محفوظ تلقائياً" style={field}/></label>
  {notice&&<p style={{color:"#e6c37d"}}>{notice}</p>}
  <section style={panel}><h2>تصنيفات العملاء</h2><form onSubmit={createTag}><input value={tagName} onChange={e=>setTagName(e.target.value)} placeholder="اسم التصنيف الجديد" style={field}/><button style={btn(true)}>إضافة تصنيف</button></form><div>{tags.map(t=><span key={t.id} style={{display:"inline-block",border:`1px solid ${t.color}`,borderRadius:20,padding:"5px 10px",margin:4}}>{t.name} · {t.customerCount}</span>)}</div></section>
  <div style={{display:"grid",gridTemplateColumns:"minmax(280px,1fr) minmax(320px,1.5fr)",gap:14,alignItems:"start"}}>
