@@ -344,8 +344,8 @@ router.post('/orders/checkout', async(req,res,next)=>{
     const storeSel=await client.query(`SELECT DISTINCT p.store_id FROM cart_items ci JOIN products p ON p.id=ci.product_id WHERE ci.user_id=$1`,[req.authUser!.id]);
     const orderStoreId=(storeSel.rows.find((r:{store_id:string|null})=>r.store_id)?.store_id)||null;
     const order=await client.query(
-      `INSERT INTO orders(customer_id,address_id,address_snapshot,status,subtotal_lyd,delivery_fee_lyd,discount_lyd,total_lyd,payment_method,payment_status,notes,coupon_code,checkout_idempotency_key)
-       VALUES($1,$2,$3,'pending',$4,$5,$6,$7,$8,'unpaid',$9,$10,$11) RETURNING id,order_number`,
+      `INSERT INTO orders(customer_id,address_id,address_snapshot,status,subtotal_lyd,delivery_fee_lyd,discount_lyd,total_lyd,payment_method,payment_status,notes,coupon_code,checkout_idempotency_key,store_id)
+       VALUES($1,$2,$3,'pending',$4,$5,$6,$7,$8,'unpaid',$9,$10,$11,$12) RETURNING id,order_number`,
       [req.authUser!.id,addr.id,JSON.stringify(snapshot),subtotal,deliveryFee,discount,total,parsed.data.paymentMethod,parsed.data.notes||null,couponCode,parsed.data.idempotencyKey||null,orderStoreId]
     );
     if(couponRow) await client.query(`INSERT INTO coupon_redemptions(coupon_id,user_id,order_id,discount_lyd) VALUES($1,$2,$3,$4)`,[couponRow.id,req.authUser!.id,order.rows[0].id,discount]);

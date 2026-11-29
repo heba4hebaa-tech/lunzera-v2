@@ -95,7 +95,6 @@ export function createApp() {
   app.use('/api', crmRoutes);
   app.use('/api', adminRoutes);
   app.use('/api', backupRoutes);
-  app.use('/api', backupRoutes);
 
   app.use((_req, res) => res.status(404).json({ success: false, message: 'المسار غير موجود.' }));
   app.use((error: unknown, req: express.Request & { requestId?: string }, res: express.Response, _next: express.NextFunction) => {
