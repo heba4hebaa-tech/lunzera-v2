@@ -33,6 +33,7 @@ const apiBaseUrl = String.fromEnvironment(
   'LUNZERA_API_URL',
   defaultValue: 'https://lunzera-api-v2.onrender.com/api',
 );
+String mediaUrlOf(String u) => u.startsWith('http') ? u : 'https://lunzera-api-v2.onrender.com' + (u.startsWith('/api') ? u : '/api' + u);
 
 // V0.30: checkout idempotency token (kept stable for retry while this checkout screen remains open).
 String createCheckoutRequestKey() {
@@ -98,6 +99,12 @@ class _LunzeraShopAppState extends State<LunzeraShopApp> with WidgetsBindingObse
 }
 
 String formatLyd(double amount) => '${amount.toStringAsFixed(3)} د.ل';
+
+Color _hexColor(String hex) {
+  final v = hex.replaceFirst('#', '');
+  if (v.length != 6) return Colors.grey;
+  return Color(int.parse('FF$v', radix: 16));
+}
 
 class LocalCart {
   static final Map<String, Map<String, dynamic>> items = {};
@@ -210,9 +217,10 @@ class Product {
   final String? categoryId;
   final double price;
   final List<String> images;
+  final List<Map<String,dynamic>> colors;
   final double? compareAtPrice;
   Product({required this.id, required this.name, required this.description,
-    required this.price, this.categoryId, List<String>? images, this.compareAtPrice}) : images = images ?? [];
+    required this.price, this.categoryId, List<String>? images, this.compareAtPrice, List<Map<String,dynamic>>? colors}) : images = images ?? [], colors = colors ?? [];
   String? get image => images.isNotEmpty ? images.first : null;
   factory Product.fromJson(Map<String, dynamic> json) {
     final images = (json['images'] as List? ?? []);
@@ -224,6 +232,7 @@ class Product {
       categoryId: json['categoryId']?.toString(),
       images: images.map((e) => e is Map ? e['url']?.toString() ?? '' : '').where((e) => e.isNotEmpty).toList(),
       compareAtPrice: (json['compareAtPriceLyd'] as num?)?.toDouble(),
+      colors: (json['colors'] as List? ?? []).map((e) => Map<String,dynamic>.from(e as Map)).toList(),
     );
   }
 }
@@ -379,7 +388,10 @@ class _ShopHomePageState extends State<ShopHomePage> {
                       ...categories.map((c) => Padding(
                         padding: const EdgeInsets.only(left: 8),
                         child: ChoiceChip(
-                          label: Text((c['nameAr'] ?? 'قسم').toString()),
+                          label: Row(mainAxisSize: MainAxisSize.min, children: [
+                            if ((c['imageUrl'] ?? '').toString().isNotEmpty) ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.network(mediaUrlOf(c['imageUrl'].toString()), width: 20, height: 20, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.category, size: 18))),
+                            const SizedBox(width: 6), Text((c['nameAr'] ?? 'قسم').toString()),
+                          ]),
                           selected: selectedCategory == c['id'],
                           onSelected: (_) { setState(() => selectedCategory = c['id']?.toString()); loadProducts(search.text); },
                         ),
@@ -423,6 +435,9 @@ class _ShopHomePageState extends State<ShopHomePage> {
                       Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                       const SizedBox(height: 5),
                       Row(children: [Expanded(child: Text('${p.price.toStringAsFixed(3)} د.ل', style: const TextStyle(color: Color(0xFFC21868), fontWeight: FontWeight.bold))), if (p.compareAtPrice != null && p.compareAtPrice! > p.price) Text('${p.compareAtPrice!.toStringAsFixed(3)}', style: const TextStyle(fontSize: 11, color: Colors.grey, decoration: TextDecoration.lineThrough))]),
+                      if (p.colors.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: p.colors.take(6).map((c) => Container(margin: const EdgeInsets.only(left: 4), width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, color: _hexColor(c['hex']?.toString() ?? '#CCCCCC'), border: Border.all(color: Colors.black26)))).toList())),
+                      const SizedBox(height: 6),
+                      SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: () async { final ok = await LocalCart.add(p); if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'تمت الإضافة للسلة' : 'تعذرت الإضافة'))); }, icon: const Icon(Icons.add_shopping_cart, size: 16), label: const Text('أضف للسلة'))),
                     ])),
                   ]),
                 ));
@@ -1568,7 +1583,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         if (variantsError != null) Row(children: [Expanded(child: Text(variantsError!, style: const TextStyle(color: Colors.red))), TextButton(onPressed: loadVariants, child: const Text('إعادة المحاولة'))]),
         if (variantColors.isNotEmpty) ...[
           const SizedBox(height: 18), const Text('اللون', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8),
-          Wrap(spacing: 8, children: variantColors.map((c) => ChoiceChip(label: Text(c), selected: selectedVariant?['colorName']==c, onSelected: (_) => selectColor(c))).toList()),
+          Wrap(spacing: 10, children: variants.where((v) => (v['colorName'] ?? '').toString().isNotEmpty).map((v) {
+            final hex = (v['colorHex'] ?? '').toString(); final isSel = selectedVariant?['colorName'] == v['colorName'];
+            return GestureDetector(onTap: () => selectColor(v['colorName'].toString()), child: Container(width: 34, height: 34, decoration: BoxDecoration(shape: BoxShape.circle, color: _hexColor(hex.isEmpty ? '#CCCCCC' : hex), border: Border.all(color: isSel ? const Color(0xFFC21868) : Colors.black26, width: isSel ? 3 : 1)), child: isSel ? const Icon(Icons.check, size: 16, color: Colors.white) : null));
+          }).toList()),
         ],
         if (variantSizes.isNotEmpty) ...[
           const SizedBox(height: 14), const Text('المقاس', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8),

@@ -18,13 +18,15 @@ const productSchema = z.object({
   images: z.array(z.string().url().max(2048)).max(12).optional().default([])
 });
 
+const mediaUrl = z.string().trim().max(2048).refine((v) => v.startsWith('/api/media/') || /^https?:\/\//.test(v), { message: 'رابط الصورة غير مقبول.' });
 const categorySchema = z.object({
   nameAr: z.string().trim().min(2).max(160),
   nameEn: z.string().trim().max(160).optional().nullable(),
   slug: z.string().trim().min(2).max(180).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   parentId: z.string().uuid().optional().nullable(),
   sortOrder: z.number().int().min(0).max(100000).optional().default(0),
-  isActive: z.boolean().optional().default(true)
+  isActive: z.boolean().optional().default(true),
+  imageUrl: mediaUrl.optional().nullable()
 });
 
 const productSelect = `
@@ -51,12 +53,12 @@ function mapProduct(row: any) {
 router.get('/categories', async (_req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT id, name_ar, name_en, slug, parent_id, sort_order
+      `SELECT id, name_ar, name_en, slug, parent_id, sort_order, image_url
        FROM categories WHERE is_active = TRUE ORDER BY sort_order, name_ar`
     );
     res.json({ success: true, categories: result.rows.map((r) => ({
       id: r.id, nameAr: r.name_ar, nameEn: r.name_en, slug: r.slug,
-      parentId: r.parent_id, sortOrder: r.sort_order
+      parentId: r.parent_id, sortOrder: r.sort_order, imageUrl: r.image_url
     })) });
   } catch (error) { next(error); }
 });
@@ -107,7 +109,22 @@ router.get('/products', async (req, res, next) => {
          LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
         pageValues
       );
-      return res.json({ success: true, products: result.rows.map(mapProduct), pagination: {
+      const ids: string[] = result.rows.map((r: any) => r.id);
+      let colorMap = new Map<string, Array<{ nameAr: string; nameEn: string; hex: string }>>();
+      if (ids.length) {
+        const cr = await pool.query(
+          `SELECT pv.product_id, c.name_ar, c.name_en, c.hex FROM product_variants pv
+           JOIN colors c ON c.id=pv.color_id WHERE pv.product_id = ANY($1::uuid[]) AND pv.is_active=TRUE
+           ORDER BY c.sort_order`, [ids]
+        );
+        for (const row of cr.rows) {
+          const list = colorMap.get(row.product_id) || [];
+          if (!list.some((x) => x.hex === row.hex)) list.push({ nameAr: row.name_ar, nameEn: row.name_en, hex: row.hex });
+          colorMap.set(row.product_id, list);
+        }
+      }
+      const products = result.rows.map((r: any) => ({ ...mapProduct(r), colors: colorMap.get(r.id) || [] }));
+      return res.json({ success: true, products, pagination: {
         page, limit, total, pages: Math.ceil(total / limit)
       }});
     }
@@ -134,14 +151,14 @@ router.get('/products/:id/available-variants', async (req, res, next) => {
     const product = await pool.query('SELECT id FROM products WHERE id=$1 AND is_active=TRUE', [id.data]);
     if (!product.rowCount) return res.status(404).json({ success:false, message:'المنتج غير موجود.' });
     const result = await pool.query(
-      `SELECT id,color_name,size_name,price_lyd,stock_quantity,image_url
-       FROM product_variants WHERE product_id=$1 AND is_active=TRUE
+      `SELECT pv.id,pv.color_name,pv.size_name,pv.price_lyd,pv.stock_quantity,pv.image_url,c.hex AS color_hex
+       FROM product_variants pv LEFT JOIN colors c ON c.id=pv.color_id WHERE pv.product_id=$1 AND pv.is_active=TRUE
        ORDER BY color_name NULLS LAST,size_name NULLS LAST`, [id.data]
     );
     return res.json({ success:true, variants:result.rows.map(v=>({
       id:v.id,colorName:v.color_name,sizeName:v.size_name,
       priceLyd:v.price_lyd===null?null:Number(v.price_lyd),
-      stockQuantity:Number(v.stock_quantity),imageUrl:v.image_url,isActive:true
+      stockQuantity:Number(v.stock_quantity),imageUrl:v.image_url,colorHex:v.color_hex,isActive:true
     })) });
   } catch (error) { next(error); }
 });
@@ -218,7 +235,7 @@ router.delete('/products/:id', requireAuth, requireAdmin, async (req, res, next)
 
 router.get('/admin/categories', requireAuth, requireAdmin, async (_req, res, next) => {
   try {
-    const result = await pool.query(`SELECT id,name_ar,name_en,slug,parent_id,sort_order,is_active FROM categories ORDER BY sort_order,name_ar`);
+    const result = await pool.query(`SELECT id,name_ar,name_en,slug,parent_id,sort_order,is_active,image_url FROM categories ORDER BY sort_order,name_ar`);
     res.json({success:true,categories:result.rows.map(c=>({id:c.id,nameAr:c.name_ar,nameEn:c.name_en,slug:c.slug,parentId:c.parent_id,sortOrder:c.sort_order,isActive:c.is_active}))});
   } catch(error){next(error);}
 });
@@ -230,9 +247,9 @@ router.post('/categories', requireAuth, requireAdmin, async (req, res, next) => 
     if (!parsed.success) return res.status(400).json({ success:false,message:'بيانات التصنيف غير صحيحة.' });
     const c = parsed.data;
     const result = await pool.query(
-      `INSERT INTO categories(name_ar,name_en,slug,parent_id,sort_order,is_active)
-       VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,
-      [c.nameAr,c.nameEn || null,c.slug,c.parentId || null,c.sortOrder,c.isActive]
+      `INSERT INTO categories(name_ar,name_en,slug,parent_id,sort_order,is_active,image_url)
+       VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+      [c.nameAr,c.nameEn || null,c.slug,c.parentId || null,c.sortOrder,c.isActive,c.imageUrl || null]
     );
     return res.status(201).json({ success:true,id:result.rows[0].id });
   } catch (error: any) {
@@ -248,7 +265,7 @@ router.put('/categories/:id', requireAuth, requireAdmin, async (req,res,next)=>{
   const c=parsed.data;
   try{
     if(c.parentId===id.data) return res.status(400).json({success:false,message:'لا يمكن جعل التصنيف تابعاً لنفسه.'});
-    const result=await pool.query(`UPDATE categories SET name_ar=$2,name_en=$3,slug=$4,parent_id=$5,sort_order=$6,is_active=$7 WHERE id=$1 RETURNING id`,[id.data,c.nameAr,c.nameEn||null,c.slug,c.parentId||null,c.sortOrder,c.isActive]);
+    const result=await pool.query(`UPDATE categories SET name_ar=$2,name_en=$3,slug=$4,parent_id=$5,sort_order=$6,is_active=$7,image_url=$8 WHERE id=$1 RETURNING id`,[id.data,c.nameAr,c.nameEn||null,c.slug,c.parentId||null,c.sortOrder,c.isActive,c.imageUrl||null]);
     if(!result.rowCount) return res.status(404).json({success:false,message:'التصنيف غير موجود.'});
     return res.json({success:true});
   }catch(error:any){if(error?.code==='23505')return res.status(409).json({success:false,message:'رابط التصنيف مستخدم بالفعل.'});next(error);}
@@ -277,11 +294,13 @@ router.delete('/admin/coupons/:id',requireAuth,requireAdmin,async(req,res,next)=
 const variantSchema = z.object({
   sku: z.string().trim().max(80).optional().nullable(),
   colorName: z.string().trim().max(80).optional().nullable(),
+  colorId: z.string().uuid().optional().nullable(),
+  colorHex: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   sizeName: z.string().trim().max(80).optional().nullable(),
   priceLyd: z.number().finite().min(0).optional().nullable(),
   attributes: z.record(z.string(), z.unknown()).optional().default({}),
   stockQuantity: z.number().finite().min(0).max(100000000).optional().default(0),
-  imageUrl: z.string().url().max(2048).optional().nullable(),
+  imageUrl: mediaUrl.optional().nullable(),
   isActive: z.boolean().optional().default(true)
 });
 
@@ -292,12 +311,12 @@ router.get('/products/:id/variants', requireAuth, requireAdmin, async (req, res,
     const product = await pool.query('SELECT id,name_ar FROM products WHERE id=$1', [id.data]);
     if (!product.rowCount) return res.status(404).json({ success:false,message:'المنتج غير موجود.' });
     const result = await pool.query(
-      `SELECT id,product_id,sku,color_name,size_name,price_lyd,attributes,stock_quantity,image_url,is_active
+      `SELECT id,product_id,sku,color_name,color_id,size_name,price_lyd,attributes,stock_quantity,image_url,is_active,c.hex AS color_hex
        FROM product_variants WHERE product_id=$1 ORDER BY color_name NULLS LAST,size_name NULLS LAST,sku NULLS LAST`,
       [id.data]
     );
     return res.json({ success:true, product:product.rows[0], variants:result.rows.map(v=>({
-      id:v.id, productId:v.product_id, sku:v.sku, colorName:v.color_name, sizeName:v.size_name,
+      id:v.id, productId:v.product_id, sku:v.sku, colorName:v.color_name, colorId:v.color_id, colorHex:v.color_hex, sizeName:v.size_name,
       priceLyd:v.price_lyd===null?null:Number(v.price_lyd), attributes:v.attributes||{},
       stockQuantity:Number(v.stock_quantity), imageUrl:v.image_url, isActive:v.is_active
     }))});
@@ -312,12 +331,13 @@ router.post('/products/:id/variants', requireAuth, requireAdmin, async (req, res
     if(!exists.rowCount) return res.status(404).json({success:false,message:'المنتج غير موجود.'});
     const v=parsed.data;
     const client=await pool.connect();
+    if (v.colorId) { const c=await client.query('SELECT name_en,hex FROM colors WHERE id=$1',[v.colorId]); if (c.rowCount) { v.colorName=c.rows[0].name_en; v.colorHex=c.rows[0].hex; } }
     try {
       await client.query('BEGIN');
       const result=await client.query(
-        `INSERT INTO product_variants(product_id,sku,color_name,size_name,price_lyd,attributes,stock_quantity,image_url,is_active)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-        [id.data,v.sku||null,v.colorName||null,v.sizeName||null,v.priceLyd??null,v.attributes,v.stockQuantity,v.imageUrl||null,v.isActive]
+        `INSERT INTO product_variants(product_id,sku,color_name,color_id,size_name,price_lyd,attributes,stock_quantity,image_url,is_active)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+        [id.data,v.sku||null,v.colorName||null,v.colorId||null,v.sizeName||null,v.priceLyd??null,{...v.attributes,...(v.colorHex?{colorHex:v.colorHex}:{})},v.stockQuantity,v.imageUrl||null,v.isActive]
       );
       if(v.stockQuantity>0) await client.query(
         `INSERT INTO stock_movements(product_id,variant_id,movement_type,quantity,before_quantity,after_quantity,reason,reference_type,actor_user_id)

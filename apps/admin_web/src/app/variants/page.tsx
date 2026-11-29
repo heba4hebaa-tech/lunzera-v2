@@ -5,25 +5,27 @@ import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||"http://localhost:4000/api";
-type Variant={id:string;sku?:string|null;colorName?:string|null;sizeName?:string|null;priceLyd?:number|null;attributes:Record<string,unknown>;stockQuantity:number;imageUrl?:string|null;isActive:boolean};
-type Draft={sku:string;colorName:string;sizeName:string;priceLyd:string;stockQuantity:string;imageUrl:string;attributesText:string;isActive:boolean};
-const empty:Draft={sku:"",colorName:"",sizeName:"",priceLyd:"",stockQuantity:"0",imageUrl:"",attributesText:"{}",isActive:true};
+type Color={id:string;nameAr:string;nameEn:string;hex:string};
+type Variant={id:string;sku?:string|null;colorName?:string|null;colorId?:string|null;colorHex?:string|null;sizeName?:string|null;priceLyd?:number|null;attributes:Record<string,unknown>;stockQuantity:number;imageUrl?:string|null;isActive:boolean};
+type Draft={sku:string;colorName:string;colorId:string;sizeName:string;priceLyd:string;stockQuantity:string;imageUrl:string;attributesText:string;isActive:boolean};
+const empty:Draft={sku:"",colorName:"",colorId:"",sizeName:"",priceLyd:"",stockQuantity:"0",imageUrl:"",attributesText:"{}",isActive:true};
 const input:CSSProperties={width:"100%",padding:11,border:"1px solid #ead2df",borderRadius:10,background:"#fff",color:"#382333",boxSizing:"border-box"};
 export default function VariantsPage(){
  const [productId,setProductId]=useState("");
  useEffect(()=>{setProductId(new URLSearchParams(window.location.search).get("product")||"");},[]);
- const [token,setToken]=useAdminToken(); const [variants,setVariants]=useState<Variant[]>([]); const [product,setProduct]=useState<{name_ar:string}|null>(null);
+ const [token,setToken]=useAdminToken(); const [colors,setColors]=useState<Color[]>([]); const [variants,setVariants]=useState<Variant[]>([]); const [product,setProduct]=useState<{name_ar:string}|null>(null);
  const [draft,setDraft]=useState<Draft>(empty); const [editing,setEditing]=useState<string|null>(null); const [form,setForm]=useState(false);
  const [busy,setBusy]=useState(false); const [notice,setNotice]=useState("أدخل رمز الإدارة لتحميل المتغيرات.");
  const request=useCallback(async(path:string,init:RequestInit={})=>{const r=await fetch(`${API}${path}`,{...init,headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`,...(init.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.message||"تعذر تنفيذ العملية");return d;},[token]);
  const load=useCallback(async()=>{if(!token.trim())return;setBusy(true);try{const d=await request(`/products/${productId}/variants`);setVariants(d.variants||[]);setProduct(d.product);setNotice(`تم تحميل ${d.variants?.length||0} متغير.`);}catch(e){setNotice(e instanceof Error?e.message:"تعذر تحميل المتغيرات.");}finally{setBusy(false);}},[token,request,productId]);
  useEffect(()=>{if(token.trim()&&productId)void load();},[token,load,productId]);
- function edit(v:Variant){setEditing(v.id);setDraft({sku:v.sku||"",colorName:v.colorName||"",sizeName:v.sizeName||"",priceLyd:v.priceLyd==null?"":String(v.priceLyd),stockQuantity:String(v.stockQuantity),imageUrl:v.imageUrl||"",attributesText:JSON.stringify(v.attributes||{},null,2),isActive:v.isActive});setForm(true);}
+ useEffect(()=>{void fetch(`${API}/colors`).then(r=>r.json()).then(d=>setColors(d.colors||[])).catch(()=>undefined);},[]);
+ function edit(v:Variant){setEditing(v.id);setDraft({sku:v.sku||"",colorName:v.colorName||"",colorId:v.colorId||"",sizeName:v.sizeName||"",priceLyd:v.priceLyd==null?"":String(v.priceLyd),stockQuantity:String(v.stockQuantity),imageUrl:v.imageUrl||"",attributesText:JSON.stringify(v.attributes||{},null,2),isActive:v.isActive});setForm(true);}
  async function save(){let attributes:Record<string,unknown>;try{attributes=JSON.parse(draft.attributesText||"{}");if(!attributes||Array.isArray(attributes)||typeof attributes!=="object")throw new Error();}catch{setNotice("الخصائص الإضافية يجب أن تكون JSON صالحاً (كائن).");return;}
  const stock=Number(draft.stockQuantity),price=draft.priceLyd.trim()?Number(draft.priceLyd):null;
  if(!Number.isFinite(stock)||stock<0||!Number.isFinite(price===null?0:price)|| (price!==null&&price<0)){setNotice("تحقق من السعر والكمية.");return;}
  if(draft.imageUrl.trim()){try{if(!["http:","https:"].includes(new URL(draft.imageUrl).protocol))throw new Error();}catch{setNotice("رابط الصورة غير صحيح.");return;}}
- const payload={sku:draft.sku.trim()||null,colorName:draft.colorName.trim()||null,sizeName:draft.sizeName.trim()||null,priceLyd:price,attributes,stockQuantity:stock,imageUrl:draft.imageUrl.trim()||null,isActive:draft.isActive};
+ const payload={sku:draft.sku.trim()||null,colorName:draft.colorName.trim()||null,colorId:draft.colorId||null,sizeName:draft.sizeName.trim()||null,priceLyd:price,attributes,stockQuantity:stock,imageUrl:draft.imageUrl.trim()||null,isActive:draft.isActive};
  setBusy(true);try{if(editing){const old=variants.find(v=>v.id===editing);await request(`/products/${productId}/variants/${editing}`,{method:"PUT",body:JSON.stringify({...payload,stockQuantity:old?.stockQuantity??stock})});if(old&&old.stockQuantity!==stock)await request(`/products/${productId}/variants/${editing}/stock`,{method:"POST",body:JSON.stringify({quantity:stock,reason:"تعديل المخزون من نموذج المتغير"})});}
  else await request(`/products/${productId}/variants`,{method:"POST",body:JSON.stringify(payload)});
  setNotice(editing?"تم تحديث المتغير.":"تم إنشاء المتغير.");setForm(false);setEditing(null);setDraft(empty);await load();
@@ -35,7 +37,7 @@ export default function VariantsPage(){
  <section style={card}><h1 style={{marginTop:0}}>الألوان والمقاسات والمخزون</h1><p style={{color:"#987e8e"}}>{product?.name_ar||`المنتج ${productId}`} · SKU · السعر الاختياري · صور اللون · خصائص إضافية</p><label style={{display:"block",fontWeight:700}}></label><input style={input} type="password" value={token} onChange={e=>setToken(e.target.value)} placeholder="محفوظ تلقائياً"/><div style={{display:"flex",gap:10,marginTop:14,flexWrap:"wrap"}}><button style={primary} disabled={!token||busy} onClick={()=>void load()}>{busy?"جارٍ...":"تحديث"}</button><button style={secondary} onClick={()=>{setEditing(null);setDraft(empty);setForm(v=>!v);}}>{form?"إغلاق":"＋ إضافة متغير"}</button></div><p role="status" style={{background:"#fff0f6",color:"#8e2457",padding:12,borderRadius:9}}>{notice}</p></section>
  {form&&<section style={card}><h2>{editing?"تعديل المتغير":"متغير جديد"}</h2><div style={grid}>
  <Field label="SKU الخاص بالمتغير"><input style={input} value={draft.sku} onChange={e=>setDraft({...draft,sku:e.target.value})}/></Field>
- <Field label="اللون"><input style={input} placeholder="مثلاً: وردي" value={draft.colorName} onChange={e=>setDraft({...draft,colorName:e.target.value})}/></Field>
+ <Field label="اللون (جاهز)"><div style={{display:'flex',gap:8,alignItems:'center'}}>{draft.colorId&&<span style={{width:22,height:22,borderRadius:'50%',background:(colors.find(c=>c.id===draft.colorId)?.hex)||'#fff',border:'1px solid #ccc'}}/>}<select style={input} value={draft.colorId||""} onChange={e=>{const c=colors.find(x=>x.id===e.target.value);setDraft({...draft,colorId:e.target.value,colorName:c?.nameEn||""});}}><option value="">بدون لون</option>{colors.map(c=><option key={c.id} value={c.id}>{c.nameAr} · {c.nameEn}</option>)}</select></div></Field>
  <Field label="المقاس"><input style={input} placeholder="XS / S / M / L / XL" value={draft.sizeName} onChange={e=>setDraft({...draft,sizeName:e.target.value})}/></Field>
  <Field label="سعر المتغير (اختياري)"><input type="number" min="0" step="0.001" style={input} value={draft.priceLyd} onChange={e=>setDraft({...draft,priceLyd:e.target.value})}/></Field>
  {!editing&&<Field label="المخزون الافتتاحي"><input type="number" min="0" step="1" style={input} value={draft.stockQuantity} onChange={e=>setDraft({...draft,stockQuantity:e.target.value})}/></Field>}
