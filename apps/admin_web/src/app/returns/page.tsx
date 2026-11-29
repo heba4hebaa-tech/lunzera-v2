@@ -1,4 +1,5 @@
 'use client';
+import { lnmPrompt } from '../../components/dialogs';
 import { useCallback, useEffect, useState } from 'react';
 import { useAdminToken } from '../admin-token';
 
@@ -28,7 +29,7 @@ export default function ReturnsPage() {
   useEffect(() => { void load(); }, [load]);
 
   async function decide(id: string, status: string) {
-    const note = window.prompt(status === 'rejected' ? 'سبب الرفض (اختياري)' : 'ملاحظة للمعميل (اختياري)') ?? '';
+    const note = await lnmPrompt(status === 'rejected' ? 'سبب الرفض (اختياري)' : 'ملاحظة للمعميل (اختياري)') ?? '';
     setBusy(true);
     const d = await call(`/admin/returns/${id}`, { method: 'PATCH', body: JSON.stringify({ status, note }) });
     setMessage(d.message || (d.success ? 'تم التحديث.' : 'تعذر التحديث.'));

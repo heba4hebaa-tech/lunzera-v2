@@ -1,4 +1,5 @@
-"use client";
+'use client';
+import { lnmConfirm } from '../../components/dialogs';
 import { useAdminToken } from "../admin-token";
 import ImageUploader from "../../components/image-uploader";
 import { useCallback, useEffect, useState } from "react";
@@ -24,7 +25,7 @@ export default function ProductsPage() {
     setBusy(true); try { const payload = { sku: draft.sku.trim() || null, nameAr: draft.nameAr.trim(), nameEn: draft.nameEn.trim() || null, descriptionAr: draft.descriptionAr || null, descriptionEn: draft.descriptionEn || null, categoryId: draft.categoryId || null, priceLyd: price, compareAtPriceLyd: compare, isActive: draft.isActive, images };
       await request(editing ? `/products/${editing}` : "/products", { method: editing ? "PUT" : "POST", body: JSON.stringify(payload) }); setNotice(editing ? "تم تحديث المنتج." : "تمت إضافة المنتج."); setDraft(empty); setEditing(null); setShowForm(false); await load();
     } catch (e) { setNotice(e instanceof Error ? e.message : "تعذر حفظ المنتج."); } finally { setBusy(false); } }
-  async function hide(p: Product) { if (!window.confirm(`هل تريد إخفاء المنتج «${p.nameAr}» من المتجر؟`)) return; try { await request(`/products/${p.id}`, { method: "DELETE" }); setNotice("تم إخفاء المنتج من المتجر."); await load(); } catch (e) { setNotice(e instanceof Error ? e.message : "تعذر إخفاء المنتج."); } }
+  async function hide(p: Product) { if (!await lnmConfirm(`هل تريد إخفاء المنتج «${p.nameAr}» من المتجر؟`)) return; try { await request(`/products/${p.id}`, { method: "DELETE" }); setNotice("تم إخفاء المنتج من المتجر."); await load(); } catch (e) { setNotice(e instanceof Error ? e.message : "تعذر إخفاء المنتج."); } }
   const visible = products.filter(p => `${p.nameAr} ${p.nameEn || ""} ${p.sku || ""}`.toLowerCase().includes(query.toLowerCase()));
   return <main dir="rtl" style={{ minHeight: "100vh", background: "#fff8fc", padding: 24, color: "#382333", fontFamily: "Arial,sans-serif" }}><div style={{ maxWidth: 1200, margin: "auto" }}>
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 20 }}><div><a href="/" style={{ color: "#b51d61", fontWeight: 800, fontSize: 27, textDecoration: "none" }}>LUNZERA</a><div style={{ color: "#987e8e" }}>إدارة المنتجات والتصنيفات</div></div><a href="/" style={{ color: "#a51d5c" }}>العودة للوحة التحكم ←</a></header>

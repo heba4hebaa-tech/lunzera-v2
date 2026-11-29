@@ -1,4 +1,5 @@
-"use client";
+'use client';
+import { lnmConfirm } from '../../components/dialogs';
 import { useAdminToken } from "../admin-token";
 import { useCallback, useEffect, useState } from "react";
 
@@ -51,7 +52,7 @@ export default function MediaLibraryPage() {
   }
 
   async function deleteMedia(item: MediaItem) {
-    if (!window.confirm("هل تريد حذف هذه الصورة نهائياً من التخزين؟ سيتم رفض الحذف إذا كانت مرتبطة بمنتج.")) return;
+    if (!await lnmConfirm("هل تريد حذف هذه الصورة نهائياً من التخزين؟ سيتم رفض الحذف إذا كانت مرتبطة بمنتج.")) return;
     try {
       const response = await fetch(`${API}/admin/media`, {
         method: "DELETE", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
