@@ -113,13 +113,13 @@ router.get('/products', async (req, res, next) => {
       let colorMap = new Map<string, Array<{ nameAr: string; nameEn: string; hex: string }>>();
       if (ids.length) {
         const cr = await pool.query(
-          `SELECT pv.product_id, c.name_ar, c.name_en, c.hex FROM product_variants pv
+          `SELECT pv.product_id, c.name_ar, c.name_en, c.hex, pv.image_url FROM product_variants pv
            JOIN colors c ON c.id=pv.color_id WHERE pv.product_id = ANY($1::uuid[]) AND pv.is_active=TRUE
            ORDER BY c.sort_order`, [ids]
         );
         for (const row of cr.rows) {
           const list = colorMap.get(row.product_id) || [];
-          if (!list.some((x) => x.hex === row.hex)) list.push({ nameAr: row.name_ar, nameEn: row.name_en, hex: row.hex });
+          if (!list.some((x) => x.hex === row.hex)) list.push({ nameAr: row.name_ar, nameEn: row.name_en, hex: row.hex, imageUrl: row.image_url });
           colorMap.set(row.product_id, list);
         }
       }
