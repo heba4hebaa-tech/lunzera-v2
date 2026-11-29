@@ -15,6 +15,7 @@ import 'tracking_poll_controller.dart';
 import 'tracking_response_classifier.dart';
 import 'network_recovery_gate.dart';
 import 'lunzera_design_theme.dart';
+import 'lnm_features.dart';
 
 const apiBaseUrl = String.fromEnvironment(
   'LUNZERA_API_URL',
@@ -264,6 +265,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
       appBar: AppBar(
         title: const Text('LUNZERA', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.2)),
         actions: [
+          LnmNotificationsButton(apiBaseUrl: apiBaseUrl, token: CustomerSession.token),
           IconButton(
             onPressed: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerSession.isLoggedIn ? const AccountPage() : const AuthPage()));
@@ -294,6 +296,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
       body: RefreshIndicator(
         onRefresh: () => loadProducts(search.text),
         child: CustomScrollView(slivers: [
+          SliverToBoxAdapter(child: LnmBanner(apiBaseUrl: apiBaseUrl, placement: 'shop')),
           SliverToBoxAdapter(child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

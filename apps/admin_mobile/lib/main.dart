@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'lunzera_design_theme.dart';
+import 'lnm_features.dart';
 
 const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api-v2.onrender.com/api');
 const _tokenKey = 'lunzera_admin_access_token';
@@ -204,7 +205,7 @@ class _AdminShellState extends State<AdminShell> {
   }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
-    appBar: AppBar(title: Text(['لوحة التحكم', 'الطلبات', 'المخزون', 'المنتجات', 'التصنيفات', 'العملاء', 'الموظفون'][_index]), actions: [IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
+    appBar: AppBar(title: Text(['لوحة التحكم', 'الطلبات', 'المخزون', 'المنتجات', 'التصنيفات', 'العملاء', 'الموظفون'][_index]), actions: [LnmNotificationsButton(apiBaseUrl: apiBaseUrl, token: widget.token), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
     body: _index == 0 ? DashboardPage(api: widget.api, token: widget.token, userName: widget.userName, onUnauthorized: _handleUnauthorized) : _index == 1 ? OrdersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 2 ? InventoryPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 3 ? ProductsPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 4 ? CategoriesPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 5 ? CustomersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : StaffPage(api: widget.api, token: widget.token, userType: widget.userType, onUnauthorized: _handleUnauthorized),
     bottomNavigationBar: NavigationBar(selectedIndex: _index, onDestinationSelected: (value) => setState(() => _index = value), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'الرئيسية'), NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات'), NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: 'المخزون'), NavigationDestination(icon: Icon(Icons.shopping_bag_outlined), selectedIcon: Icon(Icons.shopping_bag), label: 'المنتجات'), NavigationDestination(icon: Icon(Icons.category_outlined), selectedIcon: Icon(Icons.category), label: 'التصنيفات'), NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'العملاء'), NavigationDestination(icon: Icon(Icons.badge_outlined), selectedIcon: Icon(Icons.badge), label: 'الموظفون')]),
   ));
@@ -240,6 +241,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final sales = _data?['sales'] is Map ? _data!['sales'] as Map : <String, dynamic>{};
     final recent = _data?['recentOrders'] is List ? _data!['recentOrders'] as List : <dynamic>[];
     return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
+      LnmBanner(apiBaseUrl: apiBaseUrl, placement: 'admin'),
       Text('مرحباً${widget.userName == null ? '' : '، ${widget.userName}'}', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)), const SizedBox(height: 4), const Text('ملخص نشاط متجرك اليوم', style: TextStyle(color: Colors.black54)),
       if (_error != null) ...[const SizedBox(height: 14), Card(color: const Color(0xFFFFF0F0), child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [Text(_error!, style: const TextStyle(color: Colors.red)), TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة'))])))],
       if (_loading && _data == null) const Padding(padding: EdgeInsets.all(42), child: Center(child: CircularProgressIndicator())),
@@ -629,13 +631,13 @@ class _ProductsPageState extends State<ProductsPage> {
               final contentType = types[extension];
               if (contentType == null) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الصيغ المدعومة: JPEG وPNG وWebP وAVIF.'))); return; }
               final bytes = await file.readAsBytes();
-              if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حجم الصورة يجب ألا يتجاوز 8 ميغابايت.'))); return; }
+              if (bytes.isEmpty || bytes.length > 4 * 1024 * 1024) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حجم الصورة يجب ألا يتجاوز 4 ميغابايت.'))); return; }
               if (!_matchesImageSignature(bytes, contentType)) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('محتوى الملف لا يطابق صيغة الصورة المحددة.'))); return; }
               refresh(() => uploadingImage = true);
-              final signed = await widget.api.post('/admin/media/presign', widget.token, {'fileName': file.name, 'contentType': contentType, 'size': bytes.length});
-              final uploadUrl = signed['uploadUrl'], publicUrl = signed['publicUrl'];
-              if (uploadUrl is! String || publicUrl is! String) throw const AdminApiException('لم يستلم التطبيق رابط رفع صالحاً.');
-              await widget.api.putBytes(uploadUrl, contentType, bytes);
+              final uploaded = await widget.api.post('/admin/media/upload', widget.token, {'fileName': file.name, 'contentType': contentType, 'dataBase64': base64Encode(bytes)});
+              final mediaId = uploaded['id'];
+              if (mediaId == null) throw const AdminApiException('لم يستلم التطبيق رابط رفع صالحاً.');
+              final publicUrl = '$apiBaseUrl/media/$mediaId';
               if (mounted) refresh(() { images.text = [...images.text.split('\n').where((e) => e.trim().isNotEmpty), publicUrl].join('\n'); uploadingImage = false; });
               if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم رفع الصورة وإضافتها للمنتج.')));
             } on AdminApiException catch (e) {

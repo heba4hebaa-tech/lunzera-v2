@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'lunzera_design_theme.dart';
+import 'lnm_features.dart';
 
 const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api-v2.onrender.com/api');
 const brand = Color(0xFFC21868);
@@ -108,7 +109,8 @@ class _CourierHomeState extends State<CourierHome> {
   Future<void> accept(String orderId) async {try{await Api.request('/courier/jobs/$orderId/accept',method:'PATCH',token:widget.token);await loadJobs();}catch(e){_message(e.toString());}}
   void _message(String m){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(m.replaceFirst('Exception: ',''))));}
   Future<void> logout() async {locationTimer?.cancel();Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const LoginPage()),(_)=>false);}
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('LUNZERA DELIVERY'),backgroundColor:brand,foregroundColor:Colors.white,actions:[IconButton(onPressed:loadJobs,icon:const Icon(Icons.refresh)),IconButton(onPressed:logout,icon:const Icon(Icons.logout))]),body:RefreshIndicator(onRefresh:loadJobs,child:ListView(padding:const EdgeInsets.all(16),children:[
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('LUNZERA DELIVERY'),backgroundColor:brand,foregroundColor:Colors.white,actions:[LnmNotificationsButton(apiBaseUrl:apiBaseUrl,token:widget.token,color:Colors.white),IconButton(onPressed:loadJobs,icon:const Icon(Icons.refresh)),IconButton(onPressed:logout,icon:const Icon(Icons.logout))]),body:RefreshIndicator(onRefresh:loadJobs,child:ListView(padding:const EdgeInsets.all(16),children:[
+    LnmBanner(apiBaseUrl:apiBaseUrl,placement:'delivery'),
     Text('مرحباً ${widget.name}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:4),const Text('مهام التوصيل الخاصة بك',style:TextStyle(color:Colors.black54)),const SizedBox(height:16),
     if(loading)const Center(child:Padding(padding:EdgeInsets.all(40),child:CircularProgressIndicator(color:brand))),
     if(error!=null)Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[Text(error!),TextButton(onPressed:loadJobs,child:const Text('إعادة المحاولة'))]))),
