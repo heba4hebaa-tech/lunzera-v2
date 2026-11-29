@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'lnm_mfa.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -81,6 +82,7 @@ class AdminApi {
     }
     return decoded;
   }
+  Future<Map<String, dynamic>> postPublic(String path, Map<String, dynamic> body) async => _decode(await _client.post(_uri(path), headers: _headers(), body: jsonEncode(body)).timeout(const Duration(seconds: 15)));
   Future<Map<String, dynamic>> login(String identifier, String password) async => _decode(await _client.post(_uri('/auth/login'), headers: _headers(), body: jsonEncode({'identifier': identifier, 'password': password})).timeout(const Duration(seconds: 15)));
   Future<Map<String, dynamic>> get(String path, String token) async => _decode(await _client.get(_uri(path), headers: _headers(token)).timeout(const Duration(seconds: 15)));
   Future<Map<String, dynamic>> patch(String path, String token, Map<String, dynamic> body) async => _decode(await _client.patch(_uri(path), headers: _headers(token), body: jsonEncode(body)).timeout(const Duration(seconds: 15)));
@@ -174,6 +176,20 @@ class _LoginPageState extends State<LoginPage> {
     setState(() { _busy = true; _error = null; });
     try {
       final result = await widget.api.login(_identifier.text.trim(), _password.text);
+      if (result['mfaRequired'] == true && result['challengeId'] != null) {
+        if (!mounted) return;
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => MfaChallengePage(
+          challengeId: result['challengeId'].toString(),
+          verify: (id, code) => widget.api.postPublic('/auth/mfa/verify', {'challengeId': id, 'code': code}),
+          onAuthenticated: (auth) async {
+            final u = auth['user'], t = auth['token'];
+            if (u is! Map || t is! String || t.isEmpty) throw const AdminApiException('بيانات الدخول المستلمة غير مكتملة.');
+            if (u['userType'] != 'admin' && u['userType'] != 'staff') throw const AdminApiException('هذا الحساب لا يملك صلاحية دخول الإدارة.', 403);
+            await widget.onLogin(t, u['fullName'] is String ? u['fullName'] as String : null, u['userType'] is String ? u['userType'] as String : null);
+          },
+        )));
+        return;
+      }
       final user = result['user'], token = result['token'];
       if (user is! Map || token is! String || token.isEmpty) throw const AdminApiException('بيانات الدخول المستلمة غير مكتملة.');
       if (user['userType'] != 'admin' && user['userType'] != 'staff') throw const AdminApiException('هذا الحساب لا يملك صلاحية دخول الإدارة.', 403);

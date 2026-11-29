@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'lnm_mfa.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -426,9 +427,26 @@ class _AuthPageState extends State<AuthPage> {
       }
       final response = await http.post(Uri.parse('$apiBaseUrl/auth/${registering ? 'register' : 'login'}'), headers: {'Content-Type':'application/json'}, body: jsonEncode(body)).timeout(const Duration(seconds: 15));
       final data = jsonDecode(response.body) as Map<String,dynamic>;
-      if (response.statusCode < 200 || response.statusCode >= 300 || data['token']==null || data['user']==null) throw Exception((data['message'] ?? 'تعذر تسجيل الدخول').toString());
+      if (response.statusCode < 200 || response.statusCode >= 300) throw Exception((data['message'] ?? 'تعذر تسجيل الدخول').toString());
+      // Two-step verification: ask for the one-time code.
+      if (data['mfaRequired'] == true && data['challengeId'] != null) {
+        if (mounted) {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => MfaChallengePage(
+            apiBaseUrl: apiBaseUrl,
+            challengeId: data['challengeId'].toString(),
+            onAuthenticated: (auth) async {
+              await CustomerSession.save(auth['token'].toString(), Map<String,dynamic>.from(auth['user'] as Map));
+              registerPushToken(apiBaseUrl, auth['token'].toString(), null);
+              if (mounted) Navigator.pop(context);
+            },
+          )));
+        }
+        if (mounted) setState(() { busy = false; });
+        return;
+      }
+      if (data['token']==null || data['user']==null) throw Exception('تعذر تسجيل الدخول');
       await CustomerSession.save(data['token'].toString(), Map<String,dynamic>.from(data['user'] as Map));
-    registerPushToken(apiBaseUrl, data['token'].toString(), null);
+      registerPushToken(apiBaseUrl, data['token'].toString(), null);
       if (mounted) Navigator.pop(context);
     } catch (e) { if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ','')); }
     if (mounted) setState(() { busy = false; });

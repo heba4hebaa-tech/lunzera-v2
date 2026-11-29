@@ -10,6 +10,7 @@ import 'lunzera_design_theme.dart';
 import 'lnm_features.dart';
 import 'lnm_push.dart';
 import 'lnm_delivery_proof.dart';
+import 'lnm_mfa.dart';
 
 const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api-v2.onrender.com/api');
 const brand = Color(0xFFC21868);
@@ -91,6 +92,21 @@ class _LoginPageState extends State<LoginPage> {
     setState(() { busy=true; error=null; });
     try{
       final data=await Api.request('/auth/login',method:'POST',body:{'identifier':identifier.text.trim(),'password':password.text});
+      // Two-step verification: ask for the one-time code.
+      if(data['mfaRequired']==true && data['challengeId']!=null){
+        if(!mounted)return;
+        await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>MfaChallengePage(
+          challengeId:data['challengeId'].toString(),
+          verify:(id,code)=>Api.request('/auth/mfa/verify',method:'POST',body:{'challengeId':id,'code':code}),
+          onAuthenticated:(auth) async {
+            if(auth['user']?['userType']!='courier') throw Exception('هذا الحساب ليس حساب مندوب.');
+            if(!mounted)return;
+            registerPushToken(apiBaseUrl, auth['token'].toString(), null);
+            Navigator.of(context).pushReplacement(MaterialPageRoute(builder:(_)=>CourierHome(token:auth['token'].toString(),name:auth['user']?['fullName']?.toString()??'مندوب')));
+          },
+        )));
+        return;
+      }
       if(data['user']?['userType']!='courier') throw Exception('هذا الحساب ليس حساب مندوب.');
       if(!mounted)return;
       registerPushToken(apiBaseUrl, data['token'].toString(), null);

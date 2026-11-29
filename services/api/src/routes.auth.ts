@@ -3,7 +3,9 @@ import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { pool } from './db';
+import { randomInt, createHash } from 'node:crypto';
 import { requireAuth, signAccessToken } from './auth';
+import { sendPushToUser } from './push';
 
 const router = Router();
 const createAuthLimiter = (limit: number) => rateLimit({
@@ -63,7 +65,7 @@ router.post('/login', loginLimiter, async (req, res, next) => {
 
     const identifier = parsed.data.identifier.toLowerCase();
     const result = await pool.query(
-      `SELECT id, full_name, phone, email, password_hash, user_type, is_active
+      `SELECT id, full_name, phone, email, password_hash, user_type, is_active, mfa_enabled
        FROM users WHERE lower(email) = $1 OR phone = $2 LIMIT 1`,
       [identifier, parsed.data.identifier]
     );
@@ -73,10 +75,97 @@ router.post('/login', loginLimiter, async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'بيانات الدخول غير صحيحة.' });
     }
 
+    // Two-step verification: issue a one-time challenge instead of a token.
+    if (row.mfa_enabled) {
+      const code = String(randomInt(100000, 999999));
+      const challenge = await pool.query(
+        `INSERT INTO mfa_challenges(user_id, code_hash, attempts, used, expires_at)
+         VALUES($1,$2,0,FALSE,NOW()+interval '10 minutes') RETURNING id`,
+        [row.id, sha256(code)],
+      );
+      const challengeId = challenge.rows[0].id;
+      await sendPushToUser(row.id, 'رمز التحقق', `رمز الدخول الخاص بك هو ${code} — صالح لمدة 10 دقائق.`);
+      await pool.query(
+        `INSERT INTO app_notifications(title_ar,body_ar,target_role,created_by) VALUES($1,$2,$3,$4)`,
+        ['رمز التحقق', `رمز الدخول الخاص بك هو ${code} — صالح لمدة 10 دقائق.`, row.user_type === 'customer' ? 'customer' : row.user_type, row.id],
+      );
+      return res.json({ success: true, mfaRequired: true, challengeId, message: 'أرسلنا رمز التحقق، أدخله للمتابعة.' });
+    }
+
     const token = signAccessToken({ id: row.id, userType: row.user_type });
     return res.json({ success: true, token, user: {
       id: row.id, fullName: row.full_name, phone: row.phone, email: row.email, userType: row.user_type
     }});
+  } catch (error) { return next(error); }
+});
+
+function sha256(value: string): string {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+// Second step of two-factor login.
+router.post('/mfa/verify', async (req, res, next) => {
+  try {
+    const parsed = z.object({ challengeId: z.string().uuid(), code: z.string().trim().regex(/^\d{6}$/) }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: 'رمز التحقق غير صحيح.' });
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const found = await client.query('SELECT * FROM mfa_challenges WHERE id=$1 FOR UPDATE', [parsed.data.challengeId]);
+      const challenge = found.rows[0];
+      if (!challenge || challenge.used || new Date(challenge.expires_at).getTime() < Date.now() || Number(challenge.attempts) >= 5) {
+        await client.query('ROLLBACK');
+        return res.status(401).json({ success: false, message: 'انتهت صلاحية رمز التحقق. سجّل الدخول من جديد.' });
+      }
+      if (sha256(parsed.data.code) !== challenge.code_hash) {
+        await client.query('UPDATE mfa_challenges SET attempts=attempts+1 WHERE id=$1', [challenge.id]);
+        await client.query('COMMIT');
+        return res.status(401).json({ success: false, message: 'رمز التحقق غير صحيح.' });
+      }
+      await client.query('UPDATE mfa_challenges SET used=TRUE WHERE id=$1', [challenge.id]);
+
+      const user = await client.query(
+        `SELECT id, full_name, phone, email, user_type, is_active FROM users WHERE id=$1 LIMIT 1`,
+        [challenge.user_id],
+      );
+      const row = user.rows[0];
+      if (!row || !row.is_active) {
+        await client.query('ROLLBACK');
+        return res.status(401).json({ success: false, message: 'الحساب غير متاح.' });
+      }
+      await client.query('COMMIT');
+
+      const token = signAccessToken({ id: row.id, userType: row.user_type });
+      return res.json({ success: true, token, user: {
+        id: row.id, fullName: row.full_name, phone: row.phone, email: row.email, userType: row.user_type
+      }});
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally { client.release(); }
+  } catch (error) { return next(error); }
+});
+
+router.get('/mfa/status', requireAuth, async (req, res, next) => {
+  try {
+    const r = await pool.query('SELECT mfa_enabled FROM users WHERE id=$1 LIMIT 1', [req.authUser!.id]);
+    return res.json({ success: true, mfaEnabled: Boolean(r.rows[0]?.mfa_enabled) });
+  } catch (error) { return next(error); }
+});
+
+router.post('/mfa/enable', requireAuth, async (req, res, next) => {
+  try {
+    await pool.query('UPDATE users SET mfa_enabled=TRUE WHERE id=$1', [req.authUser!.id]);
+    return res.json({ success: true, message: 'تم تفعيل التحقق بخطوتين.' });
+  } catch (error) { return next(error); }
+});
+
+router.post('/mfa/disable', requireAuth, async (req, res, next) => {
+  try {
+    await pool.query('UPDATE users SET mfa_enabled=FALSE WHERE id=$1', [req.authUser!.id]);
+    await pool.query('UPDATE mfa_challenges SET used=TRUE WHERE user_id=$1 AND used=FALSE', [req.authUser!.id]);
+    return res.json({ success: true, message: 'تم إيقاف التحقق بخطوتين.' });
   } catch (error) { return next(error); }
 });
 
