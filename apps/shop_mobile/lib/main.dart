@@ -1,10 +1,11 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'lnm_mfa.dart';
+import 'lnm_offline.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -237,7 +238,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
   List<Product> products = [];
   List<Map<String, dynamic>> categories = [];
   String? selectedCategory;
-  bool loading = true;
+  bool loading = false; bool offline = false;
   String? error;
   Set<String> favoriteIds = {};
 
@@ -255,17 +256,28 @@ class _ShopHomePageState extends State<ShopHomePage> {
 
   Future<void> loadProducts([String query = '']) async {
     setState(() { loading = true; error = null; });
+    final cacheKey = 'prod|' + query.trim() + '|' + (selectedCategory ?? '');
     try {
       final uri = Uri.parse('$apiBaseUrl/products').replace(
         queryParameters: {if(query.trim().isNotEmpty) 'q': query.trim(), if(selectedCategory!=null) 'categoryId': selectedCategory!},
       );
       final response = await http.get(uri).timeout(const Duration(seconds: 12));
-      if (response.statusCode != 200) throw Exception('تعذر تحميل المنتجات (${response.statusCode})');
+      if (response.statusCode != 200) throw Exception('offline');
+      await OfflineStore.save(cacheKey, response.body);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final items = (data['products'] as List? ?? [])
-          .map((e) => Product.fromJson(e as Map<String, dynamic>)).toList();
-      if (mounted) setState(() { products = items; loading = false; });
+      final items = (data['products'] as List? ?? []).map((e) => Product.fromJson(e as Map<String, dynamic>)).toList();
+      if (mounted) setState(() { products = items; loading = false; offline = false; });
     } catch (_) {
+      // Offline mode: fall back to last cached products.
+      final cached = await OfflineStore.load(cacheKey);
+      if (cached != null && mounted) {
+        try {
+          final data = jsonDecode(cached) as Map<String, dynamic>;
+          final items = (data['products'] as List? ?? []).map((e) => Product.fromJson(e as Map<String, dynamic>)).toList();
+          setState(() { products = items; loading = false; offline = true; error = null; });
+          return;
+        } catch (_) {}
+      }
       if (mounted) setState(() { loading = false; error = 'تعذر الاتصال بالمتجر. تحقق من تشغيل الخادم.'; });
     }
   }
@@ -311,6 +323,23 @@ class _ShopHomePageState extends State<ShopHomePage> {
       body: RefreshIndicator(
         onRefresh: () => loadProducts(search.text),
         child: CustomScrollView(slivers: [
+          if (offline)
+            SliverToBoxAdapter(
+              child: const Padding(
+                padding: EdgeInsets.all(10),
+                child: Card(
+                  color: Color(0xFFFFF4E0),
+                  child: Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Row(children: [
+                      Icon(Icons.cloud_off, color: Colors.orange),
+                      SizedBox(width: 8),
+                      Expanded(child: Text('وضع عدم الاتصال: يتم عرض آخر منتجات محفوظة.', style: TextStyle(color: Colors.black87))),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
           SliverToBoxAdapter(child: LnmBanner(apiBaseUrl: apiBaseUrl, placement: 'shop')),
           SliverToBoxAdapter(child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
