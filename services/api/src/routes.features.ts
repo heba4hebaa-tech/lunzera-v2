@@ -213,7 +213,7 @@ router.get('/notifications', requireAuth, async (req, res, next) => {
       `SELECT n.id,n.title_ar,n.body_ar,n.image_url,n.created_at,
               EXISTS(SELECT 1 FROM app_notification_reads r WHERE r.notification_id=n.id AND r.user_id=$2) AS is_read
        FROM app_notifications n
-       WHERE n.target_role IN ('all',$1)
+       WHERE n.target_role IN ('all',$1) OR n.user_id=$2
        ORDER BY n.created_at DESC LIMIT 50`,
       [role, req.authUser!.id],
     );

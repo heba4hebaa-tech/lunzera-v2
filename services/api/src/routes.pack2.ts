@@ -249,7 +249,7 @@ router.get('/orders/:id/tracking', requireAuth, async (req, res, next) => {
     const o = order.rows[0];
     const [events, courier] = await Promise.all([
       pool.query(
-        `SELECT to_status AS status,note,created_at FROM order_status_events WHERE order_id=$1 ORDER BY created_at ASC`,
+        `SELECT to_status AS status,note,created_at FROM order_status_events WHERE order_id=$1 UNION ALL SELECT event_type AS status,note,created_at FROM delivery_events WHERE order_id=$1 ORDER BY created_at ASC`,
         [req.params.id],
       ),
       pool.query(

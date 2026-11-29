@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { randomInt } from 'node:crypto';
 import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
+import { notifyUser, notifyRoles } from './order-notifications';
 
 const router = Router();
 
@@ -156,6 +157,8 @@ router.post('/delivery/jobs/:id/complete', requireAuth, async (req, res, next) =
       await client.query("UPDATE courier_assignments SET status='delivered',completed_at=NOW() WHERE id=$1", [req.params.id]);
       await client.query("INSERT INTO delivery_events(order_id,courier_id,event_type,note) VALUES($1,$2,'delivered',$3)", [a.rows[0].order_id, req.authUser!.id, b.data.note || null]);
       await client.query('COMMIT');
+      void notifyRoles(['admin','staff'],'تم تسليم الطلب',`تم تأكيد تسليم الطلب (#${a.rows[0].order_id}) وإغلاق المهمة.`);
+      void notifyUser((await pool.query('SELECT customer_id FROM orders WHERE id=$1',[a.rows[0].order_id])).rows[0]?.customer_id || '', 'تم تسليم طلبك', 'شكراً لتسوقك من LUNZERA ❤ وصل طلبك بنجاح. نتمنى لك يوماً سعيداً!').catch(()=>undefined);
       return res.json({ success: true });
     } catch (e) { await client.query('ROLLBACK'); throw e; }
     finally { client.release(); }

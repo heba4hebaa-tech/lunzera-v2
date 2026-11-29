@@ -5,6 +5,7 @@ import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
 import { canViewOrderTracking } from './access.policy';
 import { awardLoyaltyForOrder } from './batch3';
+import { notifyCustomerAndAdmin, notifyUser, notifyRoles } from './order-notifications';
 
 const router = Router();
 router.use(requireAuth);
@@ -43,7 +44,9 @@ router.post('/admin/orders/:id/assign-courier', requireAdmin, async (req,res,nex
     const assignment=await client.query(`INSERT INTO courier_assignments(order_id,courier_id,status) VALUES($1,$2,'assigned') RETURNING id`,[orderId.data,body.data.courierId]);
     await client.query(`INSERT INTO delivery_events(order_id,courier_id,event_type) VALUES($1,$2,'assigned')`,[orderId.data,body.data.courierId]);
     await client.query(`INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,details) VALUES($1,'delivery.courier_assigned','order',$2,$3)`,[req.authUser!.id,orderId.data,JSON.stringify({courierId:body.data.courierId,assignmentId:assignment.rows[0].id})]);
-    await client.query('COMMIT');return res.status(201).json({success:true,assignmentId:assignment.rows[0].id});
+    await client.query('COMMIT');
+    void notifyUser(body.data.courierId,'لديك مهمة توصيل جديدة',`تم إسناد طلب جديد إليك (#${orderId.data}). افتح تطبيق المندوب لقبوله.`);
+    return res.status(201).json({success:true,assignmentId:assignment.rows[0].id});
   } catch(error:any){await client.query('ROLLBACK');if(error?.code==='23505')return res.status(409).json({success:false,message:'يوجد تعيين نشط لهذا الطلب.'});return next(error);} finally{client.release();}
 });
 
@@ -68,13 +71,14 @@ router.patch('/courier/jobs/:orderId/accept',courierOnly,async(req,res,next)=>{
       WHERE order_id=$1 AND courier_id=$2 AND status='assigned' RETURNING id`,[id.data,req.authUser!.id]);
     if(!result.rowCount)return res.status(409).json({success:false,message:'الطلب غير متاح للقبول.'});
     await pool.query(`INSERT INTO delivery_events(order_id,courier_id,event_type) VALUES($1,$2,'accepted')`,[id.data,req.authUser!.id]);
+    void notifyCustomerAndAdmin(id.data,'استلم المندوب طلبك','قام المندوب باستلام طلبك وهو جاهز للخروج للتوصيل.',req.authUser!.id);
     return res.json({success:true,status:'accepted'});
   }catch(error){next(error);}
 });
 
 router.patch('/courier/jobs/:orderId/status',courierOnly,async(req,res,next)=>{
   const id=z.string().uuid().safeParse(req.params.orderId);
-  const body=z.object({status:z.enum(['picked_up','out_for_delivery','delivered','failed_delivery']),note:z.string().trim().max(500).optional()}).safeParse(req.body);
+  const body=z.object({status:z.enum(['picked_up','out_for_delivery','arrived','delivered','failed_delivery']),note:z.string().trim().max(500).optional()}).safeParse(req.body);
   if(!id.success||!body.success)return res.status(400).json({success:false,message:'بيانات الحالة غير صحيحة.'});
   const client=await pool.connect();
   try{
@@ -83,11 +87,11 @@ router.patch('/courier/jobs/:orderId/status',courierOnly,async(req,res,next)=>{
     if(!assignment.rowCount){await client.query('ROLLBACK');return res.status(404).json({success:false,message:'لا يوجد تكليف نشط لهذا الطلب.'});}
     const order=await client.query(`SELECT status FROM orders WHERE id=$1 FOR UPDATE`,[id.data]);
     const nextStatus=body.data.status;
-    const allowed:Record<string,string[]>={accepted:['picked_up'],picked_up:['out_for_delivery'],out_for_delivery:['delivered','failed_delivery']};
+    const allowed:Record<string,string[]>={accepted:['picked_up'],picked_up:['out_for_delivery'],out_for_delivery:['arrived','delivered','failed_delivery'],arrived:['delivered','failed_delivery']};
     if(!allowed[assignment.rows[0].status]?.includes(nextStatus)) {await client.query('ROLLBACK');return res.status(409).json({success:false,message:'تسلسل حالة التوصيل غير صالح.'});}
     await client.query(`UPDATE courier_assignments SET status=$2,updated_at=NOW() WHERE id=$1`,[assignment.rows[0].id,nextStatus]);
     if (nextStatus==='delivered' || nextStatus==='failed_delivery') await client.query(`UPDATE courier_assignments SET completed_at=NOW() WHERE id=$1`,[assignment.rows[0].id]);
-    const orderStatus=nextStatus==='picked_up'?'out_for_delivery':nextStatus;
+    const orderStatus=(nextStatus==='picked_up'||nextStatus==='arrived')?'out_for_delivery':nextStatus;
     await client.query(`UPDATE orders SET status=$2,updated_at=NOW() WHERE id=$1`,[id.data,orderStatus]);
     if(nextStatus==='picked_up') await client.query(`UPDATE orders SET delivery_otp=$2 WHERE id=$1`,[id.data,String(randomInt(100000,999999))]);
     if(orderStatus!==order.rows[0].status) await client.query(`INSERT INTO order_status_events(order_id,from_status,to_status,actor_user_id,note) VALUES($1,$2,$3,$4,$5)`,[id.data,order.rows[0].status,orderStatus,req.authUser!.id,body.data.note||null]);
@@ -98,6 +102,12 @@ router.patch('/courier/jobs/:orderId/status',courierOnly,async(req,res,next)=>{
       if(!remaining.rowCount) await client.query(`DELETE FROM courier_location_updates WHERE courier_id=$1`,[req.authUser!.id]);
     }
     await client.query('COMMIT');
+    if(nextStatus==='picked_up') void notifyCustomerAndAdmin(id.data,'الطلب خرج للتوصيل','تم خروج طلبك من المتجر وهو في طريقه إليك — يمكنك تتبع المندوب مباشرة.',req.authUser!.id);
+    if(nextStatus==='arrived'){
+      void notifyCustomerAndAdmin(id.data,'وصل المندوب لموقعك','وصل مندوب التوصيل إلى موقعك، استعد لاستلام طلبك.',req.authUser!.id);
+      void notifyUser(req.authUser!.id,'تم تسجيل وصولك','تم إعلام العميل بوصولك إلى موقع التوصيل.');
+    }
+    if(nextStatus==='delivered') void notifyRoles(['admin','staff'],'تم تسليم الطلب',`تم تأكيد تسليم الطلب #${id.data} بنجاح.`,req.authUser!.id);
     if(orderStatus==='delivered'){ void awardLoyaltyForOrder(id.data); }
     return res.json({success:true,status:nextStatus,orderStatus});
   }catch(error){await client.query('ROLLBACK');next(error);}finally{client.release();}

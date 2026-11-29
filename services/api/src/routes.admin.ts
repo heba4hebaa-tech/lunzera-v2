@@ -5,6 +5,7 @@ import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
 import { canTransitionOrderStatus } from './access.policy';
 import { awardLoyaltyForOrder } from './batch3';
+import { notifyRoles } from './order-notifications';
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -96,6 +97,7 @@ router.patch('/admin/orders/:id/status',async(req,res,next)=>{
     await client.query(`INSERT INTO order_status_events(order_id,from_status,to_status,actor_user_id,note) VALUES($1,$2,$3,$4,$5)`,[id.data,oldStatus,newStatus,req.authUser!.id,body.data.adminNotes||null]);
     await client.query(`INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,details) VALUES($1,'order.status_changed','order',$2,$3)`,[req.authUser!.id,id.data,JSON.stringify({from:oldStatus,to:newStatus})]);
     await client.query('COMMIT');
+    if(newStatus==='ready_for_delivery') void notifyRoles(['courier'],'طلب جاهز للتوصيل',`الطلب #${id.data} جاهز — افتح تطبيق المندوب لقبول المهمة.`);
     if(newStatus==='delivered'){ void awardLoyaltyForOrder(id.data); }
     return res.json({success:true,status:newStatus});
   }catch(error){await client.query('ROLLBACK');return next(error);}finally{client.release();}
