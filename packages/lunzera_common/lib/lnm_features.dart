@@ -65,9 +65,9 @@ class _LnmBannerState extends State<LnmBanner> {
     }
   }
 
-  Widget _slide(Map<String, dynamic> b) {
+  Widget _slide(Map<String, dynamic> b, int index) {
     final image = (b['image_url'] ?? '').toString();
-    return Container(
+    final card = Container(
       margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0xFF1C1A17)),
       clipBehavior: Clip.antiAlias,
@@ -86,6 +86,15 @@ class _LnmBannerState extends State<LnmBanner> {
         Positioned.fill(child: Material(color: Colors.transparent, child: InkWell(onTap: () => _open(b)))),
       ]),
     );
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final page = _controller.hasClients ? (_controller.page ?? index.toDouble()) : index.toDouble();
+        final dist = (page - index).abs().clamp(0.0, 1.0);
+        return Transform.scale(scale: 1 - 0.05 * dist, child: child);
+      },
+      child: card,
+    );
   }
 
   @override
@@ -98,7 +107,7 @@ class _LnmBannerState extends State<LnmBanner> {
           controller: _controller,
           itemCount: _items.length,
           onPageChanged: (i) => setState(() => _current = i),
-          itemBuilder: (_, i) => _slide(_items[i]),
+          itemBuilder: (_, i) => _slide(_items[i], i),
         ),
       ),
       if (_items.length > 1)

@@ -11,6 +11,7 @@ class AppBrand {
   static String? whatsappNumber;
   static Map<String, String> socialLinks = {};
   static Map<String, String> socialIcons = {};
+  static Map<String, bool> socialEnabled = {};
   static double deliveryFeeLyd = 0;
   static double courierFeeLyd = 0;
   static List<Map<String, dynamic>> deliveryZones = [];
@@ -44,6 +45,12 @@ class AppBrand {
         if (u != null && u.isNotEmpty) icons[key] = u;
       }
       socialIcons = icons;
+      final enabled = <String, bool>{};
+      for (final key in ['whatsapp', 'facebook', 'instagram', 'tiktok', 'x', 'youtube', 'telegram', 'snapchat']) {
+        final raw = v?['socialShow${key[0].toUpperCase()}${key.substring(1)}'];
+        enabled[key] = raw == null ? true : raw == true || raw == 'true';
+      }
+      socialEnabled = enabled;
       deliveryFeeLyd = (v?['deliveryFeeLyd'] as num?)?.toDouble() ?? 0;
       courierFeeLyd = (v?['courierFeeLyd'] as num?)?.toDouble() ?? 0;
       deliveryZones = (v?['deliveryZones'] as List? ?? []).whereType<Map>().map((z) {

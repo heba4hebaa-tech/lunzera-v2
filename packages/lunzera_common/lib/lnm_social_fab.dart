@@ -44,7 +44,7 @@ class _LnmSocialFabState extends State<LnmSocialFab> with SingleTickerProviderSt
     final links = AppBrand.socialLinks;
     final icons = AppBrand.socialIcons;
     final items = <(String, IconData, Color, String, String?)>[];
-    if (wa != null && wa.isNotEmpty) {
+    if (wa != null && wa.isNotEmpty && AppBrand.socialEnabled['whatsapp'] != false) {
       final digits = wa.replaceAll(RegExp(r'[^0-9]'), '');
       items.add(('واتساب', Icons.chat_bubble, const Color(0xFF25D366), 'https://wa.me/$digits', icons['iconWhatsapp']));
     }
@@ -59,7 +59,8 @@ class _LnmSocialFabState extends State<LnmSocialFab> with SingleTickerProviderSt
     ];
     for (final s in social) {
       final url = links[s.$1];
-      if (url != null && url.isNotEmpty) items.add((s.$2, s.$3, s.$4, url, icons[s.$5]));
+      final key = s.$1.replaceFirst('social', '').toLowerCase();
+      if (url != null && url.isNotEmpty && AppBrand.socialEnabled[key] != false) items.add((s.$2, s.$3, s.$4, url, icons[s.$5]));
     }
     if (items.isEmpty) return const SizedBox.shrink();
 

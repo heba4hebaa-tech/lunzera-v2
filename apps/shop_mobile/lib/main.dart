@@ -459,6 +459,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
       appBar: AppBar(
         title: const BrandTitle(apiBaseUrl: apiBaseUrl),
         actions: [
+          IconButton(tooltip: 'المفضلة', onPressed: favoriteIds.isNotEmpty ? _openFavorites : null, icon: const Icon(Icons.favorite_border)),
           LnmNotificationsButton(apiBaseUrl: apiBaseUrl, tokenProvider: () => CustomerSession.token),
           IconButton(
             onPressed: () async {
@@ -698,11 +699,18 @@ class _ShopHomePageState extends State<ShopHomePage> {
         onDestinationSelected: (i) async {
           setState(() => _navIndex = i);
           if (i == 1) {
-            await showModalBottomSheet(context: context, builder: (_) => Directionality(textDirection: TextDirection.rtl, child: ListView(padding: const EdgeInsets.all(16), children: [
-              const Text('التصنيفات', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), const SizedBox(height: 10),
-              ListTile(title: const Text('الكل'), onTap: () { setState(() => selectedCategory = null); loadProducts(search.text); Navigator.pop(context); }),
-              ...categories.map((c) => ListTile(title: Text((c['nameAr'] ?? 'قسم').toString()), onTap: () { setState(() => selectedCategory = c['id']?.toString()); loadProducts(search.text); Navigator.pop(context); })),
-            ])));
+            await showModalBottomSheet(context: context, builder: (_) => Directionality(textDirection: TextDirection.rtl, child: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Row(children: [Icon(Icons.category_outlined, color: Color(0xFFC21868)), SizedBox(width: 8), Text('كل التصنيفات', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 19))]),
+              const SizedBox(height: 14),
+              Expanded(child: GridView.builder(gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: .82), itemCount: categories.length, itemBuilder: (context, index) {
+                final c = categories[index];
+                final raw = (c['imageUrl'] ?? '').toString();
+                return GestureDetector(onTap: () { setState(() => selectedCategory = c['id']?.toString()); loadProducts(search.text); Navigator.pop(context); }, child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFF4D5E3)), color: Colors.white), clipBehavior: Clip.antiAlias, child: Column(children: [
+                  Expanded(child: raw.isNotEmpty ? Image.network(mediaUrlOf(raw), width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.category, color: Color(0xFFC21868), size: 36)) : const Icon(Icons.category, color: Color(0xFFC21868), size: 36)),
+                  Padding(padding: const EdgeInsets.all(6), child: Text((c['nameAr'] ?? 'قسم').toString(), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                ])));
+              })),
+            ])))));
           } else if (i == 2) {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => const CartPage()));
           } else if (i == 3) {
@@ -1041,15 +1049,179 @@ class _CustomerAddressesPageState extends State<CustomerAddressesPage> {
   );
 }
 
-class AddressEditPage extends StatefulWidget {const AddressEditPage({super.key});@override State<AddressEditPage> createState()=>_AddressEditPageState();}
-
-class _AddressEditPageState extends State<AddressEditPage>{final label=TextEditingController(text:'المنزل');final address=TextEditingController();final details=TextEditingController();bool isDefault=false,busy=false,locating=false;double? lat,lng;String? error;@override void dispose(){label.dispose();address.dispose();details.dispose();super.dispose();}@override void initState(){super.initState();_autoDetectLocation();}Future<void> _autoDetectLocation() async { try { if(!await Geolocator.isLocationServiceEnabled()) return; final p=await Geolocator.checkPermission(); if(p!=LocationPermission.always && p!=LocationPermission.whileInUse) return; await _detectLocation(); } catch (_) {} }
-Future<void> _detectLocation()async{setState(()=>locating=true);try{if(!await Geolocator.isLocationServiceEnabled())throw Exception('فعّل خدمة الموقع على الهاتف.');var perm=await Geolocator.checkPermission();if(perm==LocationPermission.denied)perm=await Geolocator.requestPermission();if(perm==LocationPermission.denied||perm==LocationPermission.deniedForever)throw Exception('يلزم السماح بالوصول إلى الموقع من إعدادات التطبيق.');;final pos=await Geolocator.getCurrentPosition();lat=pos.latitude;lng=pos.longitude;final uri=Uri.parse('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lng&accept-language=ar');final resp=await http.get(uri,headers:{'User-Agent':'LUNZERA/1.0'}).timeout(const Duration(seconds:10));if(resp.statusCode==200){final d=jsonDecode(resp.body) as Map<String,dynamic>;final name=(d['display_name']??'').toString();if(name.isNotEmpty)address.text=name;}
-        if(address.text.trim().isEmpty) address.text='موقعك الحالي — عدّل العنوان يدوياً عند الحاجة';
-        if(mounted)setState(()=>locating=false);}catch(e){if(mounted)setState((){locating=false;error=e.toString().replaceFirst('Exception: ','');});}}
-Future<void> save()async{if(address.text.trim().length<5){setState(()=>error='اكتبي العنوان بالتفصيل (5 أحرف على الأقل).');return;}setState(()=>busy=true);try{final r=await http.post(Uri.parse('$apiBaseUrl/addresses'),headers:customerHeaders(),body:jsonEncode({'label':label.text.trim(),'addressText':address.text.trim(),'buildingDetails':details.text.trim().isEmpty?null:details.text.trim(),'isDefault':isDefault,if(lat!=null&&lng!=null)'latitude':lat,'longitude':lng})).timeout(const Duration(seconds:15));final d=jsonDecode(r.body);if(r.statusCode<200||r.statusCode>=300)throw Exception(d['message']??'تعذر حفظ العنوان');if(mounted)Navigator.pop(context,true);}catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));}if(mounted)setState(()=>busy=false);}
-@override Widget build(BuildContext context)=>Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(title:const Text('عنوان جديد')),body:ListView(padding:const EdgeInsets.all(20),children:[TextField(controller:label,decoration:const InputDecoration(labelText:'اسم العنوان (المنزل / العمل)',border:OutlineInputBorder())),const SizedBox(height:12),OutlinedButton.icon(onPressed:locating?null:_detectLocation,icon:Icon(locating?Icons.hourglass_top:Icons.my_location,size:18),label:Text(locating?'جارٍ تحديد الموقع...':'حدّد موقعي تلقائياً')),const SizedBox(height:12),TextField(controller:address,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'العنوان بالتفصيل',hintText:'المدينة، المنطقة، الشارع...',border:OutlineInputBorder())),const SizedBox(height:12),TextField(controller:details,decoration:const InputDecoration(labelText:'تفاصيل إضافية (رقم المبنى، الدور...)',border:OutlineInputBorder())),CheckboxListTile(value:isDefault,onChanged:(v)=>setState(()=>isDefault=v??false),title:const Text('اجعل هذا عنواني الافتراضي'),contentPadding:EdgeInsets.zero),if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),const SizedBox(height:14),FilledButton(onPressed:busy?null:save,child:Text(busy?'جارٍ الحفظ...':'حفظ العنوان'))])));
+class AddressEditPage extends StatefulWidget {
+  const AddressEditPage({super.key});
+  @override
+  State<AddressEditPage> createState() => _AddressEditPageState();
 }
+
+class _AddressEditPageState extends State<AddressEditPage> {
+  final label = TextEditingController(text: 'المنزل');
+  final city = TextEditingController();
+  final area = TextEditingController();
+  final address = TextEditingController();
+  final details = TextEditingController();
+  bool isDefault = false, busy = false, locating = false;
+  double? lat, lng;
+  String? error;
+
+  @override
+  void dispose() {
+    label.dispose(); city.dispose(); area.dispose(); address.dispose(); details.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _autoDetectLocation();
+  }
+
+  Future<void> _autoDetectLocation() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return;
+      final p = await Geolocator.checkPermission();
+      if (p != LocationPermission.always && p != LocationPermission.whileInUse) return;
+      await _detectLocation();
+    } catch (_) {}
+  }
+
+  Future<void> _detectLocation() async {
+    setState(() => locating = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) throw Exception('فعّل خدمة الموقع على الهاتف.');
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        throw Exception('يلزم السماح بالوصول إلى الموقع من إعدادات التطبيق.');
+      }
+      final pos = await Geolocator.getCurrentPosition();
+      lat = pos.latitude; lng = pos.longitude;
+      final uri = Uri.parse('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lng&accept-language=ar');
+      final resp = await http.get(uri, headers: const {'User-Agent': 'LUNZERA/1.0'}).timeout(const Duration(seconds: 10));
+      if (resp.statusCode == 200) {
+        final d = jsonDecode(resp.body) as Map<String, dynamic>;
+        final name = (d['display_name'] ?? '').toString();
+        if (name.isNotEmpty) address.text = name;
+      }
+      if (address.text.trim().isEmpty) address.text = 'موقعك الحالي — عدّل العنوان يدوياً عند الحاجة';
+      if (mounted) setState(() => locating = false);
+    } catch (e) {
+      if (mounted) setState(() { locating = false; error = e.toString().replaceFirst('Exception: ', ''); });
+    }
+  }
+
+  Widget _map({required double height, required bool expanded}) {
+    final center = lat != null && lng != null ? LatLng(lat!, lng!) : const LatLng(32.8872, 13.1913);
+    return SizedBox(
+      height: height,
+      child: Stack(children: [
+        FlutterMap(
+          options: MapOptions(
+            initialCenter: center,
+            initialZoom: expanded ? 17 : 15,
+            onTap: (tapPosition, point) {
+              setState(() { lat = point.latitude; lng = point.longitude; });
+            },
+          ),
+          children: [
+            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.lunzera.shop'),
+            MarkerLayer(markers: [
+              Marker(point: center, width: 44, height: 44, child: const Icon(Icons.location_pin, color: Color(0xFFC21868), size: 40)),
+            ]),
+          ],
+        ),
+        Positioned(
+          bottom: 10, left: 10,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(color: Colors.white.withOpacity(.92), borderRadius: BorderRadius.circular(10)),
+            child: Text(lat == null ? 'اضغط على الخريطة لتحديد النقطة' : '${lat!.toStringAsFixed(5)}, ${lng!.toStringAsFixed(5)}', style: const TextStyle(fontSize: 11)),
+          ),
+        ),
+        if (!expanded)
+          Positioned(
+            bottom: 10, right: 10,
+            child: FloatingActionButton.small(
+              heroTag: 'mapExpand',
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
+                appBar: AppBar(title: const Text('حدّد موقعك بدقة')),
+                body: _map(height: double.infinity, expanded: true),
+              ))),
+              child: const Icon(Icons.fullscreen),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  Future<void> save() async {
+    final fullAddress = address.text.trim().isEmpty
+        ? [city.text.trim(), area.text.trim()].where((s) => s.isNotEmpty).join('، ')
+        : address.text.trim();
+    if (fullAddress.length < 5) {
+      setState(() => error = 'اكتبي المدينة والمنطقة أو العنوان بالتفصيل (5 أحرف على الأقل).');
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      final r = await http.post(
+        Uri.parse('$apiBaseUrl/addresses'),
+        headers: customerHeaders(),
+        body: jsonEncode({
+          'label': label.text.trim(),
+          'addressText': fullAddress,
+          'buildingDetails': details.text.trim().isEmpty ? null : details.text.trim(),
+          'isDefault': isDefault,
+          if (lat != null && lng != null) 'latitude': lat, 'longitude': lng,
+        }),
+      ).timeout(const Duration(seconds: 15));
+      final d = jsonDecode(r.body);
+      if (r.statusCode < 200 || r.statusCode >= 300) throw Exception(d['message'] ?? 'تعذر حفظ العنوان');
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          appBar: AppBar(title: const Text('عنوان جديد')),
+          body: ListView(padding: const EdgeInsets.all(20), children: [
+            TextField(controller: label, decoration: const InputDecoration(labelText: 'اسم العنوان (المنزل / العمل)', border: OutlineInputBorder())),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: TextField(controller: city, decoration: const InputDecoration(labelText: 'المدينة (اختياري)', border: OutlineInputBorder()))),
+              const SizedBox(width: 10),
+              Expanded(child: TextField(controller: area, decoration: const InputDecoration(labelText: 'المنطقة (اختياري)', border: OutlineInputBorder()))),
+            ]),
+            const SizedBox(height: 12),
+            TextField(controller: address, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'العنوان بالتفصيل', hintText: 'المدينة، المنطقة، الشارع...', border: OutlineInputBorder())),
+            const SizedBox(height: 12),
+            TextField(controller: details, decoration: const InputDecoration(labelText: 'تفاصيل إضافية (رقم المبنى، الدور...)', border: OutlineInputBorder())),
+            const SizedBox(height: 14),
+            const Text('موقعك على الخريطة — اضغط لتحديد النقطة بدقة', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            ClipRRect(borderRadius: BorderRadius.circular(14), child: _map(height: 190, expanded: false)),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: locating ? null : _detectLocation,
+              icon: Icon(locating ? Icons.hourglass_top : Icons.my_location, size: 18),
+              label: Text(locating ? 'جارٍ تحديد الموقع...' : 'حدّد موقعي تلقائياً'),
+            ),
+            const SizedBox(height: 10),
+            CheckboxListTile(value: isDefault, onChanged: (v) => setState(() => isDefault = v ?? false), title: const Text('اجعل هذا عنواني الافتراضي'), contentPadding: EdgeInsets.zero),
+            if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
+            const SizedBox(height: 14),
+            FilledButton(onPressed: busy ? null : save, child: Text(busy ? 'جارٍ الحفظ...' : 'حفظ العنوان')),
+          ]),
+        ),
+      );
+}
+
 // V0.47: Local quiet-hours helper. Suppresses foreground snackbars during the configured interval.
 class _NoticeQuietHours {
   static int _minuteOfDay(String value, int fallback) {

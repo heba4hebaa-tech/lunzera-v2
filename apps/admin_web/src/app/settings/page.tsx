@@ -99,6 +99,15 @@ export default function SettingsPage() {
       {tab === 'general' && <>{input('storeName', 'اسم المتجر')}{input('supportPhone', 'هاتف الدعم')}{input('whatsappNumber', 'رقم واتساب الدعم (مثال 218912345678)')}
         <h2 style={{ color: '#d4af37', margin: '14px 0 8px', fontSize: 15 }}>روابط السوشيال ميديا في تطبيق العملاء</h2>
         {input('socialFacebook', 'رابط فيسبوك')}{input('socialInstagram', 'رابط إنستغرام')}{input('socialTiktok', 'رابط تيك توك')}{input('socialX', 'رابط إكس / تويتر')}{input('socialYoutube', 'رابط يوتيوب')}{input('socialTelegram', 'رابط تليجرام')}{input('socialSnapchat', 'رابط سناب شات')}
+        <p style={{ color: '#d4af37', fontSize: 12, margin: '12px 0 8px' }}>إظهار/إخفاء كل قناة في زر التواصل بتطبيق العميل:</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 6 }}>
+          {[
+            ['socialShowWhatsapp','واتساب'],['socialShowFacebook','فيسبوك'],['socialShowInstagram','إنستغرام'],['socialShowTiktok','تيك توك'],
+            ['socialShowX','إكس'],['socialShowYoutube','يوتيوب'],['socialShowTelegram','تليجرام'],['socialShowSnapchat','سناب شات'],
+          ].map(([key,label]) => <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+            <input type="checkbox" checked={draft[key] === undefined ? true : Boolean(draft[key])} onChange={e => set(key, e.target.checked)} />{label}
+          </label>)}
+        </div>
         <p style={{ color: '#d4af37', fontSize: 12, margin: '12px 0 8px' }}>أيقونات مخصصة لكل قناة (اختياري — إن لم ترفعها سيظهر أيقونة جاهزة):</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 10 }}>
           {[

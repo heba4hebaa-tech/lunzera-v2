@@ -44,6 +44,16 @@ class _LnmCategoryCarouselState extends State<LnmCategoryCarousel> {
     super.dispose();
   }
 
+  Widget _animated(int index, Widget child) => AnimatedBuilder(
+        animation: _controller,
+        builder: (context, built) {
+          final page = _controller.hasClients ? (_controller.page ?? index.toDouble()) : index.toDouble();
+          final dist = (page - index).abs().clamp(0.0, 1.0);
+          return Transform.scale(scale: 1 - 0.06 * dist, child: built);
+        },
+        child: child,
+      );
+
   @override
   Widget build(BuildContext context) {
     final items = widget.categories;
@@ -68,7 +78,7 @@ class _LnmCategoryCarouselState extends State<LnmCategoryCarousel> {
             final cat = items[i];
             final raw = (cat['imageUrl'] ?? '').toString();
             final name = (cat['nameAr'] ?? 'قسم').toString();
-            return Padding(
+            return _animated(i, Padding(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
               child: GestureDetector(
                 onTap: () => widget.onOpen(cat['id'].toString()),
@@ -84,7 +94,7 @@ class _LnmCategoryCarouselState extends State<LnmCategoryCarousel> {
                   ]),
                 ),
               ),
-            );
+            ));
           },
         ),
       ),

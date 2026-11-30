@@ -68,6 +68,16 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
     return 'ينتهي خلال $minutes دقيقة';
   }
 
+  Widget _animated(int index, Widget child) => AnimatedBuilder(
+        animation: _pageController,
+        builder: (context, built) {
+          final page = _pageController.hasClients ? (_pageController.page ?? index.toDouble()) : index.toDouble();
+          final dist = (page - index).abs().clamp(0.0, 1.0);
+          return Transform.scale(scale: 1 - 0.05 * dist, child: built);
+        },
+        child: child,
+      );
+
   @override
   Widget build(BuildContext context) {
     if (_offers.isEmpty) return const SizedBox.shrink();
@@ -97,7 +107,7 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
             final o = _offers[i];
             final bannerUrl = (o['imageUrl'] ?? '').toString();
             if (bannerUrl.isNotEmpty) {
-              return Padding(
+              return _animated(i, Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
@@ -107,7 +117,7 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
                     Positioned(bottom: 12, right: 14, child: Text((o['titleAr'] ?? '').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14))),
                   ]),
                 ),
-              );
+              ));
             }
             final p = (o['product'] as Map?) ?? {};
             final images = (p['images'] as List? ?? []).whereType<Map>();
