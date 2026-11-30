@@ -60,8 +60,15 @@ export default function SettingsPage() {
       {tabs.map(([id, label]) => <button key={id} onClick={() => setTab(id)} style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid #65502f', background: tab === id ? '#d4af37' : '#1c1a17', color: tab === id ? '#111' : '#f8f8f8', fontWeight: 700, cursor: 'pointer' }}>{label}</button>)}
     </div>
     <section style={{ maxWidth: 720, background: '#1c1a17', border: '1px solid #65502f', borderRadius: 16, padding: 24 }}>
-      {tab === 'general' && <>{input('storeName', 'اسم المتجر')}{input('supportPhone', 'هاتف الدعم')}{input('whatsappNumber', 'رقم واتساب الدعم')}
+      {tab === 'general' && <>{input('storeName', 'اسم المتجر')}{input('supportPhone', 'هاتف الدعم')}{input('whatsappNumber', 'رقم واتساب الدعم (مثال 218912345678)')}
+        <h2 style={{ color: '#d4af37', margin: '14px 0 8px', fontSize: 15 }}>روابط السوشيال ميديا في تطبيق العملاء</h2>
+        {input('socialFacebook', 'رابط فيسبوك')}{input('socialInstagram', 'رابط إنستغرام')}{input('socialTiktok', 'رابط تيك توك')}{input('socialX', 'رابط إكس / تويتر')}{input('socialYoutube', 'رابط يوتيوب')}{input('socialTelegram', 'رابط تليجرام')}
+        <h2 style={{ color: '#d4af37', margin: '14px 0 8px', fontSize: 15 }}>رسوم التوصيل</h2>
+        {input('deliveryFeeLyd', 'رسوم التوصيل على العميل (د.ل)', 'number')}
+        {input('courierFeeLyd', 'مكافأة المندوب عن كل طلب (د.ل)', 'number')}
+        <p style={{ color: '#9e8e70', fontSize: 12, marginBottom: 12 }}>تُضاف رسوم التوصيل تلقائياً إلى سلة العميل وإجمالي الطلب، وتُستخدم مكافأة المندوب في شاشة أرباحه.</p>
         <div style={{ marginTop: 10 }}><b>لوجو المتجر</b><ImageUploader label="رفع لوجو المتجر" onUploaded={(url)=>set('logoUrl',url)} />{String(draft.logoUrl ?? '') ? <div style={{marginTop:8}}><img src={String(draft.logoUrl)} alt="اللوجو" style={{width:90,height:60,objectFit:'contain',borderRadius:8,background:'#fff'}}/><button onClick={()=>set('logoUrl','')} style={{marginInlineStart:8,background:'none',border:0,color:'#ff8b8b',cursor:'pointer'}}>إزالة</button></div> : null}<div style={{marginTop:8,fontSize:12,color:'#b9aa91'}}>أو الصق رابطاً: {input('logoUrl', 'رابط اللوجو (/api/media/... أو https)')}</div></div>
+        <div style={{ marginTop: 12 }}><b>لوجو التطبيقات (داخل التطبيق والشاشة الخارجية)</b><ImageUploader label="رفع لوجو التطبيق" onUploaded={(url)=>set('appLogoUrl',url)} />{String(draft.appLogoUrl ?? '') ? <div style={{marginTop:8}}><img src={String(draft.appLogoUrl)} alt="لوجو التطبيق" style={{width:72,height:72,objectFit:'contain',borderRadius:12,background:'#fff'}}/><button onClick={()=>set('appLogoUrl','')} style={{marginInlineStart:8,background:'none',border:0,color:'#ff8b8b',cursor:'pointer'}}>إزالة</button></div> : null}<div style={{marginTop:8,fontSize:12,color:'#b9aa91'}}>يظهر اللوجو مع اسم المتجر في شريط التطبيقات الثلاثة.</div></div>
         </>}
       {tab === 'social' && <>
         <h2 style={{ color: '#d4af37' }}>Messenger / Facebook</h2>

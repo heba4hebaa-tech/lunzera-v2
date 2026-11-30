@@ -23,6 +23,8 @@ import 'network_recovery_gate.dart';
 import 'package:lunzera_common/lunzera_design_theme.dart';
 import 'package:lunzera_common/lnm_features.dart';
 import 'package:lunzera_common/lnm_ui.dart';
+import 'package:lunzera_common/lnm_social_fab.dart';
+import 'package:lunzera_common/lnm_animations.dart';
 import 'package:lunzera_common/lnm_push.dart';
 import 'lnm_reviews.dart';
 import 'lnm_delivery_otp.dart';
@@ -439,7 +441,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
                 ),
               ),
             ),
-          SliverToBoxAdapter(child: LnmBanner(apiBaseUrl: apiBaseUrl, placement: 'shop')),
+          SliverToBoxAdapter(child: const LnmFadeIn(child: LnmBanner(apiBaseUrl: apiBaseUrl, placement: 'shop'))),
           SliverToBoxAdapter(child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -572,6 +574,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
           ),
         ]),
       ),
+      floatingActionButton: const LnmSocialFab(),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _navIndex,
         onDestinationSelected: (i) async {
@@ -2127,8 +2130,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('عدد القطع'), Text(LocalCart.count.toString())]),
               const Divider(),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('المجموع الفرعي'), Text(formatLyd(LocalCart.total))]),
+              const Divider(),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('رسوم التوصيل'), Text(formatLyd(AppBrand.deliveryFeeLyd))]),
               const SizedBox(height: 8),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('الإجمالي التقديري', style: TextStyle(fontWeight: FontWeight.bold)), Text(formatLyd(LocalCart.total), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFC21868)))]),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('الإجمالي التقديري', style: TextStyle(fontWeight: FontWeight.bold)), Text(formatLyd(LocalCart.total + AppBrand.deliveryFeeLyd), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFC21868)))]),
             ],
           ))),
           const Padding(padding: EdgeInsets.only(top: 4), child: Text('رسوم التوصيل والخصم النهائي يحسبهما السيرفر عند إرسال الطلب.', style: TextStyle(fontSize: 12, color: Colors.black54))),
@@ -2172,6 +2177,8 @@ class OrderSuccessPage extends StatelessWidget {
               }, icon: const Icon(Icons.copy), label: const Text('نسخ رقم الطلب')),
             ]))),
             Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('رسوم التوصيل'), Text(formatLyd(AppBrand.deliveryFeeLyd))]),
+              const Divider(),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('الإجمالي', style: TextStyle(fontWeight: FontWeight.bold)), Text(total, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFFC21868)))]),
               const SizedBox(height: 8),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('حالة الطلب'), Text(orderStatusArabic((order['status'] ?? 'pending').toString()))]),
@@ -2209,7 +2216,7 @@ class _CartPageState extends State<CartPage> {
     if (LocalCart.items.isEmpty) return;
     final approved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('مراجعة السلة'),
-      content: Text('عدد القطع: ${LocalCart.count}\nالمجموع الحالي: ${formatLyd(LocalCart.total)}\nرسوم التوصيل والخصومات تُحسب عند إتمام الطلب.'),
+      content: Text('عدد القطع: ${LocalCart.count}\nالمجموع الحالي: ${formatLyd(LocalCart.total)}\nرسوم التوصيل: ${formatLyd(AppBrand.deliveryFeeLyd)}\nالإجمالي: ${formatLyd(LocalCart.total + AppBrand.deliveryFeeLyd)}'),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('متابعة التسوق')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('متابعة لإتمام الطلب'))],
     ));
     if (approved != true || !mounted) return;
@@ -2288,7 +2295,7 @@ class _CartPageState extends State<CartPage> {
             Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('عدد القطع'), Text(LocalCart.count.toString())]),
               const SizedBox(height: 10),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('الإجمالي', style: TextStyle(fontWeight: FontWeight.bold)), Text(formatLyd(LocalCart.total), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFFC21868)))]),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('الإجمالي', style: TextStyle(fontWeight: FontWeight.bold)), Text(formatLyd(LocalCart.total + AppBrand.deliveryFeeLyd), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFFC21868)))]),
             ]))),
             const SizedBox(height: 16),
             FilledButton.icon(onPressed: proceedToCheckout, icon: const Icon(Icons.shopping_bag_outlined), label: const Text('إتمام الطلب')),

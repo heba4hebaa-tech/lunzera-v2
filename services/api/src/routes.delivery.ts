@@ -74,8 +74,8 @@ router.get('/courier/stats', courierOnly, async (req, res, next) => {
         COUNT(*) FILTER (WHERE ca.status='delivered')::int AS delivered,
         COUNT(*) FILTER (WHERE ca.status IN ('assigned','accepted','picked_up','out_for_delivery','arrived'))::int AS active,
         COUNT(*) FILTER (WHERE ca.status='delivered' AND ca.updated_at >= date_trunc('day',NOW()))::int AS delivered_today,
-        COALESCE(SUM(o.total_lyd) FILTER (WHERE ca.status='delivered'),0) AS handled_value,
-        COALESCE(SUM(o.total_lyd) FILTER (WHERE ca.status='delivered' AND ca.updated_at >= date_trunc('day',NOW())),0) AS today_value
+        COALESCE(SUM(o.courier_fee_lyd) FILTER (WHERE ca.status='delivered'),0) AS handled_value,
+        COALESCE(SUM(o.courier_fee_lyd) FILTER (WHERE ca.status='delivered' AND ca.updated_at >= date_trunc('day',NOW())),0) AS today_value
         FROM courier_assignments ca JOIN orders o ON o.id=ca.order_id WHERE ca.courier_id=$1`, [id]),
       pool.query(`SELECT to_char(d,'YYYY-MM-DD') AS day, COUNT(ca.id)::int AS delivered
         FROM generate_series(date_trunc('day',NOW()) - interval '6 days', date_trunc('day',NOW()), interval '1 day') d

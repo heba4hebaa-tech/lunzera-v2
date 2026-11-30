@@ -11,6 +11,7 @@ import 'package:lunzera_common/lunzera_design_theme.dart';
 import 'package:lunzera_common/lnm_features.dart';
 import 'package:lunzera_common/lnm_push.dart';
 import 'package:lunzera_common/lnm_ui.dart';
+import 'package:lunzera_common/lnm_animations.dart';
 
 const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api-v2.onrender.com/api');
 const _tokenKey = 'lunzera_admin_access_token';
@@ -382,7 +383,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final recent = _data?['recentOrders'] is List ? _data!['recentOrders'] as List : <dynamic>[];
     return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
       LnmBanner(apiBaseUrl: apiBaseUrl, placement: 'admin'),
-      Container(
+      LnmFadeIn(child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
@@ -396,7 +397,7 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(height: 16),
           _salesSeries(),
         ]),
-      ),
+      )),
       const SizedBox(height: 14),
       if (_data != null) ...[
         const SizedBox(height: 18), GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.45, children: [

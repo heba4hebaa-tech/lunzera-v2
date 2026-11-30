@@ -127,17 +127,41 @@ class AppThemePrefs {
 
   /// يبني ثيمًا داكنًا من ثيم التطبيق المنشور مع الحفاظ على ألوان العلامة.
   static ThemeData darkTheme(ThemeData base, {required Color primary, required Color secondary}) {
+    const bg = Color(0xFF121017);
+    const surface = Color(0xFF1D1926);
+    const onSurface = Color(0xFFF5F1F8);
+    final scheme = ColorScheme.dark(
+      primary: primary,
+      secondary: secondary,
+      surface: surface,
+      onSurface: onSurface,
+      error: const Color(0xFFFF8A80),
+    );
     return base.copyWith(
       brightness: Brightness.dark,
-      colorScheme: ColorScheme.dark(
-        primary: primary,
-        secondary: secondary,
-        surface: const Color(0xFF171320),
-        onSurface: const Color(0xFFF5F1F8),
-        error: const Color(0xFFFF8A80),
+      colorScheme: scheme,
+      scaffoldBackgroundColor: bg,
+      canvasColor: bg,
+      cardTheme: CardThemeData(
+        color: surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: primary.withOpacity(.25)),
+        ),
       ),
-      scaffoldBackgroundColor: const Color(0xFF100E16),
-      canvasColor: const Color(0xFF100E16),
+      dialogTheme: DialogThemeData(backgroundColor: surface),
+      bottomSheetTheme: BottomSheetThemeData(backgroundColor: surface, modalBackgroundColor: surface),
+      navigationBarTheme: NavigationBarThemeData(backgroundColor: surface, indicatorColor: primary.withOpacity(.2)),
+      appBarTheme: AppBarTheme(
+        backgroundColor: surface,
+        foregroundColor: onSurface,
+        iconTheme: const IconThemeData(color: onSurface),
+      ),
+      textTheme: base.textTheme.apply(bodyColor: onSurface, displayColor: onSurface),
+      iconTheme: const IconThemeData(color: onSurface),
+      dividerTheme: const DividerThemeData(color: Color(0x33FFFFFF)),
     );
   }
 }

@@ -32,8 +32,14 @@ export async function notifyRoles(roles: string[], title: string, body: string, 
 /** Notify the customer who owns an order and the management at once. */
 export async function notifyCustomerAndAdmin(orderId: string, title: string, body: string, actorId?: string | null): Promise<void> {
   try {
-    const r = await pool.query('SELECT customer_id FROM orders WHERE id=$1 LIMIT 1', [orderId]);
-    if (r.rowCount && r.rows[0].customer_id) await notifyUser(r.rows[0].customer_id, title, body);
-  } catch { /* ignore */ }
-  await notifyRoles(['admin', 'staff'], title, body, actorId);
+    const r = await pool.query('SELECT customer_id,order_number FROM orders WHERE id=$1 LIMIT 1', [orderId]);
+    if (!r.rowCount) return;
+    const customerId = r.rows[0].customer_id;
+    const orderNumber = String(r.rows[0].order_number || orderId).slice(0, 8);
+    if (customerId) await notifyUser(customerId, title, body);
+    // Management gets an operations-oriented notification, not the customer-facing wording.
+    await notifyRoles(['admin', 'staff'], `تحديث الطلب #${orderNumber}`, `حالة الطلب #${orderNumber}: ${body}`, actorId);
+  } catch {
+    await notifyRoles(['admin', 'staff'], 'تحديث الطلب', body, actorId);
+  }
 }

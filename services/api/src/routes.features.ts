@@ -214,7 +214,7 @@ router.get('/notifications', requireAuth, async (req, res, next) => {
       `SELECT n.id,n.title_ar,n.body_ar,n.image_url,n.created_at,
               EXISTS(SELECT 1 FROM app_notification_reads r WHERE r.notification_id=n.id AND r.user_id=$2) AS is_read
        FROM app_notifications n
-       WHERE n.target_role IN ('all',$1) OR n.user_id=$2
+       WHERE n.target_role=$1 OR n.user_id=$2 OR ($1='customer' AND n.target_role='all')
        ORDER BY n.created_at DESC LIMIT 50`,
       [role, req.authUser!.id],
     );
@@ -293,6 +293,16 @@ router.get('/admin/settings', requireAuth, requireAdmin, async (_req, res, next)
     const result = await pool.query('SELECT key, value, updated_at FROM app_settings ORDER BY key');
     const settings: Record<string, unknown> = {};
     for (const row of result.rows) settings[row.key] = row.value;
+    const extra = await pool.query("SELECT setting_key,setting_value FROM store_settings WHERE setting_key IN ('delivery_fee_lyd','courier_fee_lyd','store_name','brand_primary','brand_secondary')");
+    const general: Record<string, unknown> = (settings.general as Record<string, unknown>) || {};
+    for (const row of extra.rows) {
+      const key = row.setting_key === 'delivery_fee_lyd' ? 'deliveryFeeLyd'
+        : row.setting_key === 'courier_fee_lyd' ? 'courierFeeLyd'
+        : row.setting_key === 'store_name' ? 'storeName'
+        : row.setting_key === 'brand_primary' ? 'brandPrimary' : 'brandSecondary';
+      if (general[key] == null) general[key] = row.setting_value;
+    }
+    settings.general = general;
     return res.json({ success: true, settings });
   } catch (error) { return next(error); }
 });
@@ -310,6 +320,17 @@ router.put('/admin/settings/:key', requireAuth, requireAdmin, async (req, res, n
        ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_by=EXCLUDED.updated_by, updated_at=NOW()`,
       [key, parsed.data.value, req.authUser!.id],
     );
+    if (key === 'general') {
+      const fee = Math.max(0, Number(parsed.data.value.deliveryFeeLyd ?? 0) || 0);
+      const courier = Math.max(0, Number(parsed.data.value.courierFeeLyd ?? 0) || 0);
+      for (const [k, v] of [['delivery_fee_lyd', fee], ['courier_fee_lyd', courier]] as const) {
+        await pool.query(
+          `INSERT INTO store_settings(setting_key,setting_value,updated_at) VALUES($1,$2,NOW())
+           ON CONFLICT (setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value, updated_at=NOW()`,
+          [k, JSON.stringify(v)],
+        );
+      }
+    }
     return res.json({ success: true });
   } catch (error) { return next(error); }
 });
@@ -332,7 +353,18 @@ router.get('/settings/:key', async (req, res, next) => {
   try {
     if (!publicSettingKeys.has(req.params.key)) return res.status(404).json({ success: false, message: 'غير موجود.' });
     const result = await pool.query('SELECT value FROM app_settings WHERE key=$1', [req.params.key]);
-    return res.json({ success: true, value: result.rows[0]?.value ?? {} });
+    const value: Record<string, unknown> = { ...((result.rows[0]?.value as Record<string, unknown>) || {}) };
+    if (req.params.key === 'general') {
+      const extra = await pool.query("SELECT setting_key,setting_value FROM store_settings WHERE setting_key IN ('delivery_fee_lyd','courier_fee_lyd','store_name','brand_primary','brand_secondary')");
+      for (const row of extra.rows) {
+        const k = row.setting_key === 'delivery_fee_lyd' ? 'deliveryFeeLyd'
+          : row.setting_key === 'courier_fee_lyd' ? 'courierFeeLyd'
+          : row.setting_key === 'store_name' ? 'storeName'
+          : row.setting_key === 'brand_primary' ? 'brandPrimary' : 'brandSecondary';
+        if (value[k] == null) value[k] = row.setting_value;
+      }
+    }
+    return res.json({ success: true, value });
   } catch (error) { return next(error); }
 });
 

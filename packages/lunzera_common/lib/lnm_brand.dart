@@ -6,6 +6,11 @@ import 'package:http/http.dart' as http;
 class AppBrand {
   static String name = 'LUNZERA';
   static String? logoUrl;
+  static String? appLogoUrl;
+  static String? whatsappNumber;
+  static Map<String, String> socialLinks = {};
+  static double deliveryFeeLyd = 0;
+  static double courierFeeLyd = 0;
 
   static Future<void> load(String apiBaseUrl) async {
     try {
@@ -16,6 +21,18 @@ class AppBrand {
       if (n != null && n.isNotEmpty) name = n;
       final l = v?['logoUrl']?.toString().trim();
       if (l != null && l.isNotEmpty) logoUrl = l;
+      final al = v?['appLogoUrl']?.toString().trim();
+      if (al != null && al.isNotEmpty) appLogoUrl = al;
+      final wa = v?['whatsappNumber']?.toString().trim();
+      if (wa != null && wa.isNotEmpty) whatsappNumber = wa;
+      final links = <String, String>{};
+      for (final key in ['socialFacebook', 'socialInstagram', 'socialTiktok', 'socialX', 'socialYoutube', 'socialTelegram']) {
+        final u = v?[key]?.toString().trim();
+        if (u != null && u.isNotEmpty) links[key] = u;
+      }
+      socialLinks = links;
+      deliveryFeeLyd = (v?['deliveryFeeLyd'] as num?)?.toDouble() ?? 0;
+      courierFeeLyd = (v?['courierFeeLyd'] as num?)?.toDouble() ?? 0;
     } catch (_) {}
   }
 
@@ -27,10 +44,14 @@ class BrandTitle extends StatelessWidget {
   const BrandTitle({super.key, this.suffix = '', this.apiBaseUrl = ''});
   final String suffix, apiBaseUrl;
   @override Widget build(BuildContext context) {
-    final logo = AppBrand.logoUrl;
+    final logo = AppBrand.appLogoUrl ?? AppBrand.logoUrl;
+    final label = Text(AppBrand.name + suffix, style: const TextStyle(fontWeight: FontWeight.bold));
     if (logo != null && logo.isNotEmpty) {
-      return Image.network(AppBrand.media(logo, apiBaseUrl), height: 28, errorBuilder: (_, __, ___) => Text(AppBrand.name + suffix));
+      return Row(mainAxisSize: MainAxisSize.min, children: [
+        Image.network(AppBrand.media(logo, apiBaseUrl), height: 28, errorBuilder: (_, __, ___) => const Icon(Icons.storefront_outlined, size: 22)),
+        const SizedBox(width: 8), label,
+      ]);
     }
-    return Text(AppBrand.name + suffix);
+    return label;
   }
 }
