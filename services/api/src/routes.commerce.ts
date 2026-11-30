@@ -440,11 +440,19 @@ router.get('/orders/my/:id',async(req,res,next)=>{
       `SELECT product_name_snapshot,quantity,unit_price_lyd,line_total_lyd
        FROM order_items WHERE order_id=$1 ORDER BY id`,[id.data]
     );
+    const courierResult=await pool.query(
+      `SELECT ca.status,u.full_name,u.phone FROM courier_assignments ca JOIN users u ON u.id=ca.courier_id
+       WHERE ca.order_id=$1 ORDER BY ca.assigned_at DESC LIMIT 1`,[id.data]
+    );
+    const courierRow=courierResult.rows[0];
+    const courierAccepted=Boolean(courierRow && ['accepted','picked_up','out_for_delivery','arrived','delivered'].includes(courierRow.status));
     const r=orderResult.rows[0];
     res.json({success:true,order:{id:r.id,orderNumber:r.order_number,status:r.status,subtotalLyd:Number(r.subtotal_lyd),
       deliveryFeeLyd:Number(r.delivery_fee_lyd),discountLyd:Number(r.discount_lyd),totalLyd:Number(r.total_lyd),
       paymentMethod:r.payment_method,paymentStatus:r.payment_status,notes:r.notes,couponCode:r.coupon_code,
       addressSnapshot:r.address_snapshot,createdAt:r.created_at,
+      courierAccepted,
+      courier: courierRow ? {name:courierRow.full_name,phone:courierRow.phone} : null,
       items:itemResult.rows.map(i=>({productName:i.product_name_snapshot,quantity:Number(i.quantity),unitPriceLyd:Number(i.unit_price_lyd),lineTotalLyd:Number(i.line_total_lyd)}))}});
   }catch(error){next(error);}
 });

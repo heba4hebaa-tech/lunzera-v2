@@ -468,11 +468,26 @@ class _ShopHomePageState extends State<ShopHomePage> {
         actions: [
           IconButton(tooltip: 'بحث', onPressed: () {
             final q = TextEditingController(text: search.text);
-            showModalBottomSheet(context: context, builder: (_) => Directionality(textDirection: TextDirection.rtl, child: SafeArea(child: Padding(padding: const EdgeInsets.all(16), child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: q, autofocus: true, textInputAction: TextInputAction.search, onSubmitted: (v) { search.text = v; loadProducts(v); Navigator.pop(context); }, decoration: const InputDecoration(hintText: 'ابحثي عن منتج...', prefixIcon: Icon(Icons.search), border: OutlineInputBorder())),
-              const SizedBox(height: 10),
-              FilledButton(onPressed: () { search.text = q.text; loadProducts(q.text); Navigator.pop(context); }, child: const Text('بحث')),
-            ])))));
+            showGeneralDialog(
+              context: context,
+              barrierDismissible: true,
+              barrierLabel: 'بحث',
+              transitionDuration: const Duration(milliseconds: 260),
+              pageBuilder: (_, __, ___) => Directionality(textDirection: TextDirection.rtl, child: Align(
+                alignment: Alignment.topCenter,
+                child: Material(color: Colors.transparent, child: Container(
+                  margin: EdgeInsets.only(top: MediaQuery.of(context).padding.top, left: 10, right: 10),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)), boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 16)]),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    TextField(controller: q, autofocus: true, textInputAction: TextInputAction.search, onSubmitted: (v) { search.text = v; loadProducts(v); Navigator.pop(context); }, decoration: const InputDecoration(hintText: 'ابحثي عن منتج...', prefixIcon: Icon(Icons.search), border: OutlineInputBorder())),
+                    const SizedBox(height: 10),
+                    FilledButton(onPressed: () { search.text = q.text; loadProducts(q.text); Navigator.pop(context); }, child: const Text('بحث')),
+                  ]),
+                )),
+              )),
+              transitionBuilder: (_, anim, __, child) => SlideTransition(position: anim.drive(Tween<Offset>(begin: const Offset(0, -1), end: Offset.zero)), child: child),
+            );
           }, icon: const Icon(Icons.search)),
           IconButton(tooltip: 'المفضلة', onPressed: favoriteIds.isNotEmpty ? _openFavorites : null, icon: const Icon(Icons.favorite_border)),
           LnmNotificationsButton(apiBaseUrl: apiBaseUrl, tokenProvider: () => CustomerSession.token),
@@ -530,9 +545,8 @@ class _ShopHomePageState extends State<ShopHomePage> {
               ],
             ]),
           )),
-          if (selectedCategory == null && search.text.trim().isEmpty && categories.isNotEmpty)
           if (AppBrand.offersPlacement == 'before_categories') SliverToBoxAdapter(child: LnmOffersSection(apiBaseUrl: apiBaseUrl)),
-            SliverToBoxAdapter(child: LnmCategoryCarousel(
+          SliverToBoxAdapter(child: LnmCategoryCarousel(
               categories: categories,
               imageUrl: mediaUrlOf,
               onOpen: (id) { setState(() => selectedCategory = id); loadProducts(search.text); },
@@ -1059,11 +1073,13 @@ class _AddressEditPageState extends State<AddressEditPage> {
   final address = TextEditingController();
   final details = TextEditingController();
   bool isDefault = false, busy = false, locating = false;
+  Timer? _geoTimer;
   double? lat, lng;
   String? error;
 
   @override
   void dispose() {
+    _geoTimer?.cancel();
     label.dispose(); city.dispose(); area.dispose(); address.dispose(); details.dispose();
     super.dispose();
   }
@@ -1092,6 +1108,26 @@ class _AddressEditPageState extends State<AddressEditPage> {
     }
   }
 
+  void _scheduleReverseGeocode() {
+    _geoTimer?.cancel();
+    _geoTimer = Timer(const Duration(milliseconds: 700), () async {
+      if (lat == null || lng == null || !mounted) return;
+      try {
+        final uri = Uri.parse('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lng&accept-language=ar&addressdetails=1');
+        final resp = await http.get(uri, headers: const {'User-Agent': 'LUNZERA/1.0'}).timeout(const Duration(seconds: 8));
+        if (resp.statusCode != 200 || !mounted) return;
+        final d = jsonDecode(resp.body) as Map<String, dynamic>;
+        final a = (d['address'] as Map?) ?? {};
+        final cityName = a['city'] ?? a['town'] ?? a['village'] ?? a['county'] ?? '';
+        final areaName = a['suburb'] ?? a['neighbourhood'] ?? a['state_district'] ?? a['state'] ?? '';
+        if (cityName.toString().isNotEmpty) city.text = cityName.toString();
+        if (areaName.toString().isNotEmpty) area.text = areaName.toString();
+        final display = (d['display_name'] ?? '').toString();
+        if (display.isNotEmpty) address.text = display;
+      } catch (_) {}
+    });
+  }
+
   Widget _map({required double height, required bool expanded}) {
     final center = lat != null && lng != null ? LatLng(lat!, lng!) : const LatLng(32.8872, 13.1913);
     return SizedBox(
@@ -1101,10 +1137,9 @@ class _AddressEditPageState extends State<AddressEditPage> {
           options: MapOptions(
             initialCenter: center,
             initialZoom: expanded ? 17 : 15,
-            onPositionChanged: (camera, hasGesture) {
-              if (hasGesture) {
-                setState(() { lat = camera.center.latitude; lng = camera.center.longitude; });
-              }
+            onPositionChanged: (camera, _) {
+              setState(() { lat = camera.center.latitude; lng = camera.center.longitude; });
+              _scheduleReverseGeocode();
             },
           ),
           children: [
@@ -2057,7 +2092,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             if (((order!['addressSnapshot'] as Map)['buildingDetails'] ?? '').toString().isNotEmpty) Text((order!['addressSnapshot'] as Map)['buildingDetails'].toString()),
           ]))),
           if ((order?['couponCode'] ?? '').toString().isNotEmpty) ListTile(title: const Text('كود الخصم'), subtitle: Text(order!['couponCode'].toString())),
-          ListTile(leading: const Icon(Icons.chat_bubble_outline, color: Color(0xFFC21868)), title: const Text('محادثة المندوب'), subtitle: const Text('مراسلة المندوب المسند لطلبك'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LnmOrderChatPage(apiBaseUrl: apiBaseUrl, token: CustomerSession.token, orderId: order!['id'].toString())))),
+          if (order?['courierAccepted'] == true) ListTile(leading: const Icon(Icons.chat_bubble_outline, color: Color(0xFFC21868)), title: const Text('محادثة المندوب'), subtitle: Text('مراسلة ${order?['courier']?['name'] ?? 'المندوب'} المسند لطلبك'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LnmOrderChatPage(apiBaseUrl: apiBaseUrl, token: CustomerSession.token, orderId: order!['id'].toString())))),
           if ((order?['notes'] ?? '').toString().isNotEmpty) ListTile(title: const Text('ملاحظات العميل'), subtitle: Text(order!['notes'].toString())),
         ]))),
   );
