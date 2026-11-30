@@ -16,19 +16,26 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
   List<Map<String, dynamic>> _offers = [];
   Timer? _timer;
   int _tick = 0;
+  int _current = 0;
+  final PageController _pageController = PageController(viewportFraction: 0.82);
 
   @override
   void initState() {
     super.initState();
     _load();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _tick++);
+      if (!mounted) return;
+      setState(() => _tick++);
+      if (_offers.length > 1 && _pageController.hasClients) {
+        _pageController.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOutCubic);
+      }
     });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _pageController.dispose();
     super.dispose();
   }
 
@@ -77,11 +84,10 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
       ),
       SizedBox(
         height: 148,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: PageView.builder(
+          controller: _pageController,
+          onPageChanged: (i) => setState(() => _current = i),
           itemCount: _offers.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 10),
           itemBuilder: (context, i) {
             final o = _offers[i];
             final p = (o['product'] as Map?) ?? {};
@@ -89,9 +95,11 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
             final image = images.isEmpty ? '' : images.first['url']?.toString() ?? '';
             final discount = o['discountValue']?.toString() ?? '0';
             final unit = o['discountType'] == 'percent' ? '%' : ' د.ل';
-            return Container(
-              width: 230,
-              decoration: BoxDecoration(
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Container(
+                width: 230,
+                decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 gradient: LinearGradient(colors: [c.primary.withOpacity(.14), c.surface], begin: Alignment.topRight, end: Alignment.bottomLeft),
                 border: Border.all(color: c.primary.withOpacity(.3)),
@@ -118,10 +126,18 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
                   ]),
                 )),
               ]),
+              ),
             );
           },
         ),
       ),
+      if (_offers.length > 1)
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(_offers.length, (i) => AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+          width: i == _current ? 14 : 5, height: 5,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), color: i == _current ? c.primary : c.onSurface.withOpacity(.25)),
+        ))),
     ]);
   }
 }
