@@ -42,24 +42,26 @@ class _LnmSocialFabState extends State<LnmSocialFab> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     final wa = AppBrand.whatsappNumber;
     final links = AppBrand.socialLinks;
-    final items = <(String, IconData, Color, String?)>[];
+    final icons = AppBrand.socialIcons;
+    final items = <(String, IconData, Color, String, String?)>[];
     if (wa != null && wa.isNotEmpty) {
       final digits = wa.replaceAll(RegExp(r'[^0-9]'), '');
-      items.add(('واتساب', Icons.chat_bubble, const Color(0xFF25D366), 'https://wa.me/$digits'));
+      items.add(('واتساب', Icons.chat_bubble, const Color(0xFF25D366), 'https://wa.me/$digits', icons['iconWhatsapp']));
     }
     const social = [
-      ('socialFacebook', 'فيسبوك', Icons.public, Color(0xFF1877F2)),
-      ('socialInstagram', 'إنستغرام', Icons.camera_alt, Color(0xFFE1306C)),
-      ('socialTiktok', 'تيك توك', Icons.music_note, Color(0xFF111111)),
-      ('socialX', 'إكس', Icons.alternate_email, Color(0xFF1DA1F2)),
-      ('socialYoutube', 'يوتيوب', Icons.play_circle_fill, Color(0xFFFF0000)),
-      ('socialTelegram', 'تليجرام', Icons.send, Color(0xFF229ED9)),
+      ('socialFacebook', 'فيسبوك', Icons.public, Color(0xFF1877F2), 'iconFacebook'),
+      ('socialInstagram', 'إنستغرام', Icons.camera_alt, Color(0xFFE1306C), 'iconInstagram'),
+      ('socialTiktok', 'تيك توك', Icons.music_note, Color(0xFF111111), 'iconTiktok'),
+      ('socialX', 'إكس', Icons.alternate_email, Color(0xFF1DA1F2), 'iconX'),
+      ('socialYoutube', 'يوتيوب', Icons.play_circle_fill, Color(0xFFFF0000), 'iconYoutube'),
+      ('socialTelegram', 'تليجرام', Icons.send, Color(0xFF229ED9), 'iconTelegram'),
+      ('socialSnapchat', 'سناب شات', Icons.camera_front, Color(0xFFFFD600), 'iconSnapchat'),
     ];
     for (final s in social) {
       final url = links[s.$1];
-      if (url != null && url.isNotEmpty) items.add((s.$2, s.$3, s.$4, url));
+      if (url != null && url.isNotEmpty) items.add((s.$2, s.$3, s.$4, url, icons[s.$5]));
     }
-    if (items.isEmpty && (wa == null || wa.isEmpty)) return const SizedBox.shrink();
+    if (items.isEmpty) return const SizedBox.shrink();
 
     return Column(mainAxisSize: MainAxisSize.min, verticalDirection: VerticalDirection.up, children: [
       FloatingActionButton.small(
@@ -76,9 +78,12 @@ class _LnmSocialFabState extends State<LnmSocialFab> with SingleTickerProviderSt
             child: FloatingActionButton.small(
               heroTag: 'lnmSocial$i',
               tooltip: items[i].$1,
-              onPressed: () => _launch(items[i].$4!),
+              onPressed: () => _launch(items[i].$4),
               backgroundColor: items[i].$3,
-              child: Icon(items[i].$2, color: Colors.white),
+              child: (items[i].$5 ?? '').isNotEmpty
+                ? Image.network(items[i].$5!, width: 22, height: 22, fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Icon(items[i].$2, color: Colors.white))
+                : Icon(items[i].$2, color: items[i].$3 == const Color(0xFFFFD600) ? Colors.black87 : Colors.white),
             ),
           ),
         ),

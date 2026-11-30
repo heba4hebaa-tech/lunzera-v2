@@ -98,7 +98,18 @@ export default function SettingsPage() {
     <section style={{ maxWidth: 720, background: '#1c1a17', border: '1px solid #65502f', borderRadius: 16, padding: 24 }}>
       {tab === 'general' && <>{input('storeName', 'اسم المتجر')}{input('supportPhone', 'هاتف الدعم')}{input('whatsappNumber', 'رقم واتساب الدعم (مثال 218912345678)')}
         <h2 style={{ color: '#d4af37', margin: '14px 0 8px', fontSize: 15 }}>روابط السوشيال ميديا في تطبيق العملاء</h2>
-        {input('socialFacebook', 'رابط فيسبوك')}{input('socialInstagram', 'رابط إنستغرام')}{input('socialTiktok', 'رابط تيك توك')}{input('socialX', 'رابط إكس / تويتر')}{input('socialYoutube', 'رابط يوتيوب')}{input('socialTelegram', 'رابط تليجرام')}
+        {input('socialFacebook', 'رابط فيسبوك')}{input('socialInstagram', 'رابط إنستغرام')}{input('socialTiktok', 'رابط تيك توك')}{input('socialX', 'رابط إكس / تويتر')}{input('socialYoutube', 'رابط يوتيوب')}{input('socialTelegram', 'رابط تليجرام')}{input('socialSnapchat', 'رابط سناب شات')}
+        <p style={{ color: '#d4af37', fontSize: 12, margin: '12px 0 8px' }}>أيقونات مخصصة لكل قناة (اختياري — إن لم ترفعها سيظهر أيقونة جاهزة):</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 10 }}>
+          {[
+            ['iconWhatsapp','واتساب'],['iconFacebook','فيسبوك'],['iconInstagram','إنستغرام'],['iconTiktok','تيك توك'],
+            ['iconX','إكس'],['iconYoutube','يوتيوب'],['iconTelegram','تليجرام'],['iconSnapchat','سناب شات'],
+          ].map(([key,label]) => <div key={key} style={{ border: '1px solid #65502f', borderRadius: 10, padding: 10 }}>
+            <b style={{ fontSize: 12 }}>{label}</b>
+            <ImageUploader label={`رفع أيقونة ${label}`} onUploaded={(url) => set(key, url)} />
+            {String(draft[key] ?? '') ? <img src={String(draft[key])} alt={label} style={{ width: 36, height: 36, objectFit: 'contain', marginTop: 6, borderRadius: 8 }} /> : null}
+          </div>)}
+        </div>
         <h2 style={{ color: '#d4af37', margin: '14px 0 8px', fontSize: 15 }}>رسوم التوصيل</h2>
         {input('deliveryFeeLyd', 'رسوم التوصيل الافتراضية (د.ل)')}
         <p style={{ color: '#d4af37', fontSize: 12, margin: '10px 0' }}>تسعير حسب المنطقة — يُطابق عنوان العميل ويُحسب تلقائياً في السلة والطلب:</p>

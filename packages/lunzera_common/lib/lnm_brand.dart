@@ -10,6 +10,7 @@ class AppBrand {
   static String? appLogoUrl;
   static String? whatsappNumber;
   static Map<String, String> socialLinks = {};
+  static Map<String, String> socialIcons = {};
   static double deliveryFeeLyd = 0;
   static double courierFeeLyd = 0;
   static List<Map<String, dynamic>> deliveryZones = [];
@@ -31,11 +32,17 @@ class AppBrand {
       final wa = v?['whatsappNumber']?.toString().trim();
       if (wa != null && wa.isNotEmpty) whatsappNumber = wa;
       final links = <String, String>{};
-      for (final key in ['socialFacebook', 'socialInstagram', 'socialTiktok', 'socialX', 'socialYoutube', 'socialTelegram']) {
+      for (final key in ['socialFacebook', 'socialInstagram', 'socialTiktok', 'socialX', 'socialYoutube', 'socialTelegram', 'socialSnapchat']) {
         final u = v?[key]?.toString().trim();
         if (u != null && u.isNotEmpty) links[key] = u;
       }
       socialLinks = links;
+      final icons = <String, String>{};
+      for (final key in ['iconWhatsapp', 'iconFacebook', 'iconInstagram', 'iconTiktok', 'iconX', 'iconYoutube', 'iconTelegram', 'iconSnapchat']) {
+        final u = v?[key]?.toString().trim();
+        if (u != null && u.isNotEmpty) icons[key] = u;
+      }
+      socialIcons = icons;
       deliveryFeeLyd = (v?['deliveryFeeLyd'] as num?)?.toDouble() ?? 0;
       courierFeeLyd = (v?['courierFeeLyd'] as num?)?.toDouble() ?? 0;
       deliveryZones = (v?['deliveryZones'] as List? ?? []).whereType<Map>().map((z) {

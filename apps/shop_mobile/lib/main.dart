@@ -27,6 +27,7 @@ import 'package:lunzera_common/lnm_social_fab.dart';
 import 'package:lunzera_common/lnm_animations.dart';
 import 'package:lunzera_common/lnm_offers.dart';
 import 'package:lunzera_common/lnm_toast.dart';
+import 'package:lunzera_common/lnm_category_carousel.dart';
 import 'package:lunzera_common/lnm_push.dart';
 import 'lnm_reviews.dart';
 import 'lnm_delivery_otp.dart';
@@ -507,6 +508,12 @@ class _ShopHomePageState extends State<ShopHomePage> {
               ],
             ]),
           )),
+          if (selectedCategory == null && search.text.trim().isEmpty && categories.isNotEmpty)
+            SliverToBoxAdapter(child: LnmCategoryCarousel(
+              categories: categories,
+              imageUrl: mediaUrlOf,
+              onOpen: (id) { setState(() => selectedCategory = id); loadProducts(search.text); },
+            )),
           SliverToBoxAdapter(child: LnmOffersSection(apiBaseUrl: apiBaseUrl)),
           SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Padding(padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: Row(children: [Icon(Icons.trending_up, size: 17, color: Color(0xFFC21868)), SizedBox(width: 6), Text('الأكثر مبيعاً', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))])),

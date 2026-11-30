@@ -27,7 +27,12 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
       if (!mounted) return;
       setState(() => _tick++);
       if (_offers.length > 1 && _pageController.hasClients) {
-        _pageController.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOutCubic);
+        final current = _pageController.page?.round() ?? 0;
+        if (current >= _offers.length - 1) {
+          _pageController.animateToPage(0, duration: const Duration(milliseconds: 500), curve: Curves.easeInOutCubic);
+        } else {
+          _pageController.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOutCubic);
+        }
       }
     });
   }

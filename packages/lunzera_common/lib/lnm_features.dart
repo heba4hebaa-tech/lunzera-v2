@@ -26,7 +26,12 @@ class _LnmBannerState extends State<LnmBanner> {
     _load();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_items.length > 1 && _controller.hasClients) {
-        _controller.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOutCubic);
+        final current = _controller.page?.round() ?? 0;
+        if (current >= _items.length - 1) {
+          _controller.animateToPage(0, duration: const Duration(milliseconds: 500), curve: Curves.easeInOutCubic);
+        } else {
+          _controller.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOutCubic);
+        }
       }
     });
   }
