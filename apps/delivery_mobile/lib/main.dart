@@ -174,10 +174,10 @@ class _LoginPageState extends State<LoginPage> {
 
 class CourierHome extends StatefulWidget { final String token,name; const CourierHome({super.key,required this.token,required this.name}); @override State<CourierHome> createState()=>_CourierHomeState(); }
 class _CourierHomeState extends State<CourierHome> {
-  List<Map<String,dynamic>> jobs=[]; bool loading=true; String? error; Timer? locationTimer; Timer? jobsTimer;
+  List<Map<String,dynamic>> jobs=[]; bool loading=true; String? error; Timer? locationTimer; Timer? jobsTimer; String _scope='active';
   @override void initState(){super.initState();loadJobs();jobsTimer=Timer.periodic(const Duration(seconds:25),(_)=>loadJobs());}
   @override void dispose(){locationTimer?.cancel();jobsTimer?.cancel();super.dispose();}
-  Future<void> loadJobs() async {setState(() { loading=true; error=null; });try{final d=await Api.request('/courier/jobs',token:widget.token);if(mounted)setState(()=>jobs=List<Map<String,dynamic>>.from(d['jobs']??[]));}catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));}finally{if(mounted)setState(()=>loading=false);}}
+  Future<void> loadJobs() async {setState(() { loading=true; error=null; });try{final d=await Api.request('/courier/jobs?scope=$_scope',token:widget.token);if(mounted)setState(()=>jobs=List<Map<String,dynamic>>.from(d['jobs']??[]));}catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));}finally{if(mounted)setState(()=>loading=false);}}
   Future<void> accept(String orderId) async {try{await Api.request('/courier/jobs/$orderId/accept',method:'PATCH',token:widget.token);await loadJobs();}catch(e){_message(e.toString());}}
   void _message(String m){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(m.replaceFirst('Exception: ',''))));}
   Future<void> logout() async {locationTimer?.cancel();await CourierSession.clear();Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const LoginPage()),(_)=>false);}
@@ -186,9 +186,13 @@ class _CourierHomeState extends State<CourierHome> {
     Text('مرحباً ${widget.name}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('مهام التوصيل الخاصة بك',style:TextStyle(color:Theme.of(context).colorScheme.onSurface.withOpacity(.6))),const SizedBox(height:12),
     Card(child:ListTile(leading:CircleAvatar(backgroundColor:Theme.of(context).colorScheme.primary.withOpacity(.16),child:Icon(Icons.account_balance_wallet_outlined,color:Theme.of(context).colorScheme.primary)),title:const Text('سجل التحصيل والأرباح'),subtitle:const Text('ملخص مهامك المكتملة وقيمة الطلبات'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>EarningsPage(token:widget.token,apiBaseUrl:apiBaseUrl))) )),
     const SizedBox(height:12),
+    Row(children:[
+      for(final s in ['active','completed']) Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(label:Text(s=='active'?'المهام النشطة':'المكتملة'),selected:_scope==s,onSelected:(_){setState(()=>_scope=s);loadJobs();}))),
+    ]),
+    const SizedBox(height:12),
     if(loading)const Center(child:Padding(padding:EdgeInsets.all(40),child:CircularProgressIndicator())),
     if(error!=null)LnmErrorState(message:error!,onRetry:loadJobs),
-    if(!loading&&error==null&&jobs.isEmpty)LnmEmptyState(message:'لا توجد مهام توصيل نشطة حالياً',icon:Icons.local_shipping_outlined,actionLabel:'تحديث',onAction:loadJobs),
+    if(!loading&&error==null&&jobs.isEmpty)LnmEmptyState(message:_scope=='active'?'لا توجد مهام توصيل نشطة حالياً':'لا توجد مهام مكتملة بعد',icon:Icons.local_shipping_outlined,actionLabel:'تحديث',onAction:loadJobs),
     ...jobs.map((j)=>JobCard(job:j,token:widget.token,onChanged:loadJobs,onMessage:_message)),
   ])));
 }
@@ -235,7 +239,8 @@ class JobCard extends StatelessWidget {
       Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text('طلب #${job['orderNumber']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:17)),Chip(label:Text(statusLabel(status)),backgroundColor:Theme.of(context).colorScheme.primary.withOpacity(.16))]),
       Text('العميل: ${customer['name']??'—'}'),if(customer['phone']!=null)Text('الهاتف: ${customer['phone']}'),const SizedBox(height:8),Text('العنوان: ${address['addressText']??'لم يتم تحديد العنوان'}'),Text('الإجمالي: ${(job['totalLyd'] as num? ?? 0).toStringAsFixed(3)} د.ل',style:TextStyle(color:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(status=='assigned')FilledButton(onPressed:()async{if(!await _confirm(context,'قبول المهمة','هل تريد قبول مهمة التوصيل رقم ${job['orderNumber']}؟'))return;try{await Api.request('/courier/jobs/${job['orderId']}/accept',method:'PATCH',token:token);onChanged();}catch(e){onMessage(e.toString());}},child:const Text('قبول مهمة التوصيل')),
-      if(status!='assigned')Wrap(spacing:8,runSpacing:8,children:[OutlinedButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DeliveryMapPage(job:job,token:token))),icon:const Icon(Icons.map_outlined),label: const Text('الخريطة والاتجاهات')),if(status=='out_for_delivery'||status=='arrived')SizedBox(width:260,child:CompleteDeliveryButton(apiBaseUrl:apiBaseUrl,job:job,token:token,onChanged:onChanged,onMessage:onMessage)) else FilledButton(onPressed:()async{final next=status=='accepted'?'picked_up':status=='picked_up'?'out_for_delivery':'arrived';final label=status=='accepted'?'استلام الطلب من المتجر':status=='picked_up'?'بدء التوصيل':'وصلت لموقع العميل';if(!await _confirm(context,'تأكيد الإجراء',label+' — مؤكد؟'))return;try{await Api.request('/courier/jobs/${job['orderId']}/status',method:'PATCH',token:token,body:{'status':next});onChanged();}catch(e){onMessage(e.toString());}},child:Text(status=='accepted'?'استلام الطلب من المتجر':status=='picked_up'?'بدء التوصيل':'وصلت لموقع العميل'))])
+      if(status=='delivered'||status=='failed_delivery')Row(children:[Icon(status=='delivered'?Icons.check_circle_outline:Icons.cancel_outlined,color:status=='delivered'?Colors.green:Colors.red,size:18),const SizedBox(width:6),Text(status=='delivered'?'تم التسليم ✓':'فشل التسليم',style:const TextStyle(fontWeight:FontWeight.bold))]),
+      if(!['assigned','delivered','failed_delivery'].contains(status))Wrap(spacing:8,runSpacing:8,children:[OutlinedButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DeliveryMapPage(job:job,token:token))),icon:const Icon(Icons.map_outlined),label: const Text('الخريطة والاتجاهات')),if(status=='out_for_delivery'||status=='arrived')SizedBox(width:260,child:CompleteDeliveryButton(apiBaseUrl:apiBaseUrl,job:job,token:token,onChanged:onChanged,onMessage:onMessage)) else FilledButton(onPressed:()async{final next=status=='accepted'?'picked_up':status=='picked_up'?'out_for_delivery':'arrived';final label=status=='accepted'?'استلام الطلب من المتجر':status=='picked_up'?'بدء التوصيل':'وصلت لموقع العميل';if(!await _confirm(context,'تأكيد الإجراء',label+' — مؤكد؟'))return;try{await Api.request('/courier/jobs/${job['orderId']}/status',method:'PATCH',token:token,body:{'status':next});onChanged();}catch(e){onMessage(e.toString());}},child:Text(status=='accepted'?'استلام الطلب من المتجر':status=='picked_up'?'بدء التوصيل':'وصلت لموقع العميل'))])
     ])));
   }
 }

@@ -52,12 +52,14 @@ router.post('/admin/orders/:id/assign-courier', requireAdmin, async (req,res,nex
 
 router.get('/courier/jobs', courierOnly, async(req,res,next)=>{
   try{
+    const scope=z.enum(['active','completed']).default('active').safeParse(req.query.scope);
+    const s=scope.success?scope.data:'active';
     const rows=await pool.query(`SELECT ca.id AS assignment_id,ca.status AS assignment_status,ca.assigned_at,
       o.id AS order_id,o.order_number,o.status AS order_status,o.total_lyd,o.address_snapshot,o.notes,
       u.full_name AS customer_name,u.phone AS customer_phone
       FROM courier_assignments ca JOIN orders o ON o.id=ca.order_id JOIN users u ON u.id=o.customer_id
-      WHERE ca.courier_id=$1 AND ca.status IN ('assigned','accepted','picked_up','out_for_delivery','arrived')
-      ORDER BY ca.assigned_at DESC`,[req.authUser!.id]);
+      WHERE ca.courier_id=$1 AND ca.status IN (${s==='completed'?"'delivered','failed_delivery'":"'assigned','accepted','picked_up','out_for_delivery','arrived'"})
+      ORDER BY ca.assigned_at DESC LIMIT 80`,[req.authUser!.id]);
     return res.json({success:true,jobs:rows.rows.map(r=>({assignmentId:r.assignment_id,assignmentStatus:r.assignment_status,assignedAt:r.assigned_at,
       orderId:r.order_id,orderNumber:String(r.order_number),orderStatus:r.order_status,totalLyd:Number(r.total_lyd),
       address:r.address_snapshot,notes:r.notes,customer:{name:r.customer_name,phone:r.customer_phone}}))});
