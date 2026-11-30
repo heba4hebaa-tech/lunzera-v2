@@ -11,6 +11,7 @@ import commerceRoutes from './routes.commerce';
 import adminRoutes from './routes.admin';
 import backupRoutes from './routes.backups';
 import deliveryRoutes from './routes.delivery';
+import chatRoutes from './routes.chat';
 import metaRoutes from './routes.meta';
 import whatsappRoutes from './routes.whatsapp';
 import instagramRoutes from './routes.instagram';
@@ -90,6 +91,7 @@ export function createApp() {
   app.use('/api', designRoutes);
   app.use('/api', commerceRoutes);
   app.use('/api', deliveryRoutes);
+  app.use('/api', chatRoutes);
   app.use('/api', mediaRoutes);
   app.use('/api', assistantRoutes);
   app.use('/api', socialRoutes);

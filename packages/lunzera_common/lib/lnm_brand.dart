@@ -18,6 +18,8 @@ class AppBrand {
   static bool deliveryGeoEnabled = false;
   static bool showDeliveryPriceInCart = false;
   static Map<String, Map<String, dynamic>> offerByProduct = {};
+  static String offersPlacement = 'after_categories';
+  static String launcherIcon = 'default';
 
   static Future<void> load(String apiBaseUrl, {String app = 'shop'}) async {
     try {
@@ -67,6 +69,11 @@ class AppBrand {
       }).where((z) => z['name'].toString().isNotEmpty).toList();
       deliveryGeoEnabled = v?['deliveryGeoEnabled'] == true;
       showDeliveryPriceInCart = v?['showDeliveryPriceInCart'] == true;
+      final placement = v?['offersPlacement']?.toString().trim();
+      if (placement != null && placement.isNotEmpty) offersPlacement = placement;
+      final iconKey = '${app}LauncherIcon';
+      final icon = v?[iconKey]?.toString().trim();
+      if (icon != null && icon.isNotEmpty) launcherIcon = icon;
       try {
         final ro = await http.get(Uri.parse('$apiBaseUrl/offers')).timeout(const Duration(seconds: 8));
         if (ro.statusCode == 200) {

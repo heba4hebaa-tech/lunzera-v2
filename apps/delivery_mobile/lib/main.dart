@@ -10,11 +10,13 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:lunzera_common/lunzera_design_theme.dart';
 import 'earnings_page.dart';
 import 'package:lunzera_common/lnm_ui.dart';
+import 'package:lunzera_common/lnm_order_chat.dart';
 import 'package:lunzera_common/lnm_features.dart';
 import 'package:lunzera_common/lnm_push.dart';
 import 'lnm_delivery_proof.dart';
 import 'lnm_mfa.dart';
 import 'package:lunzera_common/lnm_brand.dart';
+import 'package:lunzera_common/lnm_launcher_icon.dart';
 
 const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api-v2.onrender.com/api');
 const brand = Color(0xFFC21868);
@@ -23,6 +25,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppThemePrefs.load();
   await AppBrand.load(apiBaseUrl, app: 'courier');
+  await applyLauncherIcon(AppBrand.launcherIcon);
   await CourierSession.load();
   configurePush(apiBaseUrl: apiBaseUrl);
   await initFirebase();
@@ -240,7 +243,7 @@ class JobCard extends StatelessWidget {
       Text('العميل: ${customer['name']??'—'}'),if(customer['phone']!=null)Text('الهاتف: ${customer['phone']}'),const SizedBox(height:8),Text('العنوان: ${address['addressText']??'لم يتم تحديد العنوان'}'),Text('الإجمالي: ${(job['totalLyd'] as num? ?? 0).toStringAsFixed(3)} د.ل',style:TextStyle(color:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(status=='assigned')FilledButton(onPressed:()async{if(!await _confirm(context,'قبول المهمة','هل تريد قبول مهمة التوصيل رقم ${job['orderNumber']}؟'))return;try{await Api.request('/courier/jobs/${job['orderId']}/accept',method:'PATCH',token:token);onChanged();}catch(e){onMessage(e.toString());}},child:const Text('قبول مهمة التوصيل')),
       if(status=='delivered'||status=='failed_delivery')Row(children:[Icon(status=='delivered'?Icons.check_circle_outline:Icons.cancel_outlined,color:status=='delivered'?Colors.green:Colors.red,size:18),const SizedBox(width:6),Text(status=='delivered'?'تم التسليم ✓':'فشل التسليم',style:const TextStyle(fontWeight:FontWeight.bold))]),
-      if(!['assigned','delivered','failed_delivery'].contains(status))Wrap(spacing:8,runSpacing:8,children:[OutlinedButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DeliveryMapPage(job:job,token:token))),icon:const Icon(Icons.map_outlined),label: const Text('الخريطة والاتجاهات')),if(status=='out_for_delivery'||status=='arrived')SizedBox(width:260,child:CompleteDeliveryButton(apiBaseUrl:apiBaseUrl,job:job,token:token,onChanged:onChanged,onMessage:onMessage)) else FilledButton(onPressed:()async{final next=status=='accepted'?'picked_up':status=='picked_up'?'out_for_delivery':'arrived';final label=status=='accepted'?'استلام الطلب من المتجر':status=='picked_up'?'بدء التوصيل':'وصلت لموقع العميل';if(!await _confirm(context,'تأكيد الإجراء',label+' — مؤكد؟'))return;try{await Api.request('/courier/jobs/${job['orderId']}/status',method:'PATCH',token:token,body:{'status':next});onChanged();}catch(e){onMessage(e.toString());}},child:Text(status=='accepted'?'استلام الطلب من المتجر':status=='picked_up'?'بدء التوصيل':'وصلت لموقع العميل'))])
+      if(!['assigned','delivered','failed_delivery'].contains(status))Wrap(spacing:8,runSpacing:8,children:[IconButton(tooltip:'محادثة العميل',icon:const Icon(Icons.chat_bubble_outline),onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>LnmOrderChatPage(apiBaseUrl:apiBaseUrl,token:token,orderId:job['orderId'].toString())))),OutlinedButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DeliveryMapPage(job:job,token:token))),icon:const Icon(Icons.map_outlined),label: const Text('الخريطة والاتجاهات')),if(status=='out_for_delivery'||status=='arrived')SizedBox(width:260,child:CompleteDeliveryButton(apiBaseUrl:apiBaseUrl,job:job,token:token,onChanged:onChanged,onMessage:onMessage)) else FilledButton(onPressed:()async{final next=status=='accepted'?'picked_up':status=='picked_up'?'out_for_delivery':'arrived';final label=status=='accepted'?'استلام الطلب من المتجر':status=='picked_up'?'بدء التوصيل':'وصلت لموقع العميل';if(!await _confirm(context,'تأكيد الإجراء',label+' — مؤكد؟'))return;try{await Api.request('/courier/jobs/${job['orderId']}/status',method:'PATCH',token:token,body:{'status':next});onChanged();}catch(e){onMessage(e.toString());}},child:Text(status=='accepted'?'استلام الطلب من المتجر':status=='picked_up'?'بدء التوصيل':'وصلت لموقع العميل'))])
     ])));
   }
 }

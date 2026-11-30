@@ -97,6 +97,26 @@ export default function SettingsPage() {
     </div>
     <section style={{ maxWidth: 720, background: '#1c1a17', border: '1px solid #65502f', borderRadius: 16, padding: 24 }}>
       {tab === 'general' && <>{input('storeName', 'اسم المتجر')}{input('supportPhone', 'هاتف الدعم')}{input('whatsappNumber', 'رقم واتساب الدعم (مثال 218912345678)')}
+        <label style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
+          <span style={{ fontWeight: 700 }}>مكان ظهور سلايد العروض في تطبيق العملاء</span>
+          <select value={String(draft.offersPlacement ?? 'after_categories')} onChange={e => set('offersPlacement', e.target.value)} style={{ padding: 11, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }}>
+            <option value="after_banner">بعد الإعلانات مباشرة</option>
+            <option value="after_categories">بعد «تسوق حسب القسم»</option>
+            <option value="before_categories">قبل «تسوق حسب القسم»</option>
+            <option value="after_bestsellers">بعد «الأكثر مبيعاً»</option>
+            <option value="bottom">في نهاية الرئيسية</option>
+          </select>
+        </label>
+        <h2 style={{ color: '#d4af37', margin: '14px 0 8px', fontSize: 15 }}>أيقونة التطبيق الخارجية (Launcher)</h2>
+        {([['shopLauncherIcon','أيقونة تطبيق العملاء'],['adminLauncherIcon','أيقونة تطبيق الإدارة'],['courierLauncherIcon','أيقونة تطبيق المندوب']] as const).map(([key,label]) => (
+          <label key={key} style={{ display: 'grid', gap: 6, marginBottom: 10 }}>
+            <span style={{ fontWeight: 700 }}>{label}</span>
+            <select value={String(draft[key] ?? 'default')} onChange={e => set(key, e.target.value)} style={{ padding: 10, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }}>
+              <option value="default">الافتراضية</option><option value="gold">ذهبية</option><option value="green">خضراء</option><option value="pink">وردية</option>
+            </select>
+          </label>
+        ))}
+        <p style={{ color: '#9e8e70', fontSize: 12, marginBottom: 12 }}>يتغيّر اختيارك في الشاشة الرئيسية للهاتف بعد فتح التطبيق مرة واحدة. الأيقونة الافتراضية هي الموجودة مسبقاً.</p>
         <h2 style={{ color: '#d4af37', margin: '14px 0 8px', fontSize: 15 }}>روابط السوشيال ميديا في تطبيق العملاء</h2>
         {input('socialFacebook', 'رابط فيسبوك')}{input('socialInstagram', 'رابط إنستغرام')}{input('socialTiktok', 'رابط تيك توك')}{input('socialX', 'رابط إكس / تويتر')}{input('socialYoutube', 'رابط يوتيوب')}{input('socialTelegram', 'رابط تليجرام')}{input('socialSnapchat', 'رابط سناب شات')}
         <p style={{ color: '#d4af37', fontSize: 12, margin: '12px 0 8px' }}>إظهار/إخفاء كل قناة في زر التواصل بتطبيق العميل:</p>

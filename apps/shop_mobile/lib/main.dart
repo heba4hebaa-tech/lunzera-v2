@@ -1,4 +1,5 @@
 import 'package:lunzera_common/lnm_brand.dart';
+import 'package:lunzera_common/lnm_launcher_icon.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -27,6 +28,7 @@ import 'package:lunzera_common/lnm_social_fab.dart';
 import 'package:lunzera_common/lnm_animations.dart';
 import 'package:lunzera_common/lnm_offers.dart';
 import 'package:lunzera_common/lnm_toast.dart';
+import 'package:lunzera_common/lnm_order_chat.dart';
 import 'package:lunzera_common/lnm_category_carousel.dart';
 import 'package:lunzera_common/lnm_push.dart';
 import 'lnm_reviews.dart';
@@ -58,6 +60,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppThemePrefs.load();
   await AppBrand.load(apiBaseUrl, app: 'shop');
+  await applyLauncherIcon(AppBrand.launcherIcon);
   configurePush(apiBaseUrl: apiBaseUrl);
   await initFirebase();
   runApp(const LunzeraShopApp());
@@ -453,38 +456,26 @@ class _ShopHomePageState extends State<ShopHomePage> {
   void dispose() { search.dispose(); super.dispose(); }
 
   @override
-  Widget build(BuildContext context) => Directionality(
+  Widget build(BuildContext context) {
+    final screenW = MediaQuery.of(context).size.width;
+    final cardW = (screenW / 3).clamp(96.0, 132.0);
+    final gridColumns = screenW >= 720 ? 3 : 2;
+    return Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(
         title: const BrandTitle(apiBaseUrl: apiBaseUrl),
         actions: [
+          IconButton(tooltip: 'بحث', onPressed: () {
+            final q = TextEditingController(text: search.text);
+            showModalBottomSheet(context: context, builder: (_) => Directionality(textDirection: TextDirection.rtl, child: SafeArea(child: Padding(padding: const EdgeInsets.all(16), child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: q, autofocus: true, textInputAction: TextInputAction.search, onSubmitted: (v) { search.text = v; loadProducts(v); Navigator.pop(context); }, decoration: const InputDecoration(hintText: 'ابحثي عن منتج...', prefixIcon: Icon(Icons.search), border: OutlineInputBorder())),
+              const SizedBox(height: 10),
+              FilledButton(onPressed: () { search.text = q.text; loadProducts(q.text); Navigator.pop(context); }, child: const Text('بحث')),
+            ])))));
+          }, icon: const Icon(Icons.search)),
           IconButton(tooltip: 'المفضلة', onPressed: favoriteIds.isNotEmpty ? _openFavorites : null, icon: const Icon(Icons.favorite_border)),
           LnmNotificationsButton(apiBaseUrl: apiBaseUrl, tokenProvider: () => CustomerSession.token),
-          IconButton(
-            onPressed: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerSession.isLoggedIn ? const AccountPage() : const AuthPage()));
-              if (mounted) setState(() {});
-            },
-            icon: Icon(CustomerSession.isLoggedIn ? Icons.account_circle : Icons.person_outline),
-          ),
-          IconButton(
-            onPressed: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (_) => const CartPage()));
-              if (mounted) setState(() {});
-            },
-            icon: Stack(children: [
-              const Icon(Icons.shopping_cart_outlined),
-              if (LocalCart.count > 0)
-                Positioned(
-                  right: -4, top: -5,
-                  child: CircleAvatar(
-                    radius: 8, backgroundColor: Colors.white,
-                    child: Text(LocalCart.count.toString(), style: const TextStyle(fontSize: 9, color: Color(0xFFC21868))),
-                  ),
-                ),
-            ]),
-          ),
           IconButton(onPressed: () => loadProducts(search.text), icon: const Icon(Icons.refresh)),
         ],
       ),
@@ -509,6 +500,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
               ),
             ),
           SliverToBoxAdapter(child: const LnmFadeIn(child: LnmBanner(apiBaseUrl: apiBaseUrl, placement: 'shop'))),
+          if (AppBrand.offersPlacement == 'after_banner') SliverToBoxAdapter(child: LnmOffersSection(apiBaseUrl: apiBaseUrl)),
           SliverToBoxAdapter(child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -539,13 +531,15 @@ class _ShopHomePageState extends State<ShopHomePage> {
             ]),
           )),
           if (selectedCategory == null && search.text.trim().isEmpty && categories.isNotEmpty)
+          if (AppBrand.offersPlacement == 'before_categories') SliverToBoxAdapter(child: LnmOffersSection(apiBaseUrl: apiBaseUrl)),
             SliverToBoxAdapter(child: LnmCategoryCarousel(
               categories: categories,
               imageUrl: mediaUrlOf,
               onOpen: (id) { setState(() => selectedCategory = id); loadProducts(search.text); },
+              viewportFraction: screenW >= 720 ? 0.28 : 0.42,
             )),
-          SliverToBoxAdapter(child: LnmOffersSection(apiBaseUrl: apiBaseUrl)),
           SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (AppBrand.offersPlacement == 'after_categories') SliverToBoxAdapter(child: LnmOffersSection(apiBaseUrl: apiBaseUrl)),
             const Padding(padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: Row(children: [Icon(Icons.trending_up, size: 17, color: Color(0xFFC21868)), SizedBox(width: 6), Text('الأكثر مبيعاً', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))])),
             SizedBox(height: 118, child: ListView.separated(
               scrollDirection: Axis.horizontal,
@@ -557,7 +551,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
                 return GestureDetector(
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetailPage(product: p, isFavorite: favoriteIds.contains(p.id), onFavorite: () => toggleFavorite(p.id)))),
                   child: Container(
-                    width: 116,
+                    width: cardW,
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFF4D5E3))),
                     clipBehavior: Clip.antiAlias,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -575,6 +569,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
             )),
           ])),
           if (selectedCategory == null && search.text.trim().isEmpty)
+          if (AppBrand.offersPlacement == 'after_bestsellers') SliverToBoxAdapter(child: LnmOffersSection(apiBaseUrl: apiBaseUrl)),
             for (final cat in categories)
               SliverToBoxAdapter(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -609,7 +604,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
                               if (mounted) setState(() {});
                             },
                             child: Container(
-                              width: 112,
+                              width: cardW,
                               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFF4D5E3))),
                               clipBehavior: Clip.antiAlias,
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -640,6 +635,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
                 Expanded(child: Text(categories.where((c) => c['id']?.toString() == selectedCategory).map((c) => (c['nameAr'] ?? 'قسم').toString()).toList().isEmpty ? 'منتجات القسم' : categories.where((c) => c['id']?.toString() == selectedCategory).first['nameAr'].toString(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17))),
               ]),
             )),
+          if (AppBrand.offersPlacement == 'bottom') SliverToBoxAdapter(child: LnmOffersSection(apiBaseUrl: apiBaseUrl)),
           if (selectedCategory != null || search.text.trim().isNotEmpty) SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2), child: Row(children: [
             const Icon(Icons.tune, size: 16, color: Color(0xFFC21868)), const SizedBox(width: 6),
             Text(_sort == 'default' ? 'كل المنتجات' : {'price_asc':'الأقل سعراً','price_desc':'الأعلى سعراً','discount':'الأعلى خصماً','name':'حسب الاسم'}[_sort] ?? 'كل المنتجات', style: const TextStyle(fontSize: 12, color: Colors.black54)),
@@ -658,8 +654,8 @@ class _ShopHomePageState extends State<ShopHomePage> {
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
             sliver: SliverGrid.builder(
               itemCount: _visibleProducts.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .69,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: gridColumns, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .69,
               ),
               itemBuilder: (context, index) {
                 final p = _visibleProducts[index];
@@ -732,6 +728,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
 }
 
 
+}
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
   @override State<AuthPage> createState() => _AuthPageState();
@@ -1071,21 +1068,6 @@ class _AddressEditPageState extends State<AddressEditPage> {
     super.dispose();
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _autoDetectLocation();
-  }
-
-  Future<void> _autoDetectLocation() async {
-    try {
-      if (!await Geolocator.isLocationServiceEnabled()) return;
-      final p = await Geolocator.checkPermission();
-      if (p != LocationPermission.always && p != LocationPermission.whileInUse) return;
-      await _detectLocation();
-    } catch (_) {}
-  }
-
   Future<void> _detectLocation() async {
     setState(() => locating = true);
     try {
@@ -1104,7 +1086,6 @@ class _AddressEditPageState extends State<AddressEditPage> {
         final name = (d['display_name'] ?? '').toString();
         if (name.isNotEmpty) address.text = name;
       }
-      if (address.text.trim().isEmpty) address.text = 'موقعك الحالي — عدّل العنوان يدوياً عند الحاجة';
       if (mounted) setState(() => locating = false);
     } catch (e) {
       if (mounted) setState(() { locating = false; error = e.toString().replaceFirst('Exception: ', ''); });
@@ -1120,14 +1101,17 @@ class _AddressEditPageState extends State<AddressEditPage> {
           options: MapOptions(
             initialCenter: center,
             initialZoom: expanded ? 17 : 15,
-            onTap: (tapPosition, point) {
-              setState(() { lat = point.latitude; lng = point.longitude; });
+            onPositionChanged: (camera, hasGesture) {
+              if (hasGesture) {
+                setState(() { lat = camera.center.latitude; lng = camera.center.longitude; });
+              }
             },
           ),
           children: [
             TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.lunzera.shop'),
             MarkerLayer(markers: [
-              Marker(point: center, width: 44, height: 44, child: const Icon(Icons.location_pin, color: Color(0xFFC21868), size: 40)),
+              Marker(point: center, width: 48, height: 48,
+                child: const Icon(Icons.location_pin, color: Color(0xFFC21868), size: 44)),
             ]),
           ],
         ),
@@ -1136,7 +1120,7 @@ class _AddressEditPageState extends State<AddressEditPage> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(color: Colors.white.withOpacity(.92), borderRadius: BorderRadius.circular(10)),
-            child: Text(lat == null ? 'اضغط على الخريطة لتحديد النقطة' : '${lat!.toStringAsFixed(5)}, ${lng!.toStringAsFixed(5)}', style: const TextStyle(fontSize: 11)),
+            child: Text(lat == null ? 'حرّك الخريطة — العلامة تشير إلى موقعك' : '${lat!.toStringAsFixed(5)}, ${lng!.toStringAsFixed(5)}', style: const TextStyle(fontSize: 11)),
           ),
         ),
         if (!expanded)
@@ -1144,9 +1128,17 @@ class _AddressEditPageState extends State<AddressEditPage> {
             bottom: 10, right: 10,
             child: FloatingActionButton.small(
               heroTag: 'mapExpand',
+              tooltip: 'تكبير الخريطة',
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
                 appBar: AppBar(title: const Text('حدّد موقعك بدقة')),
-                body: _map(height: double.infinity, expanded: true),
+                body: Column(children: [
+                  Expanded(child: _map(height: double.infinity, expanded: true)),
+                  Padding(padding: const EdgeInsets.all(14), child: SizedBox(width: double.infinity, child: FilledButton.icon(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.check),
+                    label: const Text('إضافة هذا الموقع'),
+                  ))),
+                ]),
               ))),
               child: const Icon(Icons.fullscreen),
             ),
@@ -1203,9 +1195,9 @@ class _AddressEditPageState extends State<AddressEditPage> {
             const SizedBox(height: 12),
             TextField(controller: details, decoration: const InputDecoration(labelText: 'تفاصيل إضافية (رقم المبنى، الدور...)', border: OutlineInputBorder())),
             const SizedBox(height: 14),
-            const Text('موقعك على الخريطة — اضغط لتحديد النقطة بدقة', style: TextStyle(fontWeight: FontWeight.bold)),
+            const Text('حرّك الخريطة بحيث تقع العلامة على موقعك', style: TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            ClipRRect(borderRadius: BorderRadius.circular(14), child: _map(height: 190, expanded: false)),
+            ClipRRect(borderRadius: BorderRadius.circular(14), child: _map(height: 210, expanded: false)),
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: locating ? null : _detectLocation,
@@ -1216,7 +1208,7 @@ class _AddressEditPageState extends State<AddressEditPage> {
             CheckboxListTile(value: isDefault, onChanged: (v) => setState(() => isDefault = v ?? false), title: const Text('اجعل هذا عنواني الافتراضي'), contentPadding: EdgeInsets.zero),
             if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
             const SizedBox(height: 14),
-            FilledButton(onPressed: busy ? null : save, child: Text(busy ? 'جارٍ الحفظ...' : 'حفظ العنوان')),
+            FilledButton.icon(onPressed: busy ? null : save, icon: const Icon(Icons.add_location_alt), label: Text(busy ? 'جارٍ الحفظ...' : 'إضافة الموقع وحفظ العنوان')),
           ]),
         ),
       );
@@ -2065,6 +2057,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             if (((order!['addressSnapshot'] as Map)['buildingDetails'] ?? '').toString().isNotEmpty) Text((order!['addressSnapshot'] as Map)['buildingDetails'].toString()),
           ]))),
           if ((order?['couponCode'] ?? '').toString().isNotEmpty) ListTile(title: const Text('كود الخصم'), subtitle: Text(order!['couponCode'].toString())),
+          ListTile(leading: const Icon(Icons.chat_bubble_outline, color: Color(0xFFC21868)), title: const Text('محادثة المندوب'), subtitle: const Text('مراسلة المندوب المسند لطلبك'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LnmOrderChatPage(apiBaseUrl: apiBaseUrl, token: CustomerSession.token, orderId: order!['id'].toString())))),
           if ((order?['notes'] ?? '').toString().isNotEmpty) ListTile(title: const Text('ملاحظات العميل'), subtitle: Text(order!['notes'].toString())),
         ]))),
   );

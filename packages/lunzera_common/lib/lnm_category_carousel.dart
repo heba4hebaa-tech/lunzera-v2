@@ -8,23 +8,26 @@ class LnmCategoryCarousel extends StatefulWidget {
     required this.categories,
     required this.imageUrl,
     required this.onOpen,
+    this.viewportFraction = 0.42,
   });
   final List<Map<String, dynamic>> categories;
   final String Function(String url) imageUrl;
   final void Function(String categoryId) onOpen;
+  final double viewportFraction;
 
   @override
   State<LnmCategoryCarousel> createState() => _LnmCategoryCarouselState();
 }
 
 class _LnmCategoryCarouselState extends State<LnmCategoryCarousel> {
-  final PageController _controller = PageController(viewportFraction: 0.42);
+  late final PageController _controller;
   Timer? _timer;
   int _current = 0;
 
   @override
   void initState() {
     super.initState();
+    _controller = PageController(viewportFraction: widget.viewportFraction);
     _timer = Timer.periodic(const Duration(seconds: 3), (_) {
       final n = widget.categories.length;
       if (n < 2 || !_controller.hasClients) return;

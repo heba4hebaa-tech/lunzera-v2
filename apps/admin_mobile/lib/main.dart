@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:lunzera_common/lnm_brand.dart';
+import 'package:lunzera_common/lnm_launcher_icon.dart';
 
 import 'package:flutter/material.dart';
 import 'lnm_mfa.dart';
@@ -21,6 +22,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppThemePrefs.load();
   await AppBrand.load(apiBaseUrl, app: 'admin');
+  await applyLauncherIcon(AppBrand.launcherIcon);
   configurePush(apiBaseUrl: apiBaseUrl);
   await initFirebase();
   runApp(const LunzeraAdminApp());
