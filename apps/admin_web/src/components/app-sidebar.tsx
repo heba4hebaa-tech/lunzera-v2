@@ -38,6 +38,7 @@ const groups: Group[] = [
     title: 'الفريق',
     items: [
       { href: '/staff', label: 'إدارة الموظفين', glyph: '♧' },
+      { href: '/stores', label: 'الفروع والمتاجر', glyph: '▧' },
       { href: '/roles', label: 'الأدوار والصلاحيات', glyph: '▣' },
     ],
   },
