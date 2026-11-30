@@ -31,12 +31,14 @@ class _LnmCategoryCarouselState extends State<LnmCategoryCarousel> {
     _timer = Timer.periodic(const Duration(seconds: 3), (_) {
       final n = widget.categories.length;
       if (n < 2 || !_controller.positions.isNotEmpty) return;
-      final current = _controller.page?.round() ?? 0;
-      if (current >= n - 1) {
-        _controller.animateToPage(0, duration: const Duration(milliseconds: 500), curve: Curves.easeInOutCubic);
-      } else {
-        _controller.nextPage(duration: const Duration(milliseconds: 350), curve: Curves.easeInOutCubic);
-      }
+      try {
+        final current = _controller.page?.round() ?? 0;
+        if (current >= n - 1) {
+          _controller.animateToPage(0, duration: const Duration(milliseconds: 500), curve: Curves.easeInOutCubic);
+        } else {
+          _controller.nextPage(duration: const Duration(milliseconds: 350), curve: Curves.easeInOutCubic);
+        }
+      } catch (_) {}
     });
   }
 
