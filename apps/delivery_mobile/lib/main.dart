@@ -177,10 +177,28 @@ class _LoginPageState extends State<LoginPage> {
 
 class CourierHome extends StatefulWidget { final String token,name; const CourierHome({super.key,required this.token,required this.name}); @override State<CourierHome> createState()=>_CourierHomeState(); }
 class _CourierHomeState extends State<CourierHome> {
-  List<Map<String,dynamic>> jobs=[]; bool loading=true; String? error; Timer? locationTimer; Timer? jobsTimer; String _scope='active';
+  List<Map<String,dynamic>> jobs=[],activeJobs=[],completedJobs=[]; bool loading=true; String? error; Timer? locationTimer; Timer? jobsTimer; String _scope='active';
   @override void initState(){super.initState();loadJobs();jobsTimer=Timer.periodic(const Duration(seconds:25),(_)=>loadJobs());}
   @override void dispose(){locationTimer?.cancel();jobsTimer?.cancel();super.dispose();}
-  Future<void> loadJobs() async {setState(() { loading=true; error=null; });try{final d=await Api.request('/courier/jobs?scope=$_scope',token:widget.token);if(mounted)setState(()=>jobs=List<Map<String,dynamic>>.from(d['jobs']??[]));}catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));}finally{if(mounted)setState(()=>loading=false);}}
+  Future<void> loadJobs() async {setState(() { loading=true; error=null; });try{final r=await Future.wait([Api.request('/courier/jobs?scope=active',token:widget.token),Api.request('/courier/jobs?scope=completed',token:widget.token)]);if(mounted)setState((){activeJobs=List<Map<String,dynamic>>.from(r[0]['jobs']??[]);completedJobs=List<Map<String,dynamic>>.from(r[1]['jobs']??[]);jobs=_scope=='active'?activeJobs:completedJobs;});}catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));}finally{if(mounted)setState(()=>loading=false);}}
+  void _openMap(){final j=activeJobs.isNotEmpty?activeJobs.first:null;if(j==null){_message('لا توجد مهمة نشطة الآن.');return;}Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DeliveryMapPage(job:j,token:widget.token)));}
+  void _accountSheet(BuildContext context){showModalBottomSheet(context:context,builder:(ctx)=>SafeArea(child:ListView(shrinkWrap:true,padding:const EdgeInsets.fromLTRB(16,8,16,20),children:[
+    const Padding(padding:EdgeInsets.symmetric(vertical:10),child:Text('حسابي',style:TextStyle(fontSize:16,fontWeight:FontWeight.bold))),
+    ListTile(leading:const Icon(Icons.lock_outline),title:const Text('تغيير كلمة المرور'),onTap:(){Navigator.pop(ctx);changePasswordDialog(context,widget.token);}),
+    ListTile(leading:const Icon(Icons.brightness_4),title:const Text('الوضع الليلي'),onTap:(){Navigator.pop(ctx);AppThemePrefs.toggle();}),
+    ListTile(leading:Icon(Icons.logout,color:Theme.of(context).colorScheme.error),title:Text('تسجيل الخروج',style:TextStyle(color:Theme.of(context).colorScheme.error)),onTap:(){Navigator.pop(ctx);logout();}),
+  ])));}
+  Widget _statCard(BuildContext context,String label,int value,Color color)=>Expanded(child:Container(margin:const EdgeInsets.symmetric(horizontal:4),padding:const EdgeInsets.symmetric(vertical:10,horizontal:6),decoration:BoxDecoration(color:color.withOpacity(.10),border:Border.all(color:color.withOpacity(.32)),borderRadius:BorderRadius.circular(14)),child:Column(children:[Text('$value',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900,color:color)),const SizedBox(height:2),Text(label,style:TextStyle(fontSize:9.5,color:Theme.of(context).colorScheme.onSurface.withOpacity(.65)))])));
+  Widget _bottomNav(BuildContext context,ColorScheme pc){
+    Widget item(IconData icon,String label,VoidCallback tap)=>Expanded(child:InkWell(onTap:tap,child:Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(icon,size:21,color:pc.onSurface.withOpacity(.6)),Text(label,style:TextStyle(fontSize:9,color:pc.onSurface.withOpacity(.6),fontWeight:FontWeight.w600))]))));
+    return Container(margin:const EdgeInsets.fromLTRB(12,0,12,12),height:60,decoration:BoxDecoration(color:pc.surface,borderRadius:BorderRadius.circular(20),border:Border.all(color:pc.primary.withOpacity(.18)),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.14),blurRadius:20,offset:const Offset(0,10))]),child:Row(mainAxisAlignment:MainAxisAlignment.spaceAround,children:[
+      item(Icons.local_shipping_outlined,'المهام',(){}),
+      item(Icons.map_outlined,'الخريطة',_openMap),
+      InkWell(onTap:loadJobs,child:Container(width:46,height:46,margin:const EdgeInsets.only(top:-16),decoration:BoxDecoration(shape:BoxShape.circle,gradient:LunzeraTokens.of(context).gradient,boxShadow:[BoxShadow(color:pc.primary.withOpacity(.4),blurRadius:14,offset:const Offset(0,6))]),child:const Icon(Icons.refresh,color:Colors.white,size:22))),
+      item(Icons.account_balance_wallet_outlined,'الأرباح',()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>EarningsPage(token:widget.token,apiBaseUrl:apiBaseUrl)))),
+      item(Icons.person_outline,'حسابي',()=>_accountSheet(context)),
+    ]));
+  }
   Future<void> accept(String orderId) async {try{await Api.request('/courier/jobs/$orderId/accept',method:'PATCH',token:widget.token);await loadJobs();}catch(e){_message(e.toString());}}
   void _message(String m){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(m.replaceFirst('Exception: ',''))));}
   Future<void> logout() async {locationTimer?.cancel();await CourierSession.clear();Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const LoginPage()),(_)=>false);}

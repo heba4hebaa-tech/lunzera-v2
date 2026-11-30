@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>LUNZERA — لوحة تصميم تطبيق المتجر</title>
+<link rel="stylesheet" href="assets/board.css">
+<style>
+  .hero-banner{position:relative;height:104px;border-radius:16px;overflow:hidden;padding:12px 13px;
+    background:linear-gradient(115deg,#E23A7F,#B01E63 52%,#7A1646);
+    border:1px solid rgba(233,203,119,.35);box-shadow:0 18px 30px -22px #E23A7F}
+  .hero-banner::after{content:'';position:absolute;inset:0;background:
+    radial-gradient(120px 120px at 88% 18%,rgba(233,203,119,.5),transparent 70%),
+    radial-gradient(160px 160px at 12% 110%,rgba(255,255,255,.16),transparent 70%)}
+  .hero-banner .hb-t{position:relative;font-size:12px;font-weight:900;line-height:1.5;color:#FFF6E4}
+  .hero-banner .hb-s{position:relative;font-size:8.5px;color:#FFE2ED;margin-top:2px}
+  .hero-banner .hb-b{position:relative;margin-top:8px;display:inline-flex;align-items:center;gap:4px;
+    background:linear-gradient(120deg,#F6E7B4,#E9CB77);color:#3A1B20;font-size:8.5px;font-weight:900;
+    border-radius:999px;padding:4px 10px}
+  .hero-banner .hb-g{position:absolute;left:10px;bottom:8px;font-size:30px;opacity:.22;color:#FFE9F1}
+  .cats{display:flex;gap:6px}
+  .cat{flex:1;border-radius:10px;padding:5px 2px;text-align:center;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04)}
+  .cat .ci{width:20px;height:20px;margin:0 auto 3px;border-radius:7px;display:grid;place-items:center;color:#F3D9A2;
+    background:linear-gradient(140deg,rgba(233,203,119,.22),rgba(226,58,127,.22));border:1px solid rgba(233,203,119,.22)}
+  .cat .ci svg{width:11px;height:11px}
+  .cat .cn{font-size:7.5px;color:#CFC2DA}
+  .hscroll{display:flex;gap:7px;overflow:hidden}
+  .pcard{width:calc((100% - 14px)/3);flex:0 0 auto;border-radius:11px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035)}
+  .pcard .thumb{height:64px;border:none;border-radius:0}
+  .pcard .meta{padding:5px 6px 6px}
+  .pcard .nm{font-size:8px;font-weight:700;line-height:1.35;height:22px;overflow:hidden}
+  .pcard .price{font-size:8.5px;white-space:nowrap;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+  .scr .money{white-space:nowrap}
+  .reviewLine{display:flex;gap:6px;align-items:flex-start;font-size:8px;line-height:1.5;color:#CFC2DA}
+  .reviewLine b{color:#F3E7D6}
+  .starRow{display:flex;gap:2px;color:#E9CB77;font-size:8px}
+  .gal{height:176px;border-radius:0;border:0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .gal svg{width:52px;height:52px;opacity:.55}
+  .swatch{width:21px;height:21px;border-radius:50%;border:2px solid rgba(255,255,255,.18)}
+  .swatch.on{border-color:#E9CB77;box-shadow:0 0 0 3px rgba(233,203,119,.18)}
+  .size{width:27px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:8px;font-weight:800;
+    border:1px solid rgba(255,255,255,.16);color:#D6C9DF}
+  .size.on{background:rgba(233,203,119,.16);border-color:rgba(233,203,119,.6);color:#F7E7C4}
+  .lineItem{display:flex;gap:7px;align-items:center}
+  .lineItem .grow>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lineItem .thumb{width:42px;height:46px;flex:0 0 auto}
+  .qty{display:flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:2.5px 6px;font-size:9px;font-weight:800}
+  .otp{direction:ltr;display:flex;gap:5px;justify-content:center}
+  .otp b{width:27px;height:32px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:900;color:#F7E7C4;
+    background:rgba(233,203,119,.1);border:1px solid rgba(233,203,119,.34)}
+  .tl{display:flex;flex-direction:column;gap:0}
+  .tl .step{display:flex;gap:8px;position:relative;padding-bottom:9px}
+  .tl .step:last-child{padding-bottom:0}
+  .tl .dotc{position:relative;flex:0 0 auto;width:12px;display:flex;justify-content:center}
+  .tl .dotc i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.16);margin-top:3px;z-index:2}
+  .tl .step.done .dotc i{background:#2FBF8F;box-shadow:0 0 0 3px rgba(47,191,143,.15)}
+  .tl .step.now .dotc i{background:#E9CB77;box-shadow:0 0 0 4px rgba(233,203,119,.18)}
+  .tl .dotc::after{content:'';position:absolute;top:8px;bottom:-9px;width:1px;background:rgba(255,255,255,.12)}
+  .tl .step:last-child .dotc::after{display:none}
+  .tl .txt{font-size:8.5px;line-height:1.45}
+  .tl .txt b{font-size:9px;display:block}
+  .tl .txt span{color:#A99CB8;font-size:7.5px}
+  .map{position:relative;height:96px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.1);
+    background:
+      radial-gradient(90px 70px at 30% 60%,rgba(233,203,119,.13),transparent 70%),
+      linear-gradient(160deg,#16202A,#101720)}
+  .map .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(47,191,143,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(47,191,143,.1) 1px,transparent 1px);background-size:20px 20px;transform:rotate(-8deg) scale(1.3)}
+  .map .road{position:absolute;height:2px;background:rgba(255,255,255,.14);border-radius:2px;transform:rotate(-12deg)}
+  .map .pin{position:absolute;width:16px;height:16px;border-radius:50%;background:#E23A7F;box-shadow:0 0 0 5px rgba(226,58,127,.2),0 0 18px #E23A7F}
+  .map .pin::after{content:'';position:absolute;inset:5px;background:#FFF;border-radius:50%}
+  .map .txt{position:absolute;bottom:6px;right:8px;font-size:7.5px;color:#EADFEA;background:rgba(8,8,12,.6);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:2px 6px}
+  .badge-float{position:absolute;font-size:7px;font-weight:800;border-radius:6px;padding:2px 6px;background:rgba(8,8,12,.72);border:1px solid rgba(255,255,255,.16);color:#FFF}
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11l8-6 8 6v8a1 1 0 01-1 1h-4v-5H9v5H5a1 1 0 01-1-1v-8z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h2l2.5 9h9L20 8H7"/><circle cx="9.5" cy="18.5" r="1.4"/><circle cx="17" cy="18.5" r="1.4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="9" r="3.4"/><path d="M5.5 19c.7-3.3 3.3-5 6.5-5s5.8 1.7 6.5 5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20s-7-4.3-7-9a4 4 0 017-2.6A4 4 0 0119 11c0 4.7-7 9-7 9z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 15V10a6 6 0 10-12 0v5l-1.5 2.5h15L18 15z"/><path d="M10 20a2 2 0 004 0"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 8h14l-1.2 11H6.2L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4z"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7h10v9H3zM13 11h4l3 3v2h-7z"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s6-5.4 6-10a6 6 0 10-12 0c0 4.6 6 10 6 10z"/><circle cx="12" cy="11" r="2.2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 5h14v10H9l-4 4V5z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 13l4 4L19 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 7l-5 5 5 5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.4l3 1.8"/></symbol>
+  <symbol id="i-dress" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3l3 2 3-2 1 7-2 4 1 7H9l1-7-2-4 1-7z"/></symbol>
+</svg>
+
+<div class="board">
+  <div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>
+  <div class="ring a"></div><div class="ring b"></div>
+
+  <header class="hdr">
+    <div class="hl">
+      <div class="brandline">
+        <div class="logo">L</div>
+        <div class="brandword">L<i>✦</i>NZERA</div>
+        <div class="kick">SHOP APP · RTL · LYD</div>
+      </div>
+      <h1 class="bh">تطبيق المتجر — تجربة تسوّق فاخرة</h1>
+      <p class="bsub">أربع شاشات مأخوذة من شاشات <b>shop_mobile</b> الفعلية: الرئيسية بالبانر والتصنيفات والأكثر مبيعاً، تفاصيل المنتج بالمتغيّرات ونقاط الولاء، السلة والدفع بالعناوين وطرق الدفع، وتتبّع الطلب بالخريطة ورمز التسليم. الألوان من قالب الإدارة الجاهز <b>وردي وذهبي — ليلي</b>.</p>
+      <div class="tags">
+        <span class="tag">Flutter · Material 3</span>
+        <span class="tag rose">قالب: rose_gold_luxe</span>
+        <span class="tag">العملة د.ل</span>
+        <span class="tag teal">تتبّع مباشر + OTP</span>
+      </div>
+    </div>
+    <div class="hr2">
+      <div class="ver">DESIGN BOARD / 01</div>
+      <span class="badge"><i class="dot"></i> مطابق لمصدر المشروع</span>
+      <div class="badge pal" title="رموز القالب المنشور">
+        <i style="background:#E9CB77"></i><i style="background:#E23A7F"></i><i style="background:#14101A"></i><i style="background:#1E1826"></i><i style="background:#F7F1F8"></i>
+        <span style="color:#A99CB8;font-size:9px">ثيم من /appearance</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="stage">
+
+    <!-- 1. HOME -->
+    <div class="phone" style="--p:#E9CB77;--s:#E23A7F;--bg:#14101A;--sf:#1E1826;--tx:#F7F1F8;--mu:#A99CB8;--ok:#2FBF8F;--wn:#E0A03A;--dg:#E04F5F;--r:20px;--line:rgba(255,255,255,.10)">
+      <div class="shell"><div class="notch"></div>
+        <div class="scr">
+          <div class="sbar"><b>9:41</b><span>LUNZERA</span><span>◗◗◗ ▮</span></div>
+          <div class="appbar">
+            <div class="bbrand">LUNZERA</div>
+            <div class="ico"><svg width="13" height="13"><use href="#i-heart"/></svg><svg width="13" height="13"><use href="#i-bell"/></svg></div>
+          </div>
+          <div class="pbody">
+            <div class="hero-banner live">
+              <div class="hb-t">اكتشفي أناقتك<br>مع LUNZERA</div>
+              <div class="hb-s">اختيارات مميزة وتجربة تسوّق سهلة</div>
+              <div class="hb-b">تسوّقي الآن <svg width="8" height="8"><use href="#i-back"/></svg></div>
+              <div class="hb-g">✦</div>
+            </div>
+            <div class="field"><svg width="11" height="11"><use href="#i-search"/></svg><span>ابحثي عن منتج...</span></div>
+            <div class="cats">
+              <div class="cat"><div class="ci"><svg><use href="#i-spark"/></svg></div><div class="cn">عطور</div></div>
+              <div class="cat"><div class="ci"><svg><use href="#i-bag"/></svg></div><div class="cn">حقائب</div></div>
+              <div class="cat"><div class="ci"><svg><use href="#i-dress"/></svg></div><div class="cn">فساتين</div></div>
+              <div class="cat"><div class="ci"><svg><use href="#i-star"/></svg></div><div class="cn">أحذية</div></div>
+              <div class="cat"><div class="ci"><svg><use href="#i-heart"/></svg></div><div class="cn">عبايات</div></div>
+            </div>
+            <div class="between"><div class="h" style="display:flex;align-items:center;gap:4px"><svg width="10" height="10" style="color:#E9CB77"><use href="#i-spark"/></svg> الأكثر مبيعاً</div><div class="xs" style="color:#E9CB77">عرض المزيد ‹</div></div>
+            <div class="hscroll">
+              <div class="pcard">
+                <div class="thumb"><svg><use href="#i-bag"/></svg><span class="badge-float" style="top:5px;right:5px">خصم 15%</span></div>
+                <div class="meta"><div class="nm">عباية حرير مطرزة — كلاسيك</div><div class="price money">249.000 <span class="xs mut">د.ل</span></div></div>
+              </div>
+              <div class="pcard">
+                <div class="thumb"><svg><use href="#i-bag"/></svg></div>
+                <div class="meta"><div class="nm">حقيبة جلد فاخرة — أسود</div><div class="price money">245.000 <span class="xs mut">د.ل</span></div></div>
+              </div>
+              <div class="pcard">
+                <div class="thumb"><svg><use href="#i-dress"/></svg></div>
+                <div class="meta"><div class="nm">فستان سهرة مخملي — خمري</div><div class="price money">320.000 <span class="xs mut">د.ل</span></div><div class="strike">289.000 د.ل</div></div>
+              </div>
+            </div>
+            <div class="soft row" style="padding:7px 9px">
+              <svg width="13" height="13" style="color:#E9CB77"><use href="#i-truck"/></svg>
+              <div class="grow"><div style="font-size:8.5px;font-weight:800">توصيل داخل المدينة</div><div class="xs mut">4 د.ل · دفع عند الاستلام</div></div>
+              <span class="pill">خلال 24 ساعة</span>
+            </div>
+          </div>
+          <div class="tabbar">
+            <div class="tab on"><svg><use href="#i-home"/></svg>الرئيسية</div>
+            <div class="tab"><svg><use href="#i-grid"/></svg>التصنيفات</div>
+            <div class="tab"><svg><use href="#i-cart"/></svg>السلة</div>
+            <div class="tab"><svg><use href="#i-user"/></svg>حسابي</div>
+          </div>
+        </div>
+      </div>
+      <div class="plabel"><div class="n">1</div><div><div class="t">الرئيسية — بانر + التصنيفات</div><div class="d">البانر الترحيبي، البحث، الأكثر مبيعاً، شريط التوصيل، وشريط التنقّل</div></div></div>
+    </div>
+
+    <!-- 2. PRODUCT -->
+    <div class="phone" style="--p:#E9CB77;--s:#E23A7F;--bg:#14101A;--sf:#1E1826;--tx:#F7F1F8;--mu:#A99CB8;--ok:#2FBF8F;--wn:#E0A03A;--dg:#E04F5F;--r:20px;--line:rgba(255,255,255,.10)">
+      <div class="shell"><div class="notch"></div>
+        <div class="scr">
+          <div class="sbar"><b>9:41</b><span>المنتج</span><span>◗◗◗ ▮</span></div>
+          <div class="appbar">
+            <div class="row"><svg width="13" height="13" style="color:#A99CB8"><use href="#i-back"/></svg><span class="ttl">تفاصيل المنتج</span></div>
+            <div class="ico"><svg width="13" height="13"><use href="#i-heart"/></svg><svg width="13" height="13"><use href="#i-chat"/></svg></div>
+          </div>
+          <div class="pbody" style="gap:7px">
+            <div class="thumb gal" style="margin:0 -11px">
+              <svg><use href="#i-bag"/></svg>
+              <span class="badge-float" style="top:8px;left:8px;background:rgba(226,58,127,.9);border-color:transparent">خصم 15%</span>
+              <span class="badge-float" style="top:8px;right:8px">جديد</span>
+            </div>
+            <div class="row" style="justify-content:center;gap:4px"><i style="width:12px;height:2px;background:#E9CB77;border-radius:2px"></i><i style="width:4px;height:2px;background:rgba(255,255,255,.22);border-radius:2px"></i><i style="width:4px;height:2px;background:rgba(255,255,255,.22);border-radius:2px"></i></div>
+            <div class="between">
+              <div style="font-size:11px;font-weight:800">عباية حرير مطرزة — كلاسيك</div>
+              <div class="pill ok"><svg width="7" height="7"><use href="#i-star"/></svg> 4.8</div>
+            </div>
+            <div class="row" style="gap:6px">
+              <div class="money" style="font-size:15px">249.000 <span style="font-size:8px">د.ل</span></div>
+              <div class="strike">289.000 د.ل</div>
+              <span class="xs" style="color:#A99CB8">216 تقييم</span>
+            </div>
+            <div class="divider"></div>
+            <div class="between"><span class="xs mut">اللون: بيج — كريمي</span><span class="xs mut">المقاسات</span></div>
+            <div class="between">
+              <div class="row" style="gap:5px">
+                <span class="swatch on" style="background:#D8C3A5"></span>
+                <span class="swatch" style="background:#241A1C"></span>
+                <span class="swatch" style="background:#A85A6B"></span>
+              </div>
+              <div class="row" style="gap:4px"><span class="size">S</span><span class="size on">M</span><span class="size">L</span><span class="size">XL</span></div>
+            </div>
+            <div class="soft row" style="padding:6px 8px">
+              <svg width="12" height="12" style="color:#E9CB77"><use href="#i-star"/></svg>
+              <div class="xs grow">تكسبين <b style="color:#E9CB77">249 نقطة ولاء</b> مع هذا الطلب</div>
+              <span class="pill">مستوى ذهبي</span>
+            </div>
+            <div class="card" style="padding:6px 8px">
+              <div class="xs between"><span class="mut">الوصف</span><span style="color:#A99CB8">حرير طبيعي · تفصيل يدوي</span></div>
+            </div>
+            <div class="card" style="padding:7px 9px">
+              <div class="between" style="margin-bottom:3px"><span class="xs" style="font-weight:800">آراء العميلات</span><span class="xs mut">216 تقييم</span></div>
+              <div class="starRow">★★★★★</div>
+              <div class="reviewLine" style="margin-top:3px"><div class="avatar" style="width:17px;height:17px;font-size:7px">س</div><div><b>سارة ع.</b> — خامة راقية والتطريز أجمل من الصور.</div></div>
+            </div>
+            <div class="between" style="margin-top:auto">
+              <div class="qty"><span>−</span><b>1</b><span>+</span></div>
+              <div class="btn" style="width:auto;flex:1;height:32px">أضيفي للسلة <svg width="10" height="10"><use href="#i-cart"/></svg></div>
+            </div>
+            <div class="btn pink" style="height:29px;background:linear-gradient(120deg,#E23A7F,#8A1748);color:#fff">اشتري الآن</div>
+          </div>
+        </div>
+      </div>
+      <div class="plabel"><div class="n">2</div><div><div class="t">تفاصيل المنتج — متغيّرات + ولاء</div><div class="d">الألوان والمقاسات، السعر قبل/بعد الخصم، نقاط الولاء، زرّا السلة والشراء</div></div></div>
+    </div>
+
+    <!-- 3. CART -->
+    <div class="phone" style="--p:#E9CB77;--s:#E23A7F;--bg:#14101A;--sf:#1E1826;--tx:#F7F1F8;--mu:#A99CB8;--ok:#2FBF8F;--wn:#E0A03A;--dg:#E04F5F;--r:20px;--line:rgba(255,255,255,.10)">
+      <div class="shell"><div class="notch"></div>
+        <div class="scr">
+          <div class="sbar"><b>9:41</b><span>السلة</span><span>◗◗◗ ▮</span></div>
+          <div class="appbar">
+            <div class="row"><svg width="13" height="13" style="color:#A99CB8"><use href="#i-back"/></svg><span class="ttl">السلة والدفع</span></div>
+            <span class="pill">3 منتجات</span>
+          </div>
+          <div class="pbody" style="gap:6px">
+            <div class="card lineItem">
+              <div class="thumb"><svg><use href="#i-bag"/></svg></div>
+              <div class="grow"><div style="font-size:8.5px;font-weight:800">عباية حرير مطرزة</div><div class="xs mut">بيج كريمي · M</div><div class="money" style="font-size:9px;margin-top:2px">249.000 د.ل</div></div>
+              <div class="qty"><span>−</span><b>1</b><span>+</span></div>
+            </div>
+            <div class="card lineItem">
+              <div class="thumb"><svg><use href="#i-bag"/></svg></div>
+              <div class="grow"><div style="font-size:8.5px;font-weight:800">حقيبة جلد فاخرة</div><div class="xs mut">أسود · مقاس واحد</div><div class="money" style="font-size:9px;margin-top:2px">245.000 د.ل</div></div>
+              <div class="qty"><span>−</span><b>1</b><span>+</span></div>
+            </div>
+            <div class="soft row" style="padding:6px 8px">
+              <svg width="11" height="11" style="color:#E9CB77"><use href="#i-check"/></svg>
+              <div class="xs grow">كود الخصم <b style="letter-spacing:.06em">LUNZERA10</b> — خصم ١٠٪</div>
+              <span class="pill ok">مطبّق</span>
+            </div>
+            <div class="card">
+              <div class="between"><span class="xs mut">عنوان التوصيل</span><span class="xs" style="color:#E9CB77">تغيير</span></div>
+              <div class="xs" style="margin-top:2px;font-weight:700">طرابلس — حي الأندلس</div>
+              <div class="xs mut">شارع الجرابة · مبنى 12 · هاتف 091-2345678</div>
+            </div>
+            <div class="card" style="padding:6px 8px">
+              <div class="xs mut" style="margin-bottom:4px">طريقة الدفع</div>
+              <div class="row" style="padding:5px 7px;border-radius:8px;background:rgba(233,203,119,.1);border:1px solid rgba(233,203,119,.32)">
+                <svg width="12" height="12" style="color:#E9CB77"><use href="#i-cash"/></svg>
+                <span class="xs grow" style="font-weight:800">الدفع عند الاستلام</span>
+                <i style="width:9px;height:9px;border-radius:50%;background:#E9CB77;box-shadow:0 0 0 3px rgba(233,203,119,.2)"></i>
+              </div>
+              <div class="row" style="padding:5px 7px"><svg width="12" height="12" style="color:#A99CB8"><use href="#i-card"/></svg><span class="xs mut grow">بطاقة / محفظة إلكترونية</span></div>
+            </div>
+            <div class="card" style="padding:6px 9px">
+              <div class="between xs"><span class="mut">المجموع</span><span>494.000 د.ل</span></div>
+              <div class="between xs"><span class="mut">الخصم (١٠٪)</span><span style="color:#2FBF8F">−49.400 د.ل</span></div>
+              <div class="between xs"><span class="mut">التوصيل</span><span>15.000 د.ل</span></div>
+              <div class="divider"></div>
+              <div class="between"><span class="xs" style="font-weight:800">الإجمالي</span><span class="money" style="font-size:11px">459.600 د.ل</span></div>
+            </div>
+            <div class="btn" style="margin-top:auto">تأكيد الطلب <svg width="10" height="10"><use href="#i-back"/></svg></div>
+          </div>
+        </div>
+      </div>
+      <div class="plabel"><div class="n">3</div><div><div class="t">السلة والدفع — عنوان + دفع</div><div class="d">بنود السلة، الكوبون، العنوان، طرق الدفع، وملخص الإجمالي</div></div></div>
+    </div>
+
+    <!-- 4. TRACKING -->
+    <div class="phone" style="--p:#E9CB77;--s:#E23A7F;--bg:#14101A;--sf:#1E1826;--tx:#F7F1F8;--mu:#A99CB8;--ok:#2FBF8F;--wn:#E0A03A;--dg:#E04F5F;--r:20px;--line:rgba(255,255,255,.10)">
+      <div class="shell"><div class="notch"></div>
+        <div class="scr">
+          <div class="sbar"><b>9:41</b><span>التتبّع</span><span>◗◗◗ ▮</span></div>
+          <div class="appbar">
+            <div class="row"><svg width="13" height="13" style="color:#A99CB8"><use href="#i-back"/></svg><span class="ttl">تتبّع الطلب #10428</span></div>
+            <span class="pill ok"><i class="pulse" style="width:5px;height:5px;border-radius:50%;background:#2FBF8F;display:block"></i> مباشر</span>
+          </div>
+          <div class="pbody" style="gap:6px">
+            <div class="map">
+              <div class="grid"></div>
+              <div class="road" style="width:120px;top:52px;right:18px"></div>
+              <div class="road" style="width:90px;top:28px;right:70px;transform:rotate(24deg)"></div>
+              <div class="pin" style="top:32px;right:44px"></div>
+              <div class="badge-float" style="top:20px;right:52px;transform:translateX(-50%)">موقع التسليم</div>
+              <div class="txt">المنطقة: حي الأندلس · طرابلس</div>
+            </div>
+            <div class="between">
+              <div><div class="xs mut">حالة الطلب</div><div style="font-size:10px;font-weight:800">خرج للتوصيل — قريب منك</div></div>
+              <div class="pill warn">الوصول 12:48</div>
+            </div>
+            <div class="tl">
+              <div class="step done"><div class="dotc"><i></i></div><div class="txt"><b>تم التأكيد</b><span>اليوم 10:12 · تم استلام الطلب</span></div></div>
+              <div class="step done"><div class="dotc"><i></i></div><div class="txt"><b>قيد التجهيز في المتجر</b><span>اليوم 10:25</span></div></div>
+              <div class="step done"><div class="dotc"><i></i></div><div class="txt"><b>جاهز للتوصيل</b><span>اليوم 12:20 · بانتظار المندوب</span></div></div>
+              <div class="step now"><div class="dotc"><i></i></div><div class="txt"><b>خرج للتوصيل</b><span>اليوم 12:48 · المندوب في الطريق</span></div></div>
+              <div class="step"><div class="dotc"><i></i></div><div class="txt"><b>تم التسليم</b><span>يتطلب رمز التسليم</span></div></div>
+            </div>
+            <div class="card row">
+              <div class="avatar">أ</div>
+              <div class="grow"><div style="font-size:8.5px;font-weight:800">أحمد المهدي</div><div class="xs mut">مندوب LUNZERA · ★ 4.9</div></div>
+              <span class="pill">اتصال</span><span class="pill">محادثة</span>
+            </div>
+            <div class="card" style="text-align:center;padding:7px 9px">
+              <div class="xs mut" style="margin-bottom:4px">رمز التسليم</div>
+              <div class="otp"><b>4</b><b>7</b><b>2</b><b>9</b></div>
+              <div class="xs mut" style="margin-top:4px">أعطِ هذا الرمز للمندوب عند التسليم</div>
+            </div>
+            <div class="row" style="gap:5px;margin-top:auto">
+              <div class="btn ghost" style="height:28px;font-size:9px">الإبلاغ عن مشكلة</div>
+              <div class="btn" style="height:28px;font-size:9px">تقييم الطلب</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="plabel"><div class="n">4</div><div><div class="t">تتبّع الطلب — خريطة + OTP</div><div class="d">خط زمني للحالات، بيانات المندوب، رمز التسليم، والإجراءات</div></div></div>
+    </div>
+
+  </div>
+
+  <footer class="foot">
+    <span class="k">شاشات إضافية داخل التطبيق:</span>
+    <span class="chip">نقاط الولاء</span>
+    <span class="chip">طلبات الإرجاع والاستبدال</span>
+    <span class="chip">المراجعات</span>
+    <span class="chip">الدعم والمساعدة</span>
+    <span class="chip">عناوين التوصيل</span>
+    <span class="chip">مركز الإشعارات</span>
+    <span class="chip">المفضلة</span>
+    <span class="chip">إعدادات التنبيهات</span>
+    <span class="sep"></span>
+    <span class="k">حالات الطلب:</span>
+    <span dir="ltr" style="letter-spacing:.02em">pending → confirmed → preparing → ready_for_delivery → out_for_delivery → delivered</span>
+    <span class="sig">LUNZERA · SHOP APP · BOARD 01</span>
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>LUNZERA — تصميم تطبيق الإدارة</title>
+<link rel="stylesheet" href="assets/mockup.css">
+<style>
+  .orderRow{display:flex;align-items:flex-start;gap:9px;padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04)}
+  .orderRow .num{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:9px;font-weight:800;
+    color:#F7E7C4;background:rgba(233,203,119,.12);border:1px solid rgba(233,203,119,.26);flex:0 0 auto}
+  .sheetItem{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+  .sheetItem:last-child{border-bottom:none}
+  .sheetItem .ci{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(226,58,127,.14);color:#F7AFCB;border:1px solid rgba(226,58,127,.24);flex:0 0 auto}
+  .barRow{display:flex;align-items:center;gap:8px;margin-top:7px}
+  .barRow .lab{font-size:9.5px;color:#C6B9D3;width:52px;flex:0 0 auto}
+  .barRow .track{flex:1;height:7px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}
+  .barRow .track i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#E9CB77,#E23A7F)}
+  .barRow .val{font-size:9.5px;font-weight:800;color:#EDD9B4;width:26px;text-align:left}
+  .tabsline{display:flex;gap:6px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:8px}
+  .tabsline span{font-size:10.5px;font-weight:700;color:#8F82A0;padding:4px 2px}
+  .tabsline span.on{color:#F7E7C4;border-bottom:2px solid #E9CB77}
+</style>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4V8z"/><path d="M4 8l8 4 8-4M12 12v8"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 15V10a6 6 0 10-12 0v5l-1.5 2.5h15L18 15z"/><path d="M10 20a2 2 0 004 0"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14a8 8 0 11-9.5-9.5A7 7 0 0020 14z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 10-2.6 5.9"/><path d="M20 6v5h-5"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11H6.2L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><path d="M3.5 18c.6-2.8 2.8-4.4 5.5-4.4S14 15.2 14.6 18"/><circle cx="17" cy="10" r="2.2"/><path d="M15.5 17.6c.3-2 1.7-3.2 3.5-3.2"/></symbol>
+  <symbol id="i-badge" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="3"/><circle cx="12" cy="10" r="2.4"/><path d="M8.5 16.5c.6-1.6 1.9-2.4 3.5-2.4s2.9.8 3.5 2.4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4V5z"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 12.5V5h7.5L20 13.5 13.5 20 4 12.5z"/><circle cx="8.4" cy="8.4" r="1.1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M14 7l-5 5 5 5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 6 6 3-6 3-2 6-2-6-6-3 6-3 2-6z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3l9-16z"/><path d="M12 10v4M12 17h.01"/></symbol>
+</svg>
+
+<div class="board">
+  <div class="orb g"></div><div class="orb p"></div><div class="ring r1"></div><div class="ring r2"></div>
+
+  <header class="bhead">
+    <div>
+      <div class="brandline">
+        <div class="logo">L</div>
+        <div class="brandword">L<span>✦</span>NZERA</div>
+        <div class="kicker">ADMIN APP · OPERATIONS</div>
+      </div>
+      <h1 class="bh">تطبيق الإدارة — متابعة المتجر من الجوال</h1>
+      <p class="bsub">شاشات الإدارة المحمولة بنفس بنية المشروع: لوحة مؤشرات تجمع الطلبات والمبيعات والعملاء والمخزون، قائمة طلبات مع البحث والتصفية وتحديث الحالة، وقائمة «المزيد» التي تفتح المنتجات والتصنيفات والعملاء والموظفين والمسنجر مع اقتراح ردود بالذكاء الاصطناعي.</p>
+      <div class="crumbs">
+        <span class="tag">Flutter · Admin &amp; Staff</span>
+        <span class="tag rose">تحديث الحالة والدفع</span>
+        <span class="tag teal">تنبيه مخزون ≤ ٥</span>
+        <span class="tag">نقاط ولاء العملاء</span>
+      </div>
+    </div>
+    <div class="bmeta">
+      <div class="ver">DESIGN BOARD / 03</div>
+      <span class="pill"><i class="dot"></i> DashboardPage · OrdersPage</span>
+      <span class="pill">وضع ليلي · Dark Luxe</span>
+    </div>
+  </header>
+
+  <div class="stage">
+
+    <!-- 1. DASHBOARD -->
+    <div class="shotwrap">
+      <div class="phone anim">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="sbar"><span>9:41</span><span class="sicons"><i></i><i></i><i class="b"></i></span></div>
+          <div class="appbar">
+            <div class="title">LUNZERA <span class="star">✦</span></div>
+            <div class="acts"><svg class="ic"><use href="#i-bell"/></svg><svg class="ic"><use href="#i-moon"/></svg><svg class="ic"><use href="#i-refresh"/></svg></div>
+          </div>
+
+          <div class="scroll" style="gap:9px;padding-top:4px">
+            <div class="between">
+              <div>
+                <div class="h6" style="font-size:15px">صباح الخير، مالك النظام</div>
+                <div class="muted" style="margin-top:2px">ملخص أداء المتجر · اليوم</div>
+              </div>
+              <span class="pillc gold"><i class="dot" style="width:5px;height:5px"></i> متصل</span>
+            </div>
+
+            <div class="card tight" style="border-color:rgba(233,203,119,.3);background:linear-gradient(120deg,rgba(226,58,127,.14),rgba(233,203,119,.12))">
+              <div class="between">
+                <div class="muted">قيمة الطلبات هذا الشهر</div>
+                <span class="pillc gold">+١٢٪</span>
+              </div>
+              <div class="money" style="font-size:20px;font-weight:900;margin-top:3px;color:#F8E7C6">48,240.500 <span style="font-size:10px;font-weight:600;color:#CFB99C">د.ل</span></div>
+              <div class="bars" style="height:34px">
+                <i style="height:38%"></i><i style="height:57%"></i><i style="height:44%"></i><i class="hi" style="height:88%"></i><i style="height:66%"></i><i style="height:52%"></i><i style="height:74%"></i>
+              </div>
+              <div class="between" style="margin-top:5px"><span class="muted" style="font-size:8.5px">السبت</span><span class="muted" style="font-size:8.5px">اليوم</span></div>
+            </div>
+
+            <div class="grid2" style="gap:7px">
+              <div class="stat" style="padding:8px 9px"><div class="l">إجمالي الطلبات</div><div class="v gold money">1,284</div><div class="d">+٣٨ اليوم</div></div>
+              <div class="stat" style="padding:8px 9px"><div class="l">طلبات قيد الانتظار</div><div class="v rose money">14</div><div class="d">تحتاج تأكيد</div></div>
+              <div class="stat" style="padding:8px 9px"><div class="l">إيرادات المسلّمة</div><div class="v teal money">31,915</div><div class="d">هذا الشهر</div></div>
+              <div class="stat" style="padding:8px 9px"><div class="l">العملاء</div><div class="v money">862</div><div class="d">+٩ جدد هذا الأسبوع</div></div>
+            </div>
+
+            <div class="card tight">
+              <div class="between" style="margin-bottom:2px">
+                <div class="h7">حالة الطلبات</div>
+                <span class="muted">مباشر</span>
+              </div>
+              <div class="barRow"><span class="lab">قيد التجهيز</span><span class="track"><i style="width:72%"></i></span><span class="val">28</span></div>
+              <div class="barRow"><span class="lab">جاهز</span><span class="track"><i style="width:48%"></i></span><span class="val">19</span></div>
+              <div class="barRow"><span class="lab">في الطريق</span><span class="track"><i style="width:61%"></i></span><span class="val">24</span></div>
+              <div class="barRow"><span class="lab">مسلّم</span><span class="track"><i style="width:92%"></i></span><span class="val">136</span></div>
+            </div>
+
+            <div class="card tight" style="border-color:rgba(224,160,58,.32);background:rgba(224,160,58,.08)">
+              <div class="row" style="gap:9px">
+                <svg class="ic" style="width:15px;height:15px;color:#F0C27A"><use href="#i-alert"/></svg>
+                <div style="flex:1">
+                  <div class="small" style="font-weight:700;color:#FBE4B8">٧ متغيرات منخفضة المخزون</div>
+                  <div class="muted">عباية حرير — M · حقيبة جلد — أسود</div>
+                </div>
+                <span class="pillc warn">مراجعة</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="tabbar">
+            <div class="t on"><svg class="ic"><use href="#i-dash"/></svg>الرئيسية</div>
+            <div class="t"><svg class="ic"><use href="#i-receipt"/></svg>الطلبات</div>
+            <div class="t"><svg class="ic"><use href="#i-box"/></svg>المخزون</div>
+            <div class="t"><svg class="ic"><use href="#i-menu"/></svg>المزيد</div>
+          </div>
+        </div>
+      </div>
+      <div class="shotlabel"><span class="num">١</span> لوحة التحكم · <b>مؤشرات + نشاط + تنبيهات</b></div>
+    </div>
+
+    <!-- 2. ORDERS -->
+    <div class="shotwrap">
+      <div class="phone anim d1">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="sbar"><span>9:41</span><span class="sicons"><i></i><i></i><i class="b"></i></span></div>
+          <div class="appbar">
+            <div class="title">الطلبات</div>
+            <div class="acts"><svg class="ic"><use href="#i-search"/></svg><svg class="ic"><use href="#i-refresh"/></svg></div>
+          </div>
+
+          <div class="scroll">
+            <div class="field"><svg class="ic" style="width:15px;height:15px"><use href="#i-search"/></svg> بحث بالاسم أو الهاتف أو رقم الطلب</div>
+
+            <div class="chips">
+              <span class="chip on">الكل</span><span class="chip">قيد الانتظار</span><span class="chip">قيد التجهيز</span><span class="chip">في الطريق</span>
+            </div>
+
+            <div class="tabsline"><span class="on">الطلبات</span><span>المدفوعات</span><span>المرتجعات</span></div>
+
+            <div class="orderRow">
+              <div class="num">#10428</div>
+              <div style="flex:1">
+                <div class="between"><div class="h7">سارة عبدالله</div><span class="pillc rose">خرج للتوصيل</span></div>
+                <div class="muted" style="margin-top:2px">اليوم · 12:48 · ٣ منتجات</div>
+                <div class="between" style="margin-top:6px">
+                  <span class="price money">567.600 <span class="cur">د.ل</span></span>
+                  <span class="pillc gold">تحديث الحالة</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="orderRow" style="border-color:rgba(233,203,119,.28)">
+              <div class="num">#10431</div>
+              <div style="flex:1">
+                <div class="between"><div class="h7">منى الفيتوري</div><span class="pillc gold">قيد الانتظار</span></div>
+                <div class="muted" style="margin-top:2px">اليوم · 12:55 · منتج واحد</div>
+                <div class="between" style="margin-top:6px">
+                  <span class="price money">189.000 <span class="cur">د.ل</span></span>
+                  <div class="row" style="gap:5px"><span class="pillc teal">تأكيد</span><span class="pillc danger">إلغاء</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="orderRow">
+              <div class="num">#10425</div>
+              <div style="flex:1">
+                <div class="between"><div class="h7">عائلة الشريف</div><span class="pillc">قيد التجهيز</span></div>
+                <div class="muted" style="margin-top:2px">اليوم · 11:20 · ٤ منتجات · دفع عند الاستلام</div>
+                <div class="between" style="margin-top:6px">
+                  <span class="price money">742.000 <span class="cur">د.ل</span></span>
+                  <span class="pillc">جاهز للتوصيل</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="orderRow">
+              <div class="num">#10419</div>
+              <div style="flex:1">
+                <div class="between"><div class="h7">أمل بن سعيد</div><span class="pillc teal">تم التسليم</span></div>
+                <div class="muted" style="margin-top:2px">اليوم · 10:42 · مدفوع</div>
+                <div class="between" style="margin-top:6px">
+                  <span class="price money">249.000 <span class="cur">د.ل</span></span>
+                  <span class="pillc">عرض التفاصيل</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tabbar">
+            <div class="t"><svg class="ic"><use href="#i-dash"/></svg>الرئيسية</div>
+            <div class="t on"><svg class="ic"><use href="#i-receipt"/></svg>الطلبات</div>
+            <div class="t"><svg class="ic"><use href="#i-box"/></svg>المخزون</div>
+            <div class="t"><svg class="ic"><use href="#i-menu"/></svg>المزيد</div>
+          </div>
+        </div>
+      </div>
+      <div class="shotlabel"><span class="num">٢</span> الطلبات · <b>بحث + تصفية + انتقالات الحالة</b></div>
+    </div>
+
+    <!-- 3. MORE + INBOX -->
+    <div class="shotwrap">
+      <div class="phone anim d2">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="sbar"><span>9:41</span><span class="sicons"><i></i><i></i><i class="b"></i></span></div>
+          <div class="appbar">
+            <div class="title">المزيد</div>
+            <div class="acts"><span class="pillc rose">٥ محادثات جديدة</span></div>
+          </div>
+
+          <div class="scroll">
+            <div class="card tight">
+              <div class="h7" style="margin-bottom:4px">إدارة المتجر</div>
+              <div class="sheetItem"><div class="ci"><svg class="ic" style="width:14px;height:14px"><use href="#i-bag"/></svg></div>
+                <div style="flex:1"><div class="small" style="color:#EADFEF;font-weight:700">المنتجات</div><div class="muted">إضافة وتعديل المنتجات والصور</div></div>
+                <svg class="ic" style="width:13px;height:13px;color:#7F7389"><use href="#i-chev"/></svg></div>
+              <div class="sheetItem"><div class="ci"><svg class="ic" style="width:14px;height:14px"><use href="#i-tag"/></svg></div>
+                <div style="flex:1"><div class="small" style="color:#EADFEF;font-weight:700">التصنيفات</div><div class="muted">تنظيم الأقسام والكوبونات</div></div>
+                <svg class="ic" style="width:13px;height:13px;color:#7F7389"><use href="#i-chev"/></svg></div>
+              <div class="sheetItem"><div class="ci"><svg class="ic" style="width:14px;height:14px"><use href="#i-users"/></svg></div>
+                <div style="flex:1"><div class="small" style="color:#EADFEF;font-weight:700">العملاء</div><div class="muted">ملفات العملاء ونقاط الولاء</div></div>
+                <svg class="ic" style="width:13px;height:13px;color:#7F7389"><use href="#i-chev"/></svg></div>
+              <div class="sheetItem"><div class="ci"><svg class="ic" style="width:14px;height:14px"><use href="#i-badge"/></svg></div>
+                <div style="flex:1"><div class="small" style="color:#EADFEF;font-weight:700">الموظفون</div><div class="muted">الحسابات والصلاحيات</div></div>
+                <svg class="ic" style="width:13px;height:13px;color:#7F7389"><use href="#i-chev"/></svg></div>
+            </div>
+
+            <div class="card tight" style="border-color:rgba(226,58,127,.28);background:rgba(226,58,127,.07)">
+              <div class="between" style="margin-bottom:6px">
+                <div class="h7">المسنجر</div>
+                <span class="pillc rose"><i class="dot" style="width:5px;height:5px;background:#F7AFCB"></i> وارد</span>
+              </div>
+              <div class="between" style="margin-bottom:6px">
+                <div class="row" style="gap:7px"><div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(140deg,#E23A7F,#8E1B4E);display:grid;place-items:center;font-size:10px;font-weight:800">س</div>
+                  <div><div class="small" style="font-weight:700">سارة عبدالله</div><div class="muted">متى يوصل طلبي؟</div></div></div>
+                <span class="muted" style="font-size:8.5px">الآن</span>
+              </div>
+              <div class="hr"></div>
+              <div class="card tight" style="margin-top:7px;background:rgba(255,255,255,.05)">
+                <div class="row" style="gap:6px;margin-bottom:4px"><svg class="ic" style="width:12px;height:12px;color:#E9CB77"><use href="#i-spark"/></svg><span class="small" style="color:#EBDCBC;font-weight:700">اقتراح رد بالذكاء الاصطناعي</span></div>
+                <div class="muted" style="line-height:1.9">أهلاً سارة 🌸 طلبك #10428 خرج للتوصيل الآن، المتوقع خلال ٦ دقائق. يمكنك متابعة موقع المندوب من صفحة «تتبّع الطلب».</div>
+                <div class="row" style="gap:6px;margin-top:8px"><span class="btn gold sm" style="flex:1">إرسال</span><span class="btn ghost sm" style="flex:0 0 60px">تعديل</span></div>
+              </div>
+            </div>
+
+            <div class="card tight between">
+              <div class="row" style="gap:9px">
+                <svg class="ic" style="width:15px;height:15px;color:#F3DCA8"><use href="#i-spark"/></svg>
+                <div><div class="small" style="font-weight:700;color:#EADFEF">إعدادات المظهر</div><div class="muted">١٩ قالباً جاهزاً · نشر فوري</div></div>
+              </div>
+              <span class="pillc gold">Luxe</span>
+            </div>
+          </div>
+
+          <div class="tabbar">
+            <div class="t"><svg class="ic"><use href="#i-dash"/></svg>الرئيسية</div>
+            <div class="t"><svg class="ic"><use href="#i-receipt"/></svg>الطلبات</div>
+            <div class="t"><svg class="ic"><use href="#i-box"/></svg>المخزون</div>
+            <div class="t on"><svg class="ic"><use href="#i-menu"/></svg>المزيد</div>
+          </div>
+        </div>
+      </div>
+      <div class="shotlabel"><span class="num">٣</span> المزيد والمسنجر · <b>اقتراح رد AI</b></div>
+    </div>
+
+  </div>
+
+  <div class="legend">
+    <div class="card"><i class="dot" style="background:#E9CB77"></i> يقرأ من /admin/dashboard و/admin/orders و/admin/inventory</div>
+    <div class="card"><i class="dot"></i> صلاحيات admin و staff فقط</div>
+    <div class="card"><i class="dot" style="background:#E23A7F"></i> تحديث الحالة والدفع مع تأكيد قبل التنفيذ</div>
+  </div>
+
+  <div class="foot"><span>LUNZERA · ADMIN APP · DESIGN BOARD 03</span><span>LTR NUMBERS · RTL LAYOUT</span></div>
+</div>
+</body>
+</html>

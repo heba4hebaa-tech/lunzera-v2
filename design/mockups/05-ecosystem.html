@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>LUNZERA — خريطة الترابط بين التطبيقات والموقع</title>
+<link rel="stylesheet" href="assets/mockup.css">
+<style>
+  .stage-fixed{position:relative;width:1460px;height:700px;margin:10px auto 0}
+  .node{position:absolute;border-radius:18px;padding:13px 14px;border:1px solid rgba(255,255,255,.1);
+    background:linear-gradient(160deg,rgba(30,24,38,.96),rgba(18,14,26,.96));backdrop-filter:blur(6px);
+    box-shadow:0 30px 60px -40px #000}
+  .node .nt{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800}
+  .node .ni2{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:0 0 auto}
+  .node .nd{font-size:9.5px;color:#A99CB8;line-height:1.8;margin-top:5px}
+  .node .nf{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+  .f{font-size:8.5px;border-radius:999px;padding:3px 7px;border:1px solid rgba(255,255,255,.12);color:#C6B9D3;background:rgba(255,255,255,.04)}
+  .hub{position:absolute;left:588px;top:262px;width:284px;height:176px;border-radius:24px;padding:16px;text-align:center;
+    border:1px solid rgba(233,203,119,.45);
+    background:linear-gradient(150deg,rgba(233,203,119,.16),rgba(226,58,127,.14) 55%,rgba(24,18,34,.96));
+    box-shadow:0 0 0 1px rgba(226,58,127,.18),0 40px 80px -50px #000}
+  .hub .hl{font-size:10px;letter-spacing:.2em;color:#D8C6A4}
+  .hub .hh{font-size:19px;font-weight:900;margin-top:2px;color:#FBF0DC}
+  .hub .hs{font-size:9.5px;color:#C6B4C6;margin-top:4px;line-height:1.8}
+  .hub .py{display:flex;gap:4px;justify-content:center;margin-top:9px;flex-wrap:wrap}
+  .hub .py span{font-size:8.5px;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.16);color:#E9D9BE}
+  .link{stroke:rgba(233,203,119,.55);stroke-width:1.4;fill:none}
+  .link.pink{stroke:rgba(226,58,127,.55)}
+  .link.teal{stroke:rgba(47,191,143,.5)}
+  .link.dash{stroke-dasharray:6 7}
+  .lnk-lbl{font-size:9px;fill:#BCACC8;font-family:'Tajawal',sans-serif;direction:ltr;text-anchor:middle}
+  .flowbar{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+  .st{display:flex;flex-direction:column;gap:3px;align-items:center;min-width:118px;padding:9px 8px;border-radius:13px;
+    border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035)}
+  .st b{font-size:9.5px;color:#EDE3F1;font-weight:800}
+  .st span{font-size:8px;color:#8C7F97}
+  .st .who{font-size:7.5px;padding:2px 6px;border-radius:999px;margin-top:2px}
+  .who.shop{background:rgba(226,58,127,.16);color:#FBD2E1;border:1px solid rgba(226,58,127,.3)}
+  .who.admin{background:rgba(233,203,119,.14);color:#F7E7C4;border:1px solid rgba(233,203,119,.3)}
+  .who.cour{background:rgba(47,191,143,.14);color:#BDF3DF;border:1px solid rgba(47,191,143,.3)}
+  .arrow{color:#6F637D;font-size:12px}
+</style>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11H6.2L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-web" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20h6M12 17v3"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 7h10v9H3zM13 11h4l3 3v2h-7z"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 010-8 5.5 5.5 0 0110.4 1.6A3.4 3.4 0 0117 18H7z"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4V5z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 6 6 3-6 3-2 6-2-6-6-3 6-3 2-6z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 15V10a6 6 0 10-12 0v5l-1.5 2.5h15L18 15z"/><path d="M10 20a2 2 0 004 0"/></symbol>
+</svg>
+
+<div class="board">
+  <div class="orb g"></div><div class="orb p"></div><div class="ring r1"></div><div class="ring r2"></div>
+
+  <header class="bhead">
+    <div>
+      <div class="brandline">
+        <div class="logo">L</div>
+        <div class="brandword">L<span>✦</span>NZERA</div>
+        <div class="kicker">SYSTEM MAP · INTEGRATIONS</div>
+      </div>
+      <h1 class="bh">خريطة الترابط — تطبيق واحد للنظام كله</h1>
+      <p class="bsub">كيف تتصل التطبيقات الأربعة والموقع عبر API واحد: المتجر ينشئ الطلب، الإدارة تؤكده وتجهّزه، المندوب يستلمه ويوصلّه مع مشاركة الموقع وOTP، والعميل يتابع كل خطوة. نفس قاعدة البيانات والتخزين وقنوات التواصل والإشعارات والمظهر المنشور.</p>
+      <div class="crumbs">
+        <span class="tag">/api موحّد</span>
+        <span class="tag rose">JWT + أدوار</span>
+        <span class="tag teal">حالات الطلب</span>
+        <span class="tag">PostgreSQL · S3/R2</span>
+      </div>
+    </div>
+    <div class="bmeta">
+      <div class="ver">DESIGN BOARD / 05</div>
+      <span class="pill"><i class="dot"></i> ترابط فعلي من المصدر</span>
+      <span class="pill">REST · Realtime tracking</span>
+    </div>
+  </header>
+
+  <div class="stage-fixed">
+    <svg style="position:absolute;inset:0;width:1460px;height:700px" viewBox="0 0 1460 700" fill="none">
+      <!-- shop → hub -->
+      <path class="link" d="M1122 130 C 1020 150, 950 250, 872 300"/>
+      <text class="lnk-lbl" x="986" y="242">REST · Bearer token</text>
+      <text class="lnk-lbl" x="986" y="256" style="fill:#8C7F97;font-size:8.5px">/orders /cart /favorites</text>
+      <!-- admin app → hub -->
+      <path class="link" d="M338 130 C 440 150, 512 250, 590 300"/>
+      <text class="lnk-lbl" x="470" y="242">/admin/dashboard</text>
+      <text class="lnk-lbl" x="470" y="256" style="fill:#8C7F97;font-size:8.5px">/admin/orders /inventory</text>
+      <!-- courier → hub -->
+      <path class="link teal" d="M338 574 C 440 552, 512 456, 590 408"/>
+      <text class="lnk-lbl" x="466" y="470">/courier/jobs · /location</text>
+      <text class="lnk-lbl" x="466" y="484" style="fill:#8C7F97;font-size:8.5px;direction:rtl">تحديث الحالة كل خطوة</text>
+      <!-- web → hub -->
+      <path class="link" d="M1122 574 C 1020 552, 950 456, 872 408"/>
+      <text class="lnk-lbl" x="995" y="470" style="direction:rtl">إدارة كاملة · تقارير</text>
+      <text class="lnk-lbl" x="995" y="484" style="fill:#8C7F97;font-size:8.5px">/api/design-settings</text>
+      <!-- external services → hub -->
+      <path class="link dash pink" d="M730 200 L730 262"/>
+      <text class="lnk-lbl" x="768" y="232">Webhooks · Push</text>
+      <!-- hub → data -->
+      <path class="link dash" d="M730 438 L730 500"/>
+      <text class="lnk-lbl" x="768" y="470" style="direction:rtl">قراءة / كتابة</text>
+      <!-- shop ↔ courier tracking (live) -->
+      <path class="link dash teal" d="M126 210 C 126 330, 190 350, 190 490" opacity=".0"/>
+    </svg>
+
+    <!-- EXTERNAL -->
+    <div class="node" style="left:590px;top:34px;width:280px;height:150px">
+      <div class="nt"><div class="ni2" style="background:rgba(233,203,119,.14);color:#F3D9A2"><svg class="ic" style="width:15px;height:15px"><use href="#i-msg"/></svg></div> قنوات ومصادر خارجية</div>
+      <div class="nd">Messenger · WhatsApp · Instagram Direct تُجمع في صندوق واحد، مع إشعارات Push وإشعارات التطبيقات، ومساعد AI يكتب المسودات فقط.</div>
+      <div class="nf"><span class="f">Webhooks موقّعة</span><span class="f">Firebase Push</span><span class="f">OpenAI drafts</span></div>
+    </div>
+
+    <!-- SHOP -->
+    <div class="node" style="left:1122px;top:34px;width:300px;height:190px">
+      <div class="nt"><div class="ni2" style="background:rgba(226,58,127,.16);color:#F7AFCB"><svg class="ic" style="width:15px;height:15px"><use href="#i-bag"/></svg></div> تطبيق المتجر · Shop</div>
+      <div class="nd">العميل يتصفّح، يضيف للسلة، يدفع، يتابع الطلب مباشرة، يقيّم، يطلب مرتجعاً، ويجمع نقاط الولاء.</div>
+      <div class="nf"><span class="f">Flutter</span><span class="f">تتبّع + خريطة</span><span class="f">OTP تسليم</span><span class="f">عروض وبانرات</span></div>
+    </div>
+
+    <!-- ADMIN APP -->
+    <div class="node" style="left:34px;top:34px;width:304px;height:190px">
+      <div class="nt"><div class="ni2" style="background:rgba(233,203,119,.14);color:#F3D9A2"><svg class="ic" style="width:15px;height:15px"><use href="#i-dash"/></svg></div> تطبيق الإدارة · Mobile</div>
+      <div class="nd">متابعة من الجوال: مؤشرات، طلبات وتحديث حالتها ودفعها، مخزون، منتجات، تصنيفات، عملاء وموظفون، ومسنجر.</div>
+      <div class="nf"><span class="f">admin / staff</span><span class="f">مخزون ≤ ٥</span><span class="f">ولاء</span></div>
+    </div>
+
+    <!-- HUB -->
+    <div class="hub">
+      <div class="hl">SINGLE API</div>
+      <div class="hh">LUNZERA API ✦</div>
+      <div class="hs">مصادقة JWT · أدوار وصلاحيات<br>إصدار الرموز · منع التكرار · Idempotency</div>
+      <div class="py"><span>/auth</span><span>/products</span><span>/orders</span><span>/courier</span><span>/admin</span><span>/design</span></div>
+    </div>
+
+    <!-- COURIER -->
+    <div class="node" style="left:34px;top:490px;width:304px;height:190px">
+      <div class="nt"><div class="ni2" style="background:rgba(47,191,143,.14);color:#8EEBD0"><svg class="ic" style="width:15px;height:15px"><use href="#i-truck"/></svg></div> تطبيق المندوب · Delivery</div>
+      <div class="nd">يستلم المهمة، يشارك موقعه كل ٢٠ ثانية، يغيّر الحالة، يبلّغ الوصول، ويثبت التسليم بالرمز والصورة.</div>
+      <div class="nf"><span class="f">Geolocator</span><span class="f">FlutterMap</span><span class="f">سجل التحصيل</span></div>
+    </div>
+
+    <!-- WEB -->
+    <div class="node" style="left:1122px;top:490px;width:300px;height:190px">
+      <div class="nt"><div class="ni2" style="background:rgba(233,203,119,.14);color:#F3D9A2"><svg class="ic" style="width:15px;height:15px"><use href="#i-web"/></svg></div> لوحة الإدارة · Web</div>
+      <div class="nd">المركز الكامل: طلبات ومرتجعات، كتالوج ووسائط، فريق وأدوار، صندوق موحّد، تسويق، مظهر، تقارير وسجل تدقيق.</div>
+      <div class="nf"><span class="f">Next.js</span><span class="f">١٩ قالب مظهر</span><span class="f">تقارير</span></div>
+    </div>
+
+    <!-- DATA -->
+    <div class="node" style="left:566px;top:500px;width:328px;height:150px">
+      <div class="nt"><div class="ni2" style="background:rgba(155,107,255,.16);color:#CDB6FF"><svg class="ic" style="width:15px;height:15px"><use href="#i-db"/></svg></div> البيانات والتخزين</div>
+      <div class="nd">PostgreSQL لكل الحسابات والطلبات والمخزون والولاء، وS3/R2 لصور المنتجات والوسائط عبر روابط رفع مؤقتة.</div>
+      <div class="nf"><span class="f">PostgreSQL</span><span class="f">S3 / R2</span><span class="f">نسخ احتياطي</span></div>
+    </div>
+
+    <!-- floating badge -->
+    <div class="node anim" style="left:1206px;top:262px;width:220px;padding:10px 12px;border-color:rgba(47,191,143,.35);background:rgba(47,191,143,.08)">
+      <div class="nt" style="font-size:10.5px"><span class="dot"></span> مزامنة مباشرة</div>
+      <div class="nd" style="margin-top:3px">موقع المندوب يظهر للعميل داخل شاشة التتبّع أثناء «خرج للتوصيل».</div>
+    </div>
+  </div>
+
+  <div style="max-width:1460px;margin:16px auto 0">
+    <div class="between" style="margin-bottom:8px">
+      <div class="h6">رحلة الطلب — من الشراء إلى التسليم</div>
+      <span class="muted">كل خطوة تُكتب في الـ API وتظهر فوراً في التطبيقات الأخرى</span>
+    </div>
+    <div class="flowbar">
+      <div class="st"><b>الطلب أُنشئ</b><span>#10428 · 567.600 د.ل</span><span class="who shop">المتجر</span></div>
+      <span class="arrow">←</span>
+      <div class="st"><b>تم التأكيد</b><span>مراجعة واعتماد</span><span class="who admin">الإدارة</span></div>
+      <span class="arrow">←</span>
+      <div class="st"><b>قيد التجهيز</b><span>سحب من المخزون</span><span class="who admin">الإدارة</span></div>
+      <span class="arrow">←</span>
+      <div class="st"><b>جاهز للتوصيل</b><span>إسناد للمندوب</span><span class="who admin">الإدارة</span></div>
+      <span class="arrow">←</span>
+      <div class="st"><b>خرج للتوصيل</b><span>مشاركة موقع مباشرة</span><span class="who cour">المندوب</span></div>
+      <span class="arrow">←</span>
+      <div class="st"><b>تم التسليم</b><span>OTP + صورة + تحصيل</span><span class="who cour">المندوب</span></div>
+      <span class="arrow">←</span>
+      <div class="st"><b>تقييم وولاء</b><span>نقاط + مرتجع إن لزم</span><span class="who shop">المتجر</span></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="card"><i class="dot" style="background:#E23A7F"></i> المتجر لا يرى بيانات الإدارة ولا العكس — الأدوار تُفرض على الخادم</div>
+    <div class="card"><i class="dot" style="background:#E9CB77"></i> المظهر المنشور لكل تطبيق: customer · courier · admin</div>
+    <div class="card"><i class="dot" style="background:#2FBF8F"></i> تغيير أي حالة ينعكس على شاشة العميل خلال ثوانٍ</div>
+  </div>
+
+  <div class="foot"><span>LUNZERA · ECOSYSTEM MAP · DESIGN BOARD 05</span><span>SINGLE BACKEND · MULTI-CLIENT</span></div>
+</div>
+</body>
+</html>

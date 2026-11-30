@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>LUNZERA — بدائل تصميم تطبيق المندوب</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#07060B}
+body{font-family:"Segoe UI",Tahoma,sans-serif;color:#F6F1F7;-webkit-font-smoothing:antialiased}
+svg.sprite{display:none}
+.board{width:1280px;min-height:1800px;padding:38px 42px 46px;position:relative;overflow:hidden;
+ background:radial-gradient(900px 500px at 90% -6%,rgba(226,58,127,.12),transparent 60%),radial-gradient(700px 500px at 4% 104%,rgba(233,203,119,.10),transparent 62%),linear-gradient(180deg,#0B0A11,#12101A 50%,#0A0910)}
+.bhead{display:flex;justify-content:space-between;gap:26px;margin-bottom:26px;position:relative}
+.brandline{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(140deg,#FBEFC0,#D9B45A 46%,#8C6320);color:#1A1206;font-family:Georgia,serif;font-size:22px;font-weight:700;box-shadow:0 16px 30px -16px rgba(233,203,119,.75),inset 0 1px 0 rgba(255,255,255,.7)}
+.bt .n{font-family:Georgia,serif;letter-spacing:5px;font-size:16px;direction:ltr;text-align:right}
+.bt .a{font-size:9px;letter-spacing:3px;color:#A79CB0;margin-top:2px;direction:ltr;text-align:right}
+h1{font-size:29px;margin:12px 0 6px;font-weight:900;line-height:1.3}
+.grad{background:linear-gradient(100deg,#FFF6DA,#E9CB77 32%,#FF8FB8 68%,#8FF3E2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:12px;color:#BEB3C8;max-width:640px;line-height:1.85;margin:0}
+.keys{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;align-content:flex-end;max-width:440px}
+.key{font-size:10.5px;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#D8CDE4;display:flex;gap:7px;align-items:center}
+.key i{width:11px;height:11px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.grid{display:grid;grid-template-columns:repeat(3,340px);gap:36px 34px;justify-content:center;position:relative}
+.cap{margin-top:9px;font-size:11px;color:#CFC4DA;display:flex;gap:8px;align-items:center}
+.cap .num{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:9.5px;font-weight:800;color:#E9CB77;background:rgba(233,203,119,.13);border:1px solid rgba(233,203,119,.32)}
+.cap .note{margin-right:auto;font-size:9px;color:#7E7389}
+.phone{width:340px;height:700px;border-radius:48px;padding:9px;position:relative;
+ background:linear-gradient(155deg,#4B4358,#15121D 36%,#2E2739 68%,#0C0A12);
+ box-shadow:0 52px 90px -42px #000,0 0 0 1px rgba(255,255,255,.09),inset 0 1px 1px rgba(255,255,255,.42),inset 0 -2px 4px rgba(0,0,0,.65)}
+.screen{--bg:#0D0A12;--tx:#F7F1F8;--mut:#A79CB0;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.10);--field:rgba(255,255,255,.05);--chip:rgba(255,255,255,.07);--navbg:rgba(20,16,26,.95);--acc:#E23A7F;--gold:#E9CB77;--ok:#3ED9BF;
+ --btn:linear-gradient(140deg,#FF8FBE,#D42A73 48%,#8E1B4E);--btntx:#FFFFFF;--ph1:#F3B7CB;--ph2:#B8446A;
+ height:100%;border-radius:40px;overflow:hidden;display:flex;flex-direction:column;position:relative;background:var(--bg);color:var(--tx);font-size:11px}
+.screen.sA{--bg:#FFF6F9;--tx:#33202A;--mut:#967885;--card:#FFFFFF;--line:rgba(184,68,106,.16);--field:#FFFFFF;--chip:rgba(196,92,124,.10);--navbg:#FFFFFF;--acc:#BE4E74;
+ --btn:linear-gradient(140deg,#E092AB,#BE4E74);--btntx:#FFFFFF;--ph1:#F3B7CB;--ph2:#B8446A}
+.screen.sB{--bg:#0C1915;--tx:#F2FFF9;--mut:#9FBBB0;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.11);--field:rgba(255,255,255,.07);--chip:rgba(32,168,121,.14);--navbg:rgba(12,22,18,.96);--acc:#20A879;--gold:#D4AF37;
+ --btn:linear-gradient(140deg,#F6E7B4,#D9B45A 46%,#A87C2A);--btntx:#141006;--ph1:#8FE6D6;--ph2:#157A5C}
+.screen.sC{--bg:#FFF9F0;--tx:#3B2A1A;--mut:#97836B;--card:#FFFFFF;--line:rgba(226,96,58,.18);--field:#FFFFFF;--chip:rgba(226,96,58,.10);--navbg:#FFFFFF;--acc:#D2603A;--gold:#B0802F;
+ --btn:linear-gradient(140deg,#FFC9A3,#E2603A 50%,#B03A1E);--btntx:#FFFFFF;--ph1:#FFD9AD;--ph2:#E2603A}
+.screen.sA .card,.screen.sC .card{box-shadow:0 12px 24px -18px rgba(90,40,60,.45)}
+.screen::after{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);width:88px;height:19px;border-radius:999px;background:#050409;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);z-index:6}
+.screen.sA::after,.screen.sC::after{background:#EFE7DC;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sb{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 19px;font-size:8.5px;font-weight:700}
+.body{flex:1;padding:4px 14px 0;display:flex;flex-direction:column;gap:8px;overflow:hidden;position:relative}
+.row{display:flex;align-items:center;gap:7px}
+.between{justify-content:space-between}
+.col{display:flex;flex-direction:column}
+.g3{gap:3px}.g5{gap:5px}.g7{gap:7px}
+.h{font-size:14px;font-weight:900;letter-spacing:-.2px}
+.h2{font-size:11px;font-weight:800}
+.t{font-size:9.5px}
+.s{font-size:8.4px;color:var(--mut);line-height:1.6}
+.xs{font-size:7.4px;color:var(--mut);line-height:1.5}
+.acc{color:var(--acc);font-weight:800}
+.goldt{color:var(--gold);font-weight:800}
+.okc{color:var(--ok);font-weight:800}
+.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 26px -20px rgba(0,0,0,.5)}
+.p9{padding:9px}.p11{padding:11px}.p13{padding:13px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;border-radius:12px;font-size:10px;font-weight:800;background:var(--btn);color:var(--btntx);box-shadow:0 12px 22px -14px rgba(0,0,0,.5)}
+.btn.gold{background:linear-gradient(140deg,#FCF1C6,#D9B45A 46%,#AF7F2B);color:#1A1206}
+.btn.ghost{background:var(--chip);border:1px solid var(--line);color:var(--tx);box-shadow:none}
+.btn.sm{height:26px;border-radius:9px;font-size:8.5px}
+.btn.block{width:100%}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:7.6px;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--chip);border:1px solid var(--line);color:var(--tx);white-space:nowrap}
+.chip.on{background:var(--btn);color:var(--btntx);border-color:transparent}
+.chip.g{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 40%,transparent);background:color-mix(in srgb,var(--gold) 13%,transparent)}
+.chip.t{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.chip.r{color:#E0576B;border-color:rgba(224,87,107,.4);background:rgba(224,87,107,.13)}
+.ic{width:27px;height:27px;border-radius:9px;display:grid;place-items:center;background:var(--chip);border:1px solid var(--line);color:var(--tx);flex:none}
+.ic.lg{width:38px;height:38px;border-radius:13px}
+.i{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic.lg .i{width:17px;height:17px}
+.field{height:32px;border-radius:11px;background:var(--field);border:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:8.4px;color:var(--mut)}
+.nav{position:absolute;left:12px;right:12px;bottom:11px;height:48px;border-radius:17px;display:flex;align-items:center;justify-content:space-around;background:var(--navbg);border:1px solid var(--line);box-shadow:0 18px 30px -18px rgba(0,0,0,.7);backdrop-filter:blur(12px);z-index:5}
+.nav .it{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:6.8px;color:var(--mut);font-weight:600}
+.nav .it.on{color:var(--acc);font-weight:800}
+.nav .fab{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;margin-top:-16px;background:var(--btn);color:var(--btntx);box-shadow:0 14px 24px -12px rgba(0,0,0,.6)}
+.screen:has(.nav) .body{padding-bottom:60px}
+.bottombar{position:absolute;left:12px;right:12px;bottom:11px;background:var(--navbg);border:1px solid var(--line);border-radius:17px;padding:8px;display:flex;gap:8px;align-items:center;box-shadow:0 18px 30px -18px rgba(0,0,0,.7);z-index:5}
+.screen:has(.bottombar) .body{padding-bottom:62px}
+.av{width:31px;height:31px;border-radius:11px;display:grid;place-items:center;font-size:10px;font-weight:800;background:var(--btn);color:var(--btntx);flex:none}
+.av.gold{background:linear-gradient(140deg,#F9E9B8,#C39A45);color:#1A1206}
+.stat{flex:1;display:flex;flex-direction:column;gap:2px;align-items:center;background:var(--chip);border:1px solid var(--line);border-radius:13px;padding:8px 4px}
+.stat b{font-size:15px;font-weight:900}
+.map{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);height:120px;
+ background:radial-gradient(120% 90% at 70% 0%,#20304A,#101826 55%,#0A0F18)}
+.screen.sA .map,.screen.sC .map{background:radial-gradient(120% 90% at 70% 0%,#E9E2F2,#DCD4E4 55%,#CFC6D6)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map .pin{position:absolute;width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;background:linear-gradient(140deg,#FF8FBE,#C21868);box-shadow:0 8px 14px -6px #000,inset 0 1px 0 rgba(255,255,255,.5)}
+.map .pin .i{transform:rotate(45deg);width:10px;height:10px;color:#fff;stroke-width:2.4}
+.map .pin.gold{background:linear-gradient(140deg,#FBEFC0,#C39A45)}
+.map .pin.gold .i{color:#1A1206}
+.map .live{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:5px;font-size:7px;font-weight:700;padding:4px 8px;border-radius:999px;background:rgba(10,9,15,.82);border:1px solid rgba(255,255,255,.16);color:#F7F1F8}
+.map .live .d{width:5px;height:5px;border-radius:50%;background:#3ED9BF}
+.tl{position:relative;padding-right:14px}
+.tl::before{content:"";position:absolute;right:4.5px;top:6px;bottom:6px;width:1.5px;background:linear-gradient(var(--acc),color-mix(in srgb,var(--acc) 25%,transparent))}
+.tl .st{position:relative;display:flex;gap:7px;align-items:flex-start;padding-bottom:8px}
+.tl .st:last-child{padding-bottom:0}
+.tl .dot{position:absolute;right:-14px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--card);border:1.5px solid var(--line)}
+.tl .st.done .dot{background:var(--ok);border-color:color-mix(in srgb,var(--ok) 60%,#fff);box-shadow:0 0 8px -1px var(--ok)}
+.tl .st.now .dot{background:var(--acc);border-color:#fff;box-shadow:0 0 10px var(--acc)}
+.tl .st.now .t{color:var(--acc);font-weight:800}
+.otp{display:flex;gap:5px;justify-content:center}
+.otp b{width:26px;height:31px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--chip);border:1px solid var(--line)}
+.otp b.on{border-color:var(--gold);color:var(--gold);box-shadow:0 0 12px -4px var(--gold)}
+</style>
+</head>
+<body>
+
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+ <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1.5A5.5 5.5 0 0 1 9.5 14h5A5.5 5.5 0 0 1 20 19.5V21"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 6-3 8-3 8h18s-3-2-3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+ <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 5h11v11H2z"/><path d="M13 8h4l4 4v4h-8"/><circle cx="6" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></symbol>
+ <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0"/><circle cx="12" cy="10" r="2.8"/></symbol>
+ <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.6A8.4 8.4 0 0 1 12 20a8.8 8.8 0 0 1-4-.9L3 21l1.9-5A8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.4z"/></symbol>
+ <symbol id="i-phone" viewBox="0 0 24 24"><path d="M21 16.5v2.7a1.8 1.8 0 0 1-2 1.8 17.6 17.6 0 0 1-7.7-2.7 17.3 17.3 0 0 1-5.3-5.3A17.6 17.6 0 0 1 3.3 5.3 1.8 1.8 0 0 1 5.1 3.3h2.7a1.8 1.8 0 0 1 1.8 1.5c.1.8.3 1.6.6 2.3a1.8 1.8 0 0 1-.4 1.9L8.6 10a14.4 14.4 0 0 0 5.4 5.4l1-1.2a1.8 1.8 0 0 1 1.9-.4c.7.3 1.5.5 2.3.6a1.8 1.8 0 0 1 1.8 2.1z"/></symbol>
+ <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+ <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="3"/><path d="M2.5 10h19"/><circle cx="17" cy="14.5" r="1.4"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol>
+ <symbol id="i-camera" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h6l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+ <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.6 6H14a4 4 0 0 1 0 8h-4a4 4 0 0 0 0 8h5.4"/></symbol>
+ <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></symbol>
+ <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3.5V9h-5.5"/></symbol>
+</svg>
+
+<section class="board">
+ <div class="bhead">
+  <div>
+   <div class="brandline">
+    <div class="logo">L</div>
+    <div class="bt"><div class="n">LUNZERA</div><div class="a">COURIER · DESIGN OPTIONS</div></div>
+   </div>
+   <h1>بدائل تصميم تطبيق المندوب<br><span class="grad">اختر الشكل الذي يعجبك</span></h1>
+   <p class="lede">ثلاثة أنماط كاملة لشاشات تطبيق المندوب: إحصائيات اليوم، بطاقة المهمة مع الخريطة، الخط الزمني للطلب، رمز التسليم OTP، وإثبات التسليم بصورة. الألوان تُدار من إعدادات التصميم في لوحة الإدارة.</p>
+  </div>
+  <div class="keys">
+   <div class="key"><i style="background:linear-gradient(140deg,#E092AB,#BE4E74)"></i>النمط A · وردي فاتح</div>
+   <div class="key"><i style="background:linear-gradient(140deg,#F6E7B4,#A87C2A)"></i>النمط B · زمردي داكن + ذهبي</div>
+   <div class="key"><i style="background:linear-gradient(140deg,#FFC9A3,#B03A1E)"></i>النمط C · مرجاني نهاري</div>
+  </div>
+ </div>
+
+ <div class="grid" id="grid"></div>
+</section>
+
+<template id="tpl-tasks">
+ <div class="sb"><span>٩:٤١</span><span class="row" style="gap:5px"><span>5G</span><span style="width:14px;height:7px;border:1px solid currentColor;border-radius:2px;opacity:.7"></span></span></div>
+ <div class="body">
+  <div class="row between">
+   <div class="row g5">
+    <div class="av gold">أ</div>
+    <div class="col"><span class="xs">مرحباً بك،</span><span class="t" style="font-weight:800">أحمد الطرابلسي</span></div>
+   </div>
+   <div class="row g5">
+    <div class="ic" style="position:relative"><svg class="i"><use href="#i-bell"/></svg><span style="position:absolute;top:3px;left:4px;width:5px;height:5px;border-radius:50%;background:var(--acc)"></span></div>
+    <span class="chip t">🟢 متصل</span>
+   </div>
+  </div>
+
+  <div class="row g7">
+   <div class="stat"><b class="okc">٦</b><span class="xs">مكتملة</span></div>
+   <div class="stat"><b class="acc">٣</b><span class="xs">قيد التنفيذ</span></div>
+   <div class="stat"><b>٩</b><span class="xs">مهام اليوم</span></div>
+  </div>
+
+  <div class="card p11 col" style="gap:7px;border-color:color-mix(in srgb,var(--acc) 35%,transparent)">
+   <div class="row between">
+    <div class="row g5"><span class="chip on">#١٠٢٤</span><div class="col"><span class="t" style="font-weight:800">محمد الزروق</span><span class="xs">طرابلس · حي الأندلس</span></div></div>
+    <div class="row g5"><div class="ic"><svg class="i"><use href="#i-chat"/></svg></div><div class="ic"><svg class="i"><use href="#i-phone"/></svg></div></div>
+   </div>
+   <div class="map">
+    <span class="live"><span class="d"></span>المسار مباشر الآن</span>
+    <svg viewBox="0 0 300 120" preserveAspectRatio="none">
+     <path d="M20 100 C 80 90, 90 40, 150 45 S 240 30, 275 25" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="10" stroke-linecap="round"/>
+     <path d="M20 100 C 80 90, 90 40, 150 45 S 240 30, 275 25" fill="none" stroke="#FF6FA8" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="7 8"/>
+    </svg>
+    <div class="pin gold" style="right:16px;bottom:14px"><svg class="i"><use href="#i-box"/></svg></div>
+    <div class="pin" style="left:14px;top:14px"><svg class="i"><use href="#i-pin"/></svg></div>
+   </div>
+   <div class="row between"><span class="chip g">٢٥ د.ل · رسوم التوصيل</span><span class="chip">⏱ ١١ دقيقة</span></div>
+   <div class="row g5"><div class="btn grow"><svg class="i" style="width:11px;height:11px"><use href="#i-route"/></svg>فتح الاتجاهات</div><div class="btn ghost sm" style="height:34px">التفاصيل</div></div>
+  </div>
+
+  <div class="row between"><span class="h2">مهام قادمة</span><span class="xs acc">الكل</span></div>
+  <div class="card p11 row between">
+   <div class="row g5"><div class="ic"><svg class="i"><use href="#i-box"/></svg></div><div class="col"><span class="t" style="font-weight:800">#١٠٢٣ · سارة العتيبي</span><span class="xs">مصراتة · شارع طرابلس</span></div></div>
+   <div class="col" style="align-items:flex-start;gap:3px"><span class="goldt">٣٠ د.ل</span><span class="chip">قيد التحضير</span></div>
+  </div>
+ </div>
+ <div class="nav">
+  <div class="it on"><svg class="i"><use href="#i-home"/></svg>المهام</div>
+  <div class="it"><svg class="i"><use href="#i-pin"/></svg>الخريطة</div>
+  <div class="fab"><svg class="i"><use href="#i-route"/></svg></div>
+  <div class="it"><svg class="i"><use href="#i-wallet"/></svg>الأرباح</div>
+  <div class="it"><svg class="i"><use href="#i-user"/></svg>حسابي</div>
+ </div>
+</template>
+
+<template id="tpl-deliver">
+ <div class="sb"><span>٩:٤١</span><span class="row" style="gap:5px"><span>5G</span><span style="width:14px;height:7px;border:1px solid currentColor;border-radius:2px;opacity:.7"></span></span></div>
+ <div class="body">
+  <div class="row between">
+   <div class="ic"><svg class="i" style="transform:scaleX(-1)"><use href="#i-back"/></svg></div>
+   <div class="col" style="align-items:center"><span class="h2">طلب #١٠٢٤</span><span class="xs">في الطريق للعميل</span></div>
+   <span class="chip on">قيد التوصيل</span>
+  </div>
+
+  <div class="map" style="height:96px">
+   <span class="live"><span class="d"></span>مباشر</span>
+   <svg viewBox="0 0 300 96" preserveAspectRatio="none">
+    <path d="M20 80 C 80 72, 90 32, 150 36 S 240 24, 275 18" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="10" stroke-linecap="round"/>
+    <path d="M20 80 C 80 72, 90 32, 150 36 S 240 24, 275 18" fill="none" stroke="#FF6FA8" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="7 8"/>
+   </svg>
+   <div class="pin gold" style="right:16px;bottom:10px"><svg class="i"><use href="#i-box"/></svg></div>
+   <div class="pin" style="left:14px;top:10px"><svg class="i"><use href="#i-pin"/></svg></div>
+  </div>
+
+  <div class="card p11 row between">
+   <div class="row g5"><div class="av">م</div><div class="col"><span class="t" style="font-weight:800">محمد الزروق</span><span class="xs">العميل · ٠٩١٢٣٤٥٦٧٨</span></div></div>
+   <div class="row g5"><div class="ic"><svg class="i"><use href="#i-chat"/></svg></div><div class="ic"><svg class="i"><use href="#i-phone"/></svg></div></div>
+  </div>
+
+  <div class="card p11 tl">
+   <div class="st done"><span class="dot"></span><div class="col"><span class="t" style="font-weight:800">تم تأكيد الطلب</span><span class="xs">٠٩:١٠ ص</span></div></div>
+   <div class="st done"><span class="dot"></span><div class="col"><span class="t" style="font-weight:800">استلام من المتجر</span><span class="xs">٠٩:٣٥ ص · ٣ منتجات</span></div></div>
+   <div class="st now"><span class="dot"></span><div class="col"><span class="t">في الطريق للعميل</span><span class="xs">٠٩:٤١ ص · حي الأندلس</span></div></div>
+   <div class="st"><span class="dot"></span><div class="col"><span class="t mut" style="font-weight:800">تم التسليم</span><span class="xs">بانتظار الوصول</span></div></div>
+  </div>
+
+  <div class="card p11 col" style="gap:7px">
+   <div class="row between"><span class="t" style="font-weight:800">رمز التسليم (OTP)</span><span class="xs">اطلب الرمز من العميل</span></div>
+   <div class="otp"><b class="on">٧</b><b class="on">٢</b><b>٥</b><b>٩</b></div>
+  </div>
+
+  <div class="row g5">
+   <div class="btn ghost grow" style="height:34px"><svg class="i" style="width:11px;height:11px"><use href="#i-camera"/></svg>إثبات بصورة</div>
+   <div class="btn grow"><svg class="i" style="width:11px;height:11px"><use href="#i-check"/></svg>تأكيد التسليم · ٢٥ د.ل</div>
+  </div>
+ </div>
+ <div class="bottombar">
+  <div class="btn gold grow"><svg class="i" style="width:11px;height:11px"><use href="#i-check"/></svg>تم التسليم · ٢٥ د.ل للمندوب</div>
+ </div>
+</template>
+
+<script>
+const styles=[{k:'sA',n:'وردي فاتح'},{k:'sB',n:'زمردي داكن + ذهبي'},{k:'sC',n:'مرجاني نهاري'}];
+const screens=[['tasks','قائمة المهام'],['deliver','إتمام التسليم']];
+const grid=document.getElementById('grid');
+screens.forEach(function(sc){
+ styles.forEach(function(st){
+  const w=document.createElement('div');
+  const ph=document.createElement('div'); ph.className='phone';
+  const s=document.createElement('div'); s.className='screen '+st.k;
+  s.appendChild(document.getElementById('tpl-'+sc[0]).content.cloneNode(true));
+  ph.appendChild(s); w.appendChild(ph);
+  const cap=document.createElement('div'); cap.className='cap';
+  cap.innerHTML='<span class="num">'+(styles.indexOf(st)+1)+'</span>النمط '+st.n+' — '+sc[1]+'<span class="note">LUNZERA COURIER</span>';
+  w.appendChild(cap);
+  grid.appendChild(w);
+ });
+});
+</script>
+</body>
+</html>

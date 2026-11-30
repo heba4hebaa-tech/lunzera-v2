@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>LUNZERA — بدائل تصميم تطبيق المتجر</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#07060B}
+body{font-family:"Segoe UI",Tahoma,sans-serif;color:#F6F1F7;-webkit-font-smoothing:antialiased}
+svg.sprite{display:none}
+.board{width:1280px;min-height:1800px;padding:38px 42px 46px;position:relative;overflow:hidden;
+ background:radial-gradient(900px 500px at 90% -6%,rgba(233,203,119,.10),transparent 60%),radial-gradient(700px 500px at 4% 104%,rgba(226,58,127,.10),transparent 62%),linear-gradient(180deg,#0B0A11,#12101A 50%,#0A0910)}
+.bhead{display:flex;justify-content:space-between;gap:26px;margin-bottom:26px;position:relative}
+.brandline{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(140deg,#FBEFC0,#D9B45A 46%,#8C6320);color:#1A1206;font-family:Georgia,serif;font-size:22px;font-weight:700;box-shadow:0 16px 30px -16px rgba(233,203,119,.75),inset 0 1px 0 rgba(255,255,255,.7)}
+.bt .n{font-family:Georgia,serif;letter-spacing:5px;font-size:16px;direction:ltr;text-align:right}
+.bt .a{font-size:9px;letter-spacing:3px;color:#A79CB0;margin-top:2px;direction:ltr;text-align:right}
+h1{font-size:29px;margin:12px 0 6px;font-weight:900;line-height:1.3}
+.grad{background:linear-gradient(100deg,#FFF6DA,#E9CB77 32%,#FF8FB8 68%,#B08BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:12px;color:#BEB3C8;max-width:640px;line-height:1.85;margin:0}
+.keys{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;align-content:flex-end;max-width:440px}
+.key{font-size:10.5px;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#D8CDE4;display:flex;gap:7px;align-items:center}
+.key i{width:11px;height:11px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.grid{display:grid;grid-template-columns:repeat(3,340px);gap:36px 34px;justify-content:center;position:relative}
+.cap{margin-top:9px;font-size:11px;color:#CFC4DA;display:flex;gap:8px;align-items:center}
+.cap .num{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:9.5px;font-weight:800;color:#E9CB77;background:rgba(233,203,119,.13);border:1px solid rgba(233,203,119,.32)}
+.cap .note{margin-right:auto;font-size:9px;color:#7E7389}
+.phone{width:340px;height:700px;border-radius:48px;padding:9px;position:relative;
+ background:linear-gradient(155deg,#4B4358,#15121D 36%,#2E2739 68%,#0C0A12);
+ box-shadow:0 52px 90px -42px #000,0 0 0 1px rgba(255,255,255,.09),inset 0 1px 1px rgba(255,255,255,.42),inset 0 -2px 4px rgba(0,0,0,.65)}
+.screen{--bg:#0A090F;--tx:#F6F1F7;--mut:#A79CB0;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.10);--field:rgba(255,255,255,.05);--chip:rgba(255,255,255,.07);--navbg:rgba(18,15,26,.95);--acc:#E9CB77;
+ --btn:linear-gradient(140deg,#FCF1C6,#D9B45A 46%,#AF7F2B);--btntx:#1A1206;--ph1:#EFD79A;--ph2:#C21868;
+ height:100%;border-radius:40px;overflow:hidden;display:flex;flex-direction:column;position:relative;background:var(--bg);color:var(--tx);font-size:11px}
+.screen.sA{--bg:#FFF6F9;--tx:#33202A;--mut:#967885;--card:#FFFFFF;--line:rgba(184,68,106,.16);--field:#FFFFFF;--chip:rgba(196,92,124,.10);--navbg:#FFFFFF;--acc:#BE4E74;
+ --btn:linear-gradient(140deg,#E092AB,#BE4E74);--btntx:#FFFFFF;--ph1:#F3B7CB;--ph2:#B8446A}
+.screen.sB{--bg:#F2FAF7;--tx:#17352E;--mut:#6E8F86;--card:#FFFFFF;--line:rgba(30,156,139,.18);--field:#FFFFFF;--chip:rgba(30,156,139,.10);--navbg:#FFFFFF;--acc:#17887A;
+ --btn:linear-gradient(140deg,#4BCDB6,#17887A);--btntx:#FFFFFF;--ph1:#8FE6D6;--ph2:#17887A}
+.screen.sC{--bg:#0B1120;--tx:#EAF0FA;--mut:#8FA1BE;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.11);--field:rgba(255,255,255,.07);--chip:rgba(233,203,119,.12);--navbg:rgba(12,17,32,.96);--acc:#E9CB77;
+ --btn:linear-gradient(140deg,#F6E7B4,#D9B45A 46%,#A87C2A);--btntx:#141006;--ph1:#2A3B5F;--ph2:#0E1526}
+.screen.sA .card,.screen.sB .card{box-shadow:0 12px 24px -18px rgba(90,40,60,.5)}
+.screen::after{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);width:88px;height:19px;border-radius:999px;background:#050409;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);z-index:6}
+.sb{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 19px;font-size:8.5px;font-weight:700}
+.body{flex:1;padding:4px 14px 0;display:flex;flex-direction:column;gap:8px;overflow:hidden;position:relative}
+.row{display:flex;align-items:center;gap:7px}
+.between{justify-content:space-between}
+.col{display:flex;flex-direction:column}
+.g3{gap:3px}.g5{gap:5px}.g7{gap:7px}
+.h{font-size:14px;font-weight:900;letter-spacing:-.2px}
+.h2{font-size:11px;font-weight:800}
+.t{font-size:9.5px}
+.s{font-size:8.4px;color:var(--mut);line-height:1.6}
+.xs{font-size:7.4px;color:var(--mut);line-height:1.5}
+.acc{color:var(--acc);font-weight:800}
+.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 26px -20px rgba(0,0,0,.55)}
+.p9{padding:9px}.p11{padding:11px}.p13{padding:13px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;border-radius:12px;font-size:10px;font-weight:800;background:var(--btn);color:var(--btntx);box-shadow:0 12px 22px -14px rgba(0,0,0,.55)}
+.btn.ghost{background:var(--chip);border:1px solid var(--line);color:var(--tx);box-shadow:none}
+.btn.sm{height:26px;border-radius:9px;font-size:8.5px}
+.btn.block{width:100%}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:7.6px;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--chip);border:1px solid var(--line);color:var(--tx);white-space:nowrap}
+.chip.on{background:var(--btn);color:var(--btntx);border-color:transparent}
+.ic{width:27px;height:27px;border-radius:9px;display:grid;place-items:center;background:var(--chip);border:1px solid var(--line);color:var(--tx);flex:none}
+.ic.lg{width:38px;height:38px;border-radius:13px}
+.i{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic.lg .i{width:17px;height:17px}
+.field{height:32px;border-radius:11px;background:var(--field);border:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:8.4px;color:var(--mut)}
+.nav{position:absolute;left:12px;right:12px;bottom:11px;height:48px;border-radius:17px;display:flex;align-items:center;justify-content:space-around;background:var(--navbg);border:1px solid var(--line);box-shadow:0 18px 30px -18px rgba(0,0,0,.7);backdrop-filter:blur(12px);z-index:5}
+.nav .it{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:6.8px;color:var(--mut);font-weight:600}
+.nav .it.on{color:var(--acc);font-weight:800}
+.nav .fab{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;margin-top:-16px;background:var(--btn);color:var(--btntx);box-shadow:0 14px 24px -12px rgba(0,0,0,.6)}
+.screen:has(.nav) .body{padding-bottom:60px}
+.bottombar{position:absolute;left:12px;right:12px;bottom:11px;background:var(--navbg);border:1px solid var(--line);border-radius:17px;padding:8px;display:flex;gap:8px;align-items:center;box-shadow:0 18px 30px -18px rgba(0,0,0,.7);z-index:5}
+.screen:has(.bottombar) .body{padding-bottom:62px}
+.ph{border-radius:14px;background:radial-gradient(120% 120% at 20% 8%,rgba(255,255,255,.35),transparent 48%),linear-gradient(150deg,var(--ph1),var(--ph2));position:relative;overflow:hidden;display:grid;place-items:center;color:rgba(255,255,255,.9)}
+.ph.b{background:radial-gradient(120% 120% at 20% 8%,rgba(255,255,255,.32),transparent 48%),linear-gradient(150deg,#9FB4FF,#5A3BC8)}
+.ph.c{background:radial-gradient(120% 120% at 20% 8%,rgba(255,255,255,.32),transparent 48%),linear-gradient(150deg,#FFD9AD,#E2603A)}
+.old{text-decoration:line-through;opacity:.5;font-size:8.4px}
+.stepper{display:flex;align-items:center;gap:8px;background:var(--chip);border:1px solid var(--line);border-radius:11px;padding:4px 8px;font-size:10px;font-weight:800}
+.stepper span{width:14px;text-align:center}
+.swatches{display:flex;gap:7px}
+.swatches i{width:20px;height:20px;border-radius:50%;display:block;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1.5px var(--line)}
+.swatches i.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 2px var(--acc)}
+.dots{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:4px}
+.dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.45)}
+.dots i.on{background:#fff;width:12px;border-radius:99px}
+.badge{position:absolute;top:8px;right:8px}
+.skel{height:100%;border-radius:14px;background:linear-gradient(120deg,rgba(255,255,255,.14),rgba(255,255,255,.05))}
+</style>
+</head>
+<body>
+
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+ <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1.5A5.5 5.5 0 0 1 9.5 14h5A5.5 5.5 0 0 1 20 19.5V21"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 6-3 8-3 8h18s-3-2-3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></symbol>
+ <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 1 0-7.7 7.7l8.8 8.8 8.8-8.8a5.4 5.4 0 0 0 0-7.7z"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+ <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 5h11v11H2z"/><path d="M13 8h4l4 4v4h-8"/><circle cx="6" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></symbol>
+ <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0"/><circle cx="12" cy="10" r="2.8"/></symbol>
+ <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.6A8.4 8.4 0 0 1 12 20a8.8 8.8 0 0 1-4-.9L3 21l1.9-5A8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.4z"/></symbol>
+ <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 2.8 3.4 7v13a1.8 1.8 0 0 0 1.8 1.8h13.6A1.8 1.8 0 0 0 20.6 20V7L18 2.8z"/><path d="M3.4 7h17.2"/><path d="M16 10.5a4 4 0 0 1-8 0"/></symbol>
+ <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+ <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7z"/></symbol>
+ <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.5 13.4 13.4 20.5a2 2 0 0 1-2.8 0L2.8 12.7V3h9.7l8 8a2 2 0 0 1 0 2.4z"/><circle cx="7.5" cy="7.5" r="1.4"/></symbol>
+ <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 6h18M6.5 12h11M10 18h4"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol>
+ <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+
+<section class="board">
+ <div class="bhead">
+  <div>
+   <div class="brandline">
+    <div class="logo">L</div>
+    <div class="bt"><div class="n">LUNZERA</div><div class="a">SHOP · DESIGN OPTIONS</div></div>
+   </div>
+   <h1>بدائل تصميم تطبيق المتجر<br><span class="grad">اختر الشكل الذي يعجبك</span></h1>
+   <p class="lede">ثلاثة أنماط كاملة لشاشات التطبيق الحقيقية: شكل الأزرار، البطاقات، حقول البحث، أيقونات الأقسام، شريط التنقل السفلي، وشاشة تفاصيل المنتج. الألوان كلها تبقى قابلة للتعديل لاحقاً من إعدادات التصميم في لوحة الإدارة.</p>
+  </div>
+  <div class="keys">
+   <div class="key"><i style="background:linear-gradient(140deg,#E092AB,#BE4E74)"></i>النمط A · وردي فاتح</div>
+   <div class="key"><i style="background:linear-gradient(140deg,#4BCDB6,#17887A)"></i>النمط B · نعناعي فاتح</div>
+   <div class="key"><i style="background:linear-gradient(140deg,#F6E7B4,#A87C2A)"></i>النمط C · كحلي داكن + ذهبي</div>
+  </div>
+ </div>
+
+ <div class="grid" id="grid"></div>
+</section>
+
+<template id="tpl-home">
+ <div class="sb"><span>٩:٤١</span><span class="row" style="gap:5px"><span>5G</span><span style="width:14px;height:7px;border:1px solid currentColor;border-radius:2px;opacity:.7"></span></span></div>
+ <div class="body">
+  <div class="row between">
+   <div class="col g3">
+    <div class="xs">التوصيل إلى</div>
+    <div class="row g5"><svg class="i acc"><use href="#i-pin"/></svg><span class="t" style="font-weight:700">طرابلس · حي الأندلس</span><svg class="i mut" style="width:9px;height:9px"><use href="#i-back"/></svg></div>
+   </div>
+   <div class="row g5"><div class="ic"><svg class="i"><use href="#i-heart"/></svg></div><div class="ic"><svg class="i"><use href="#i-bell"/></svg></div></div>
+  </div>
+
+  <div class="field"><svg class="i"><use href="#i-search"/></svg><span class="grow">ابحثي عن فستان، حقيبة، عطر…</span><span class="chip"><svg class="i" style="width:9px;height:9px"><use href="#i-filter"/></svg></span></div>
+
+  <div class="card p11 row between" style="gap:8px;overflow:hidden">
+   <div class="col g3">
+    <span class="chip">خصم ٢٥٪</span>
+    <div class="h" style="margin-top:4px;font-size:13px">الإطلالات الفاخرة</div>
+    <div class="xs">ينتهي العرض بعد ١٢ ساعة</div>
+    <div class="btn sm" style="width:86px;margin-top:5px">تسوّقي الآن</div>
+   </div>
+   <div class="ph" style="width:92px;height:92px;border-radius:50%;flex:none"><svg class="i" style="width:26px;height:26px"><use href="#i-bag"/></svg></div>
+  </div>
+
+  <div class="row between"><span class="h2">تسوّقي حسب القسم</span><span class="xs acc">الكل</span></div>
+  <div class="row between">
+   <div class="col g3" style="align-items:center"><div class="ic lg"><svg class="i"><use href="#i-bag"/></svg></div><span class="xs" style="font-size:7px">فساتين</span></div>
+   <div class="col g3" style="align-items:center"><div class="ic lg"><svg class="i"><use href="#i-box"/></svg></div><span class="xs" style="font-size:7px">حقائب</span></div>
+   <div class="col g3" style="align-items:center"><div class="ic lg"><svg class="i"><use href="#i-spark"/></svg></div><span class="xs" style="font-size:7px">عطور</span></div>
+   <div class="col g3" style="align-items:center"><div class="ic lg"><svg class="i"><use href="#i-tag"/></svg></div><span class="xs" style="font-size:7px">عروض</span></div>
+   <div class="col g3" style="align-items:center"><div class="ic lg"><svg class="i"><use href="#i-grid"/></svg></div><span class="xs" style="font-size:7px">المزيد</span></div>
+  </div>
+
+  <div class="row between"><span class="h2">الأكثر مبيعاً</span><span class="xs acc">عرض الكل</span></div>
+  <div class="row g7" style="align-items:stretch">
+   <div class="card p9 grow" style="display:flex;flex-direction:column;gap:5px">
+    <div class="ph" style="height:76px"><span class="chip on badge" style="font-size:6.5px">خصم ٢٠٪</span></div>
+    <div class="t" style="font-weight:800;font-size:9.5px">فستان سهرة مطرّز</div>
+    <div class="row between"><span class="acc" style="font-size:10.5px">٤٥٠ د.ل</span><span class="old">٥٦٠ د.ل</span></div>
+    <div class="btn sm block" style="margin-top:2px"><svg class="i" style="width:10px;height:10px"><use href="#i-plus"/></svg>إضافة</div>
+   </div>
+   <div class="card p9 grow" style="display:flex;flex-direction:column;gap:5px">
+    <div class="ph b" style="height:76px"></div>
+    <div class="t" style="font-weight:800;font-size:9.5px">حقيبة جلدية صيفية</div>
+    <div class="row between"><span class="acc" style="font-size:10.5px">٣٢٠ د.ل</span></div>
+    <div class="btn sm block" style="margin-top:2px"><svg class="i" style="width:10px;height:10px"><use href="#i-plus"/></svg>إضافة</div>
+   </div>
+  </div>
+ </div>
+ <div class="nav">
+  <div class="it on"><svg class="i"><use href="#i-home"/></svg>الرئيسية</div>
+  <div class="it"><svg class="i"><use href="#i-grid"/></svg>الأقسام</div>
+  <div class="fab"><svg class="i"><use href="#i-cart"/></svg></div>
+  <div class="it"><svg class="i"><use href="#i-heart"/></svg>المفضلة</div>
+  <div class="it"><svg class="i"><use href="#i-user"/></svg>حسابي</div>
+ </div>
+</template>
+
+<template id="tpl-detail">
+ <div class="sb"><span>٩:٤١</span><span class="row" style="gap:5px"><span>5G</span><span style="width:14px;height:7px;border:1px solid currentColor;border-radius:2px;opacity:.7"></span></span></div>
+ <div class="body">
+  <div class="row between">
+   <div class="ic"><svg class="i" style="transform:scaleX(-1)"><use href="#i-back"/></svg></div>
+   <span class="h2">تفاصيل المنتج</span>
+   <div class="ic"><svg class="i"><use href="#i-heart"/></svg></div>
+  </div>
+
+  <div class="ph" style="height:158px">
+   <span class="chip on badge">خصم ٢٥٪</span>
+   <svg class="i" style="width:44px;height:44px;opacity:.8"><use href="#i-bag"/></svg>
+   <div class="dots"><i class="on"></i><i></i><i></i></div>
+  </div>
+
+  <div class="row g5">
+   <span class="chip">جديد</span>
+   <span class="acc" style="font-size:9px">★★★★★</span>
+   <span class="xs">٤٫٩ · ١٢٨ تقييماً</span>
+  </div>
+
+  <div class="h" style="font-size:13.5px">فستان سهرة مطرّز — تصميم لونزيرا</div>
+  <div class="row between">
+   <div class="row g5" style="align-items:baseline"><span class="acc" style="font-size:16px;font-weight:900">٤٥٠ د.ل</span><span class="old">٥٦٠ د.ل</span></div>
+   <span class="chip">متوفّر ✅</span>
+  </div>
+  <div class="s">قماش ساتان فاخر مع تطريز يدوي، متوفر بعدة مقاسات وألوان. يُغسل باليد.</div>
+
+  <div class="row between" style="margin-top:1px"><span class="t" style="font-weight:800">اللون</span></div>
+  <div class="swatches"><i class="on" style="background:#C21868"></i><i style="background:#0B1120"></i><i style="background:#D9B45A"></i><i style="background:#17887A"></i></div>
+
+  <div class="row between"><span class="t" style="font-weight:800">المقاس</span></div>
+  <div class="row g5"><span class="chip">S</span><span class="chip on">M</span><span class="chip">L</span><span class="chip">XL</span></div>
+
+  <div class="card p9 row g5">
+   <div class="ic"><svg class="i"><use href="#i-truck"/></svg></div>
+   <div class="col"><span class="t" style="font-weight:700">التوصيل داخل طرابلس</span><span class="xs">رسوم المنطقة حسب الإعدادات · ٢٥ د.ل</span></div>
+  </div>
+ </div>
+ <div class="bottombar">
+  <div class="stepper"><span>−</span><b>١</b><span>+</span></div>
+  <div class="btn grow"><svg class="i" style="width:11px;height:11px"><use href="#i-cart"/></svg>أضف إلى السلة · ٤٥٠ د.ل</div>
+ </div>
+</template>
+
+<script>
+const styles=[{k:'sA',n:'وردي فاتح'},{k:'sB',n:'نعناعي فاتح'},{k:'sC',n:'كحلي داكن + ذهبي'}];
+const screens=[['home','الرئيسية'],['detail','تفاصيل المنتج']];
+const grid=document.getElementById('grid');
+screens.forEach(function(sc){
+ styles.forEach(function(st){
+  const w=document.createElement('div');
+  const ph=document.createElement('div'); ph.className='phone';
+  const s=document.createElement('div'); s.className='screen '+st.k;
+  s.appendChild(document.getElementById('tpl-'+sc[0]).content.cloneNode(true));
+  ph.appendChild(s); w.appendChild(ph);
+  const cap=document.createElement('div'); cap.className='cap';
+  cap.innerHTML='<span class="num">'+(styles.indexOf(st)+1)+'</span>النمط '+st.n+' — '+sc[1]+'<span class="note">LUNZERA SHOP</span>';
+  w.appendChild(cap);
+  grid.appendChild(w);
+ });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>LUNZERA — تصميم لوحة الإدارة (ويب)</title>
+<link rel="stylesheet" href="assets/mockup.css">
+<style>
+  .sidebar{width:212px;flex:0 0 auto;padding:18px 14px;border-inline-start:1px solid rgba(255,255,255,.07);background:linear-gradient(180deg,#151120,#0E0B16)}
+  .sideBrand{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+  .sideBrand .logo{width:30px;height:30px;border-radius:9px;font-size:13px}
+  .sideBrand .w{font-weight:900;letter-spacing:.18em;font-size:12px;color:#F3E7D6}
+  .sideBrand .w span{color:#E9CB77}
+  .sideCap{font-size:9px;color:#7C7090;margin-bottom:14px}
+  .ng{font-size:8.5px;letter-spacing:.18em;color:#6C6079;margin:12px 0 6px}
+  .ni{display:flex;align-items:center;gap:8px;font-size:11px;color:#B9ACCA;padding:6px 9px;border-radius:9px;margin-bottom:1px}
+  .ni .g{width:15px;text-align:center;color:#8B7F9C;font-size:11px}
+  .ni.on{background:linear-gradient(90deg,rgba(233,203,119,.16),rgba(226,58,127,.10));color:#F7E7C4;border:1px solid rgba(233,203,119,.22)}
+  .ni.on .g{color:#E9CB77}
+  .sideBottom{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);font-size:9px;color:#8A7E99;line-height:1.9}
+  .webmain{flex:1;min-width:0;padding:16px 20px 20px;display:flex;flex-direction:column;gap:14px;background:
+    radial-gradient(600px 300px at 90% -10%,rgba(233,203,119,.10),transparent 60%),
+    radial-gradient(600px 320px at 8% 108%,rgba(226,58,127,.10),transparent 62%)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .eyebrow{font-size:9px;letter-spacing:.22em;color:#7C7090}
+  .topbar h2{margin:3px 0 0;font-size:19px;font-weight:900;color:#F6ECF6}
+  .topActions{display:flex;align-items:center;gap:8px}
+  .conn{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#BDF3DF;border:1px solid rgba(47,191,143,.4);
+    background:rgba(47,191,143,.09);border-radius:999px;padding:5px 10px}
+  .softB{font-size:10.5px;color:#DFD3EA;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);
+    border-radius:9px;padding:6px 11px}
+  .welcome{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:16px;padding:14px 16px;
+    border:1px solid rgba(233,203,119,.26);background:linear-gradient(100deg,rgba(226,58,127,.16),rgba(233,203,119,.13),rgba(30,24,38,.6))}
+  .welcome h3{margin:0;font-size:14px}
+  .welcome p{margin:3px 0 0;font-size:10.5px;color:#C9BCD8}
+  .statsGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+  .sc{border-radius:13px;padding:10px 12px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04)}
+  .sc .t{font-size:9.5px;color:#A99CB8}
+  .sc .v{font-size:16px;font-weight:900;margin-top:3px;color:#F6ECF6}
+  .sc .v.gold{color:#EFD79B}.sc .v.teal{color:#6FE6C2}.sc .v.rose{color:#F7A7C7}
+  .cols{display:grid;grid-template-columns:1.55fr 1fr;gap:12px;flex:1;min-height:0}
+  .panel{border-radius:15px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);padding:12px 13px;min-height:0}
+  .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+  .ph h4{margin:0;font-size:12px}
+  .ph p{margin:2px 0 0;font-size:9px;color:#8B7F9C}
+  table{width:100%;border-collapse:collapse;font-size:10px}
+  th{text-align:right;font-weight:600;color:#8B7F9C;font-size:9px;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
+  td{padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.05);color:#DED3E9}
+  .mono{font-variant-numeric:tabular-nums;font-weight:800;color:#F2D9B4}
+  .spark{display:flex;align-items:flex-end;gap:5px;height:78px;padding-top:4px}
+  .spark i{flex:1;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#E9CB77,#8E2C5C);opacity:.8}
+  .spark i.hi{background:linear-gradient(180deg,#FCE3AD,#E23A7F);opacity:1}
+  .inboxRow{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.055)}
+  .av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:9.5px;font-weight:800;flex:0 0 auto;
+    background:linear-gradient(140deg,#E23A7F,#8E1B4E);color:#fff}
+  .av.g{background:linear-gradient(140deg,#E9CB77,#B0802F);color:#2A1A05}
+  .av.t{background:linear-gradient(140deg,#2FBF8F,#177A5C);color:#04241A}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+  .cal span{height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.07);display:grid;place-items:center;font-size:9px;color:#9C90A8;background:rgba(255,255,255,.03)}
+  .cal span.ev{background:rgba(226,58,127,.16);border-color:rgba(226,58,127,.35);color:#FBD2E1}
+  .cal span.ev2{background:rgba(233,203,119,.14);border-color:rgba(233,203,119,.34);color:#F7E7C4}
+  .palRow{display:flex;gap:6px;margin-top:7px}
+  .palRow i{flex:1;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.14)}
+  .kpiLine{display:flex;justify-content:space-between;font-size:9.5px;color:#A99CB8;margin-top:6px}
+  .kpiLine b{color:#EDD9B4;font-weight:800}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="orb g"></div><div class="orb p"></div><div class="ring r1"></div><div class="ring r2"></div>
+
+  <header class="bhead">
+    <div>
+      <div class="brandline">
+        <div class="logo">L</div>
+        <div class="brandword">L<span>✦</span>NZERA</div>
+        <div class="kicker">ADMIN WEB · NEXT.JS</div>
+      </div>
+      <h1 class="bh">لوحة الإدارة — مركز تشغيل المتجر</h1>
+      <p class="bsub">الموقع/اللوحة بنفس هيكل المشروع الفعلي: شريط جانبي بمجموعات (الرئيسية، المبيعات، الكتالوج، الفريق، التواصل، التصميم والنمو، النظام)، شريط علوي بحالة الاتصال، ثمانية مؤشرات، رسم نشاط الطلبات، أحدث الطلبات، الصندوق الموحد، تقويم الحملات، ومعاينة قوالب المظهر.</p>
+      <div class="crumbs">
+        <span class="tag">Next.js · RTL</span>
+        <span class="tag rose">صندوق موحّد</span>
+        <span class="tag teal">CRM ونقاط ولاء</span>
+        <span class="tag">١٩ قالب مظهر</span>
+      </div>
+    </div>
+    <div class="bmeta">
+      <div class="ver">DESIGN BOARD / 04</div>
+      <span class="pill"><i class="dot"></i> يطابق app-sidebar.tsx</span>
+      <span class="pill">Dark · Rose Gold Luxe</span>
+    </div>
+  </header>
+
+  <div class="browser">
+    <div class="bchrome">
+      <div class="bdots"><i></i><i></i><i></i></div>
+      <div class="url">🔒 admin.lunzera.ly <span style="opacity:.5">/</span> لوحة التحكم</div>
+      <div style="font-size:9.5px;color:#7C7090">LUNZERA ADMIN v2.0 · LYD</div>
+    </div>
+
+    <div class="webapp">
+      <div class="webmain">
+        <div class="topbar">
+          <div>
+            <div class="eyebrow">LUNZERA / ADMIN</div>
+            <h2>لوحة التحكم</h2>
+          </div>
+          <div class="topActions">
+            <span class="conn"><i class="dot"></i> متصل بالخادم</span>
+            <span class="softB">↻ تحديث</span>
+            <span class="softB">تسجيل الخروج</span>
+          </div>
+        </div>
+
+        <div class="welcome">
+          <div>
+            <h3>مرحباً بك في LUNZERA ✦</h3>
+            <p>إليك ملخص أداء المتجر وحركة الطلبات — تحديث مباشر من الـ API.</p>
+          </div>
+          <span class="pillc gold" style="padding:7px 12px">✦ تقرير الشهر جاهز</span>
+        </div>
+
+        <div class="statsGrid">
+          <div class="sc"><div class="t">إجمالي الطلبات</div><div class="v gold mono">1,284</div></div>
+          <div class="sc"><div class="t">طلبات قيد الانتظار</div><div class="v rose mono">14</div></div>
+          <div class="sc"><div class="t">قيمة الطلبات هذا الشهر</div><div class="v mono">48,240.500 <span style="font-size:9px;color:#A99CB8">د.ل</span></div></div>
+          <div class="sc"><div class="t">إيرادات الطلبات المسلّمة</div><div class="v teal mono">31,915.000 <span style="font-size:9px;color:#A99CB8">د.ل</span></div></div>
+          <div class="sc"><div class="t">العملاء</div><div class="v mono">862</div></div>
+          <div class="sc"><div class="t">المنتجات النشطة</div><div class="v mono">147</div></div>
+          <div class="sc"><div class="t">طلبات اليوم</div><div class="v mono">38</div></div>
+          <div class="sc"><div class="t">متغيرات منخفضة المخزون</div><div class="v rose mono">7</div></div>
+        </div>
+
+        <div class="cols">
+          <!-- LEFT COLUMN -->
+          <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
+            <div class="panel">
+              <div class="ph">
+                <div><h4>نشاط الطلبات</h4><p>مؤشر بصري لآخر ٧ أيام</p></div>
+                <span class="pillc teal">+١٢٪ هذا الأسبوع</span>
+              </div>
+              <div class="spark">
+                <i style="height:36%"></i><i style="height:54%"></i><i style="height:42%"></i><i class="hi" style="height:92%"></i>
+                <i style="height:64%"></i><i style="height:50%"></i><i style="height:76%"></i>
+              </div>
+              <div class="between" style="margin-top:5px">
+                <span class="muted" style="font-size:8.5px">السبت ٢٤</span>
+                <span class="muted" style="font-size:8.5px">أعلى يوم: 8,420 د.ل</span>
+                <span class="muted" style="font-size:8.5px">اليوم</span>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="ph">
+                <div><h4>أحدث الطلبات</h4><p>مراجعة الطلبات وتحديث سير تنفيذها</p></div>
+                <div class="row" style="gap:6px">
+                  <span class="softB" style="padding:4px 9px">بحث</span>
+                  <span class="softB" style="padding:4px 9px">تصفية الحالة</span>
+                </div>
+              </div>
+              <table>
+                <thead><tr><th>رقم الطلب</th><th>العميل</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th>تحديث الحالة</th></tr></thead>
+                <tbody>
+                  <tr><td>#10428</td><td>سارة عبدالله</td><td>30/11/2026</td><td class="mono">567.600</td><td><span class="pillc rose">خرج للتوصيل</span></td><td><span class="pillc">تم التسليم ▾</span></td></tr>
+                  <tr><td>#10431</td><td>منى الفيتوري</td><td>30/11/2026</td><td class="mono">189.000</td><td><span class="pillc gold">قيد الانتظار</span></td><td><span class="pillc">تم التأكيد ▾</span></td></tr>
+                  <tr><td>#10425</td><td>عائلة الشريف</td><td>30/11/2026</td><td class="mono">742.000</td><td><span class="pillc">قيد التجهيز</span></td><td><span class="pillc">جاهز للتوصيل ▾</span></td></tr>
+                  <tr><td>#10419</td><td>أمل بن سعيد</td><td>29/11/2026</td><td class="mono">249.000</td><td><span class="pillc teal">تم التسليم</span></td><td><span class="muted" style="font-size:9px">—</span></td></tr>
+                  <tr><td>#10412</td><td>خالد المبروك</td><td>29/11/2026</td><td class="mono">320.000</td><td><span class="pillc danger">ملغي</span></td><td><span class="muted" style="font-size:9px">—</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN -->
+          <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
+            <div class="panel">
+              <div class="ph"><div><h4>الصندوق الموحد</h4><p>Messenger · WhatsApp · Instagram</p></div><span class="pillc rose">٥ جديدة</span></div>
+              <div class="inboxRow"><div class="av">س</div><div style="flex:1"><div style="font-size:10px;color:#EFE6F3">سارة عبدالله</div><div class="muted" style="font-size:9px">متى يوصل طلبي؟ · Instagram</div></div><span class="muted" style="font-size:8.5px">الآن</span></div>
+              <div class="inboxRow"><div class="av g">م</div><div style="flex:1"><div style="font-size:10px;color:#EFE6F3">منى الفيتوري</div><div class="muted" style="font-size:9px">أريد تبديل المقاس · WhatsApp</div></div><span class="muted" style="font-size:8.5px">٤ د</span></div>
+              <div class="inboxRow"><div class="av t">أ</div><div style="flex:1"><div style="font-size:10px;color:#EFE6F3">أمل بن سعيد</div><div class="muted" style="font-size:9px">شكراً وصل الطلب 🌸 · Messenger</div></div><span class="muted" style="font-size:8.5px">٢٢ د</span></div>
+              <div style="margin-top:8px;border-radius:10px;border:1px solid rgba(233,203,119,.3);background:rgba(233,203,119,.07);padding:8px">
+                <div class="row" style="gap:6px"><span style="color:#E9CB77;font-size:11px">✧</span><span style="font-size:9.5px;color:#F0DFBE;font-weight:700">اقتراح رد بالذكاء الاصطناعي</span></div>
+                <div class="muted" style="font-size:9px;margin-top:3px;line-height:1.8">أهلاً سارة، طلبك خرج للتوصيل الآن — المتوقع خلال ٦ دقائق.</div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="ph"><div><h4>تقويم المحتوى والحملات</h4><p>نوفمبر ٢٠٢٦</p></div><span class="pillc">حملة العبايات</span></div>
+              <div class="cal">
+                <span>١</span><span>٢</span><span class="ev">٣</span><span>٤</span><span>٥</span><span>٦</span><span>٧</span>
+                <span>٨</span><span class="ev2">٩</span><span>١٠</span><span>١١</span><span class="ev">١٢</span><span>١٣</span><span>١٤</span>
+                <span>١٥</span><span>١٦</span><span class="ev2">١٧</span><span>١٨</span><span>١٩</span><span>٢٠</span><span class="ev">٢١</span>
+              </div>
+              <div class="kpiLine"><span>منشورات مجدولة</span><b>١٢</b></div>
+              <div class="kpiLine"><span>حملات نشطة</span><b>٣</b></div>
+            </div>
+
+            <div class="panel">
+              <div class="ph"><div><h4>قوالب المظهر</h4><p>نشر فوري للتطبيقات واللوحة</p></div><span class="pillc gold">١٩ قالباً</span></div>
+              <div class="palRow">
+                <i style="background:linear-gradient(140deg,#14101A,#E9CB77)"></i>
+                <i style="background:linear-gradient(140deg,#FFF8FB,#C21868)"></i>
+                <i style="background:linear-gradient(140deg,#0F0F14,#D4AF37)"></i>
+                <i style="background:linear-gradient(140deg,#171321,#B56BFF)"></i>
+                <i style="background:linear-gradient(140deg,#0C1915,#20A879)"></i>
+              </div>
+              <div class="muted" style="font-size:9px;margin-top:6px">وردي وذهبي — ليلي · وردي نهاري · شمبانيا · بنفسجي · زمردي</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="sideBrand"><div class="logo">L</div><div class="w">L<span>✦</span>NZERA</div></div>
+        <div class="sideCap">مركز إدارة المتجر</div>
+
+        <div class="ng">الرئيسية</div>
+        <div class="ni on"><span class="g">⌂</span> لوحة التحكم</div>
+        <div class="ni"><span class="g">◷</span> التقارير</div>
+
+        <div class="ng">المبيعات</div>
+        <div class="ni"><span class="g">▤</span> الطلبات</div>
+        <div class="ni"><span class="g">↩</span> المرتجعات</div>
+        <div class="ni"><span class="g">★</span> العروض المحدودة</div>
+        <div class="ni"><span class="g">♬</span> التسويق والحملات</div>
+        <div class="ni"><span class="g">♙</span> العملاء CRM</div>
+
+        <div class="ng">الكتالوج</div>
+        <div class="ni"><span class="g">◇</span> المنتجات</div>
+        <div class="ni"><span class="g">✧</span> التصنيفات والكوبونات</div>
+        <div class="ni"><span class="g">♥</span> الألوان الجاهزة</div>
+        <div class="ni"><span class="g">▧</span> مكتبة الوسائط</div>
+
+        <div class="ng">الفريق</div>
+        <div class="ni"><span class="g">♧</span> إدارة الموظفين</div>
+        <div class="ni"><span class="g">▧</span> الفروع والمتاجر</div>
+        <div class="ni"><span class="g">▣</span> الأدوار والصلاحيات</div>
+
+        <div class="ng">التواصل</div>
+        <div class="ni"><span class="g">✉</span> الصندوق الموحد</div>
+        <div class="ni"><span class="g">◎</span> مركز السوشيال ميديا</div>
+        <div class="ni"><span class="g">✧</span> مساعد الذكاء الاصطناعي</div>
+
+        <div class="ng">التصميم والنمو</div>
+        <div class="ni"><span class="g">✦</span> إعدادات المظهر</div>
+        <div class="ni"><span class="g">▤</span> البانرات والإعلانات</div>
+        <div class="ni"><span class="g">★</span> المراجعات</div>
+
+        <div class="ng">النظام</div>
+        <div class="ni"><span class="g">⚙</span> الإعدادات</div>
+        <div class="ni"><span class="g">☎</span> تذاكر الدعم</div>
+        <div class="ni"><span class="g">◷</span> صحة النظام</div>
+        <div class="ni"><span class="g">☰</span> سجل التدقيق</div>
+
+        <div class="sideBottom"><span class="dot" style="display:inline-block;margin-inline-end:5px"></span> متصل بخدمة LUNZERA<br><small>الإصدار 2.0 · العملة LYD</small></div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="card"><i class="dot"></i> ٨ مؤشرات من /admin/dashboard</div>
+    <div class="card"><i class="dot" style="background:#E23A7F"></i> تحديث الحالة يتبع انتقالات الخادم فقط</div>
+    <div class="card"><i class="dot" style="background:#E9CB77"></i> الحفظ مسودة · «اعتماد ونشر» ينشر النطاق</div>
+  </div>
+
+  <div class="foot"><span>LUNZERA · ADMIN WEB · DESIGN BOARD 04</span><span>LTR NUMBERS · RTL LAYOUT</span></div>
+</div>
+</body>
+</html>
