@@ -1938,7 +1938,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
   ({double fee, String zone}) get _deliveryPricing {
     final a = addresses.where((x) => x['id'].toString() == addressId).cast<Map<String, dynamic>>();
     final text = a.isEmpty ? '' : (a.first['addressText'] ?? '').toString();
-    return AppBrand.priceDelivery(text);
+    final lat = a.isEmpty ? null : (a.first['latitude'] as num?)?.toDouble();
+    final lng = a.isEmpty ? null : (a.first['longitude'] as num?)?.toDouble();
+    return AppBrand.priceDelivery(text, lat: lat, lng: lng);
   }
   final coupon = TextEditingController();
   final notes = TextEditingController();
@@ -2299,6 +2301,16 @@ class _CartPageState extends State<CartPage> {
               );
             }),
             const SizedBox(height: 8),
+            if (AppBrand.showDeliveryPriceInCart && AppBrand.deliveryZones.isNotEmpty)
+              Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Row(children: [Icon(Icons.local_shipping_outlined, size: 17, color: Color(0xFFC21868)), SizedBox(width: 6), Text('أسعار التوصيل حسب المنطقة', style: TextStyle(fontWeight: FontWeight.bold))]),
+                const SizedBox(height: 8),
+                ...AppBrand.deliveryZones.map((z) => Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text(z['name'].toString()),
+                  Text('${(z['fee'] as num).toStringAsFixed(0)} د.ل', style: const TextStyle(color: Color(0xFFC21868), fontWeight: FontWeight.bold)),
+                ]))),
+                const SizedBox(height: 6), const Text('يُحسب السعر النهائي من عنوانك عند إتمام الطلب.', style: TextStyle(fontSize: 11, color: Colors.black54)),
+              ]))),
             Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('عدد القطع'), Text(LocalCart.count.toString())]),
               const SizedBox(height: 10),

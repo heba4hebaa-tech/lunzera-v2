@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -12,6 +13,8 @@ class AppBrand {
   static double deliveryFeeLyd = 0;
   static double courierFeeLyd = 0;
   static List<Map<String, dynamic>> deliveryZones = [];
+  static bool deliveryGeoEnabled = false;
+  static bool showDeliveryPriceInCart = false;
 
   static Future<void> load(String apiBaseUrl, {String app = 'shop'}) async {
     try {
@@ -38,15 +41,43 @@ class AppBrand {
       deliveryZones = (v?['deliveryZones'] as List? ?? []).whereType<Map>().map((z) {
         final m = Map<String, dynamic>.from(z);
         final kws = (m['keywords'] as List? ?? []).map((k) => k.toString().toLowerCase().trim()).where((k) => k.isNotEmpty).toList();
-        return {'name': m['name']?.toString() ?? '', 'fee': (m['feeLyd'] as num?)?.toDouble() ?? (m['fee'] as num?)?.toDouble() ?? 0.0, 'keywords': kws};
+        return {
+          'name': m['name']?.toString() ?? '',
+          'fee': (m['feeLyd'] as num?)?.toDouble() ?? (m['fee'] as num?)?.toDouble() ?? 0.0,
+          'keywords': kws,
+          'lat': (m['lat'] as num?)?.toDouble() ?? (m['latitude'] as num?)?.toDouble() ?? 0.0,
+          'lng': (m['lng'] as num?)?.toDouble() ?? (m['longitude'] as num?)?.toDouble() ?? 0.0,
+          'radiusKm': (m['radiusKm'] as num?)?.toDouble() ?? (m['radius'] as num?)?.toDouble() ?? 0.0,
+        };
       }).where((z) => z['name'].toString().isNotEmpty).toList();
+      deliveryGeoEnabled = v?['deliveryGeoEnabled'] == true;
+      showDeliveryPriceInCart = v?['showDeliveryPriceInCart'] == true;
     } catch (_) {}
   }
 
   static String media(String url, String apiBaseUrl) =>
       url.startsWith('http') ? url : apiBaseUrl.replaceFirst(RegExp(r'/api$'), '') + url;
 
-  static ({double fee, String zone}) priceDelivery(String addressText) {
+  static double _distanceKm(double lat1, double lng1, double lat2, double lng2) {
+    const r = 6371.0;
+    final dLat = (lat2 - lat1) * math.pi / 180;
+    final dLng = (lng2 - lng1) * math.pi / 180;
+    final a = math.pow(math.sin(dLat / 2), 2) +
+        math.cos(lat1 * math.pi / 180) * math.cos(lat2 * math.pi / 180) * math.pow(math.sin(dLng / 2), 2);
+    return 2 * r * math.asin(math.sqrt(a));
+  }
+
+  static ({double fee, String zone}) priceDelivery(String addressText, {double? lat, double? lng}) {
+    if (deliveryGeoEnabled && lat != null && lng != null) {
+      for (final z in deliveryZones) {
+        final zLat = (z['lat'] as num).toDouble();
+        final zLng = (z['lng'] as num).toDouble();
+        final radius = (z['radiusKm'] as num).toDouble();
+        if (zLat != 0 && zLng != 0 && radius > 0 && _distanceKm(lat, lng, zLat, zLng) <= radius) {
+          return (fee: (z['fee'] as num).toDouble(), zone: z['name'].toString());
+        }
+      }
+    }
     final text = addressText.toLowerCase();
     for (final z in deliveryZones) {
       final kws = (z['keywords'] as List).cast<String>();

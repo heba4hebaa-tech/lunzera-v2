@@ -40,6 +40,9 @@ export default function SettingsPage() {
         value[`zone${i + 1}Name`] = String(z.name ?? '');
         value[`zone${i + 1}Fee`] = String(z.feeLyd ?? z.fee ?? '');
         value[`zone${i + 1}Keywords`] = (Array.isArray(z.keywords) ? z.keywords : []).join(', ');
+        value[`zone${i + 1}Lat`] = String(z.lat ?? '');
+        value[`zone${i + 1}Lng`] = String(z.lng ?? '');
+        value[`zone${i + 1}Radius`] = String(z.radiusKm ?? z.radius ?? '');
       }
     }
     setDraft(value);
@@ -58,6 +61,9 @@ export default function SettingsPage() {
             name,
             feeLyd: Number(value[`zone${i}Fee`] ?? 0) || 0,
             keywords: String(value[`zone${i}Keywords`] ?? '').split(/[,|،]/).map((s) => s.trim()).filter(Boolean),
+            lat: Number(value[`zone${i}Lat`] ?? 0) || 0,
+            lng: Number(value[`zone${i}Lng`] ?? 0) || 0,
+            radiusKm: Number(value[`zone${i}Radius`] ?? 0) || 0,
           });
         }
         value.deliveryZones = zones;
@@ -98,7 +104,12 @@ export default function SettingsPage() {
         <p style={{ color: '#d4af37', fontSize: 12, margin: '10px 0' }}>تسعير حسب المنطقة — يُطابق عنوان العميل ويُحسب تلقائياً في السلة والطلب:</p>
         {input('zone1Name', 'اسم المنطقة 1 (مثال: طرابلس)')}{input('zone1Fee', 'سعر المنطقة 1 (د.ل)', 'number')}{input('zone1Keywords', 'كلمات مطابقة المنطقة 1 (طرابلس, tripoli)')}
         {input('zone2Name', 'اسم المنطقة 2 (مثال: خارج طرابلس)')}{input('zone2Fee', 'سعر المنطقة 2 (د.ل)', 'number')}{input('zone2Keywords', 'كلمات مطابقة المنطقة 2 (مصراتة, بنغازي)')}
-        {input('zone3Name', 'اسم المنطقة 3 (افتراضي)')}{input('zone3Fee', 'سعر المنطقة 3 (د.ل)', 'number')}{input('zone3Keywords', 'كلمات مطابقة المنطقة 3 (اتركها فارغة لتكون الافتراضية)')}
+        {toggle('deliveryGeoEnabled', 'حساب سعر التوصيل من الموقع الجغرافي (GPS)')}
+        {toggle('showDeliveryPriceInCart', 'إظهار أسعار التوصيل في سلة العميل')}
+        <p style={{ color: '#9e8e70', fontSize: 12 }}>أدخل إحداثيات مركز المنطقة ونصف قطرها بالكيلومتر ليُطابق العنوان تلقائياً عبر GPS.</p>
+        {input('zone1Lat', 'خط عرض المنطقة 1', 'number')}{input('zone1Lng', 'خط طول المنطقة 1', 'number')}{input('zone1Radius', 'نصف قطر المنطقة 1 (كم)', 'number')}
+        {input('zone2Lat', 'خط عرض المنطقة 2', 'number')}{input('zone2Lng', 'خط طول المنطقة 2', 'number')}{input('zone2Radius', 'نصف قطر المنطقة 2 (كم)', 'number')}
+        {input('zone3Lat', 'خط عرض المنطقة 3', 'number')}{input('zone3Lng', 'خط طول المنطقة 3', 'number')}{input('zone3Radius', 'نصف قطر المنطقة 3 (كم)', 'number')}
         <p style={{ color: '#9e8e70', fontSize: 12, marginBottom: 12 }}>تُضاف رسوم التوصيل تلقائياً إلى سلة العميل وإجمالي الطلب، ويحصل المندوب على مبلغ التوصيل كاملاً.</p>
         <div style={{ marginTop: 10 }}><b>لوجو المتجر</b><ImageUploader label="رفع لوجو المتجر" onUploaded={(url)=>set('logoUrl',url)} />{String(draft.logoUrl ?? '') ? <div style={{marginTop:8}}><img src={String(draft.logoUrl)} alt="اللوجو" style={{width:90,height:60,objectFit:'contain',borderRadius:8,background:'#fff'}}/><button onClick={()=>set('logoUrl','')} style={{marginInlineStart:8,background:'none',border:0,color:'#ff8b8b',cursor:'pointer'}}>إزالة</button></div> : null}<div style={{marginTop:8,fontSize:12,color:'#b9aa91'}}>أو الصق رابطاً: {input('logoUrl', 'رابط اللوجو (/api/media/... أو https)')}</div></div>
         <div style={{ marginTop: 12 }}><b>لوجو تطبيق العملاء (داخل التطبيق)</b><ImageUploader label="رفع لوجو تطبيق العملاء" onUploaded={(url)=>set('shopAppLogoUrl',url)} />{String(draft.shopAppLogoUrl ?? '') ? <img src={String(draft.shopAppLogoUrl)} alt="لوجو العملاء" style={{width:64,height:64,objectFit:'contain',borderRadius:12,background:'#fff',marginTop:8}}/> : null}{input('shopAppLogoUrl', 'أو رابط لوجو تطبيق العملاء')}</div>

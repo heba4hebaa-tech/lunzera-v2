@@ -4,7 +4,7 @@ import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
 import { scanLowStock } from './batch3';
 import { notifyUser } from './order-notifications';
-import { parseDeliveryZones, priceDelivery } from './delivery-pricing';
+import { parseDeliveryZones, priceDelivery, applyCustomerRule } from './delivery-pricing';
 
 const router = Router();
 router.use(requireAuth);
@@ -327,10 +327,19 @@ router.post('/orders/checkout', async(req,res,next)=>{
     const readFee=(key:string)=>{const row=feeResult.rows.find((r:any)=>r.setting_key===key);return Math.max(0,Number(row?.setting_value)||0);};
     const deliveryFee=readFee('delivery_fee_lyd');
     const generalRow=await client.query("SELECT value FROM app_settings WHERE key='general'");
-    const zones=parseDeliveryZones(generalRow.rows[0]?.value?.deliveryZones);
-    const priced=priceDelivery(zones,String(addressResult.rows[0].address_text||''),deliveryFee);
-    const chargeableFee=priced.fee;
+    const generalValue=generalRow.rows[0]?.value || {};
+    const zones=parseDeliveryZones(generalValue.deliveryZones);
+    const lat=Number(addressResult.rows[0].latitude);
+    const lng=Number(addressResult.rows[0].longitude);
+    const point=Number.isFinite(lat)&&Number.isFinite(lng)?{lat,lng}:null;
+    const priced=priceDelivery(zones,String(addressResult.rows[0].address_text||''),deliveryFee,point,generalValue.deliveryGeoEnabled===true);
+    const zoneFee=priced.fee;
     const deliveryZone=priced.zone;
+    const override=await client.query('SELECT mode,value FROM customer_delivery_overrides WHERE user_id=$1',[req.authUser!.id]);
+    const rule=override.rowCount?{mode:override.rows[0].mode,value:Number(override.rows[0].value)}:null;
+    const fees=applyCustomerRule(zoneFee,rule);
+    const chargeableFee=fees.customerFee;
+    const courierFee=fees.courierFee;
     let discount=0, couponCode:string|null=null, couponRow:any=null;
     if(parsed.data.couponCode?.trim()){
       couponCode=parsed.data.couponCode.trim().toUpperCase();
@@ -581,6 +590,45 @@ router.post('/admin/price-alerts/check', requireAdmin, async (_req, res, next) =
       sent++;
     }
     return res.json({ success: true, sent, message: `تم إرسال ${sent} تنبيه.` });
+  } catch (error) { return next(error); }
+});
+
+// Admin: per-customer delivery fee rules.
+router.get('/admin/customers/:id/delivery-fee', requireAdmin, async (req, res, next) => {
+  try {
+    const id = z.string().uuid().safeParse(req.params.id);
+    if (!id.success) return res.status(400).json({ success: false, message: 'معرف العميل غير صحيح.' });
+    const r = await pool.query('SELECT mode,value,note,updated_at FROM customer_delivery_overrides WHERE user_id=$1', [id.data]);
+    const row = r.rows[0];
+    return res.json({ success: true, override: row ? { mode: row.mode, value: Number(row.value), note: row.note, updatedAt: row.updated_at } : null });
+  } catch (error) { return next(error); }
+});
+
+router.put('/admin/customers/:id/delivery-fee', requireAdmin, async (req, res, next) => {
+  try {
+    const id = z.string().uuid().safeParse(req.params.id);
+    const body = z.object({
+      mode: z.enum(['full', 'percent', 'fixed']),
+      value: z.coerce.number().min(0).max(1_000_000).default(100),
+      note: z.string().trim().max(300).optional().nullable(),
+    }).safeParse(req.body);
+    if (!id.success || !body.success) return res.status(400).json({ success: false, message: 'بيانات تسعير التوصيل غير صحيحة.' });
+    await pool.query(
+      `INSERT INTO customer_delivery_overrides(user_id,mode,value,note,updated_at,updated_by)
+       VALUES($1,$2,$3,$4,NOW(),$5)
+       ON CONFLICT(user_id) DO UPDATE SET mode=EXCLUDED.mode,value=EXCLUDED.value,note=EXCLUDED.note,updated_at=NOW(),updated_by=EXCLUDED.updated_by`,
+      [id.data, body.data.mode, body.data.value, body.data.note || null, req.authUser!.id],
+    );
+    return res.json({ success: true, message: 'تم حفظ تسعير التوصيل للعميل.' });
+  } catch (error) { return next(error); }
+});
+
+router.delete('/admin/customers/:id/delivery-fee', requireAdmin, async (req, res, next) => {
+  try {
+    const id = z.string().uuid().safeParse(req.params.id);
+    if (!id.success) return res.status(400).json({ success: false, message: 'معرف العميل غير صحيح.' });
+    await pool.query('DELETE FROM customer_delivery_overrides WHERE user_id=$1', [id.data]);
+    return res.json({ success: true, message: 'تمت إعادة العميل للتسعير الافتراضي.' });
   } catch (error) { return next(error); }
 });
 
