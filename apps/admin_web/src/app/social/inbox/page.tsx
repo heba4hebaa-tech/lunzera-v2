@@ -5,7 +5,7 @@ type P="messenger"|"whatsapp"|"instagram";
 type C={id:string;provider:P;participantId:string;participantName:string;status:string;lastMessage?:string;lastMessageAt?:string;unreadCount:number;assignedToUserId?:string|null;assigneeName?:string|null};
 type M={id:string;direction:"inbound"|"outbound";text?:string;createdAt:string};
 type Agent={id:string;name:string;userType:string}; type Assignment={id:string;createdAt:string;assignedToName?:string;assignedByName?:string}; type Note={id:string;text:string;createdAt:string;authorName?:string}; type Saved={id:string;title:string;body:string;channel:string};
-const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||"http://localhost:4000/api";
+const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||(process.env.NODE_ENV==="production"?"https://lunzera-api-v2.onrender.com/api":"http://localhost:4000/api");
 const CH:Record<P,{name:string;key:string}>={messenger:{name:"Messenger",key:"meta"},whatsapp:{name:"WhatsApp",key:"whatsapp"},instagram:{name:"Instagram",key:"instagram"}};
 const field={padding:10,background:"#111",color:"white",border:"1px solid #655538",borderRadius:9};
 export default function UnifiedInbox(){

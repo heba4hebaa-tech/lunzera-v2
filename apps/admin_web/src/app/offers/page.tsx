@@ -2,7 +2,7 @@
 import { useAdminToken } from "../admin-token";
 import { useCallback, useEffect, useState } from 'react';
 
-const API = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000/api';
+const API = process.env.NEXT_PUBLIC_API_BASE_URL || (process.env.NODE_ENV==='production'?'https://lunzera-api-v2.onrender.com/api':'http://localhost:4000/api');
 export default function OffersAdminPage(){
   const [token,setToken]=useAdminToken();
   const [products,setProducts]=useState<any[]>([]);
