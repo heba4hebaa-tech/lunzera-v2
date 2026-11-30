@@ -5,7 +5,7 @@ import { useAdminToken } from './admin-token';
 import NavIcon from '../components/nav-icon';
 
 type Tab='dashboard'|'orders'|'customers'|'inventory'|'staff';
-const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||(process.env.NODE_ENV==='production'?'https://lunzera-api.onrender.com/api':'http://localhost:4000/api');
+const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||(process.env.NODE_ENV==='production'?'https://lunzera-api-v2.onrender.com/api':'http://localhost:4000/api');
 const labels:Record<string,string>={pending:'قيد الانتظار',confirmed:'تم التأكيد',preparing:'قيد التجهيز',ready_for_delivery:'جاهز للتوصيل',out_for_delivery:'خرج للتوصيل',delivered:'تم التسليم',cancelled:'ملغي',failed_delivery:'تعذر التسليم'};
 const nextStatuses:Record<string,string[]>={pending:['confirmed','cancelled'],confirmed:['preparing','cancelled'],preparing:['ready_for_delivery','cancelled'],ready_for_delivery:['out_for_delivery','cancelled'],out_for_delivery:['delivered','failed_delivery'],failed_delivery:['ready_for_delivery','cancelled'],delivered:[],cancelled:[]};
 

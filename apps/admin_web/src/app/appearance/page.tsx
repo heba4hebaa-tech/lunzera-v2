@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react';
 
 type Scope='global'|'customer'|'admin'|'courier'|'web';
 type Theme={template:'gold_luxe'|'dark_modern'|'ivory_editorial'|'emerald_luxe'|'rose_elegance'|'calm_sage'|'modern_navy'|'luxury_burgundy'|'custom';colors:{primary:string;secondary:string;background:string;text:string};customTemplates:{id:string;name:string;template:Theme['template'];colors:Theme['colors']}[]};
-const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||'http://localhost:4000/api';
+const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||(process.env.NODE_ENV==='production'?'https://lunzera-api-v2.onrender.com/api':'http://localhost:4000/api');
 const defaults:Theme={template:'gold_luxe',colors:{primary:'#D4AF37',secondary:'#8B45C5',background:'#0F0F14',text:'#F8F8F8'},customTemplates:[]};
 const templates:{id:Theme['template'];name:string;colors:Theme['colors']}[]=[
  {id:'gold_luxe',name:'A — Gold Luxe',colors:defaults.colors},

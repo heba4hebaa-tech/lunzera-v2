@@ -1,7 +1,7 @@
 'use client';
 import { useAdminToken } from "../admin-token";
 import { useState } from 'react';
-const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||'http://localhost:4000/api';
+const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||(process.env.NODE_ENV==='production'?'https://lunzera-api-v2.onrender.com/api':'http://localhost:4000/api');
 export default function AssistantPage(){
  const [token,setToken]=useAdminToken(); const [task,setTask]=useState('customer_reply'); const [text,setText]=useState(''); const [context,setContext]=useState(''); const [tone,setTone]=useState('friendly'); const [draft,setDraft]=useState(''); const [busy,setBusy]=useState(false); const [error,setError]=useState(''); const [configured,setConfigured]=useState<boolean|null>(null);
  async function check(){try{const r=await fetch(`${API}/admin/assistant/status`,{headers:{Authorization:`Bearer ${token}`}});const d=await r.json();if(!r.ok)throw new Error(d.message||'تعذر التحقق');setConfigured(d.configured);setError(d.configured?'المساعد جاهز لإنشاء مسودات.':'المساعد يحتاج مفتاح API على الخادم.');}catch(e){setError(e instanceof Error?e.message:'تعذر التحقق من الاتصال');}}

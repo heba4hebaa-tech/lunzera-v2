@@ -5,7 +5,7 @@ import ImageUploader from "../../components/image-uploader";
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
-const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||"http://localhost:4000/api";
+const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||(process.env.NODE_ENV==="production"?"https://lunzera-api-v2.onrender.com/api":"http://localhost:4000/api");
 type Color={id:string;nameAr:string;nameEn:string;hex:string};
 type Variant={id:string;sku?:string|null;colorName?:string|null;colorId?:string|null;colorHex?:string|null;sizeName?:string|null;priceLyd?:number|null;attributes:Record<string,unknown>;stockQuantity:number;imageUrl?:string|null;isActive:boolean};
 type Draft={sku:string;colorName:string;colorId:string;sizeName:string;priceLyd:string;stockQuantity:string;imageUrl:string;attributesText:string;isActive:boolean};

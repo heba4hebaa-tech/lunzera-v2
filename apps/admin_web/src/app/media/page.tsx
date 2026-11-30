@@ -3,7 +3,7 @@ import { lnmConfirm } from '../../components/dialogs';
 import { useAdminToken } from "../admin-token";
 import { useCallback, useEffect, useState } from "react";
 
-const API = process.env.NEXT_PUBLIC_LUNZERA_API_URL || "http://localhost:4000/api";
+const API = process.env.NEXT_PUBLIC_LUNZERA_API_URL || (process.env.NODE_ENV === "production" ? "https://lunzera-api-v2.onrender.com/api" : "http://localhost:4000/api");
 type MediaItem = { key: string; sizeBytes: number; lastModified: string | null; publicUrl: string };
 type UploadResult = { publicUrl: string; key: string };
 

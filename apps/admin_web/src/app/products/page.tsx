@@ -5,7 +5,7 @@ import ImageUploader from "../../components/image-uploader";
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
-const API = process.env.NEXT_PUBLIC_LUNZERA_API_URL || "http://localhost:4000/api";
+const API = process.env.NEXT_PUBLIC_LUNZERA_API_URL || (process.env.NODE_ENV === "production" ? "https://lunzera-api-v2.onrender.com/api" : "http://localhost:4000/api");
 type Category = { id: string; nameAr: string; nameEn?: string | null; slug: string };
 type Product = { id: string; sku?: string | null; nameAr: string; nameEn?: string | null; descriptionAr?: string | null; descriptionEn?: string | null; categoryId?: string | null; priceLyd: number; compareAtPriceLyd?: number | null; isActive: boolean; images: { id?: string; url: string }[] };
 type Draft = { sku: string; nameAr: string; nameEn: string; descriptionAr: string; descriptionEn: string; categoryId: string; priceLyd: string; compareAtPriceLyd: string; isActive: boolean; imagesText: string };

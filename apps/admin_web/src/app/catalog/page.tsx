@@ -2,7 +2,7 @@
 import { useAdminToken } from "../admin-token";
 import {useCallback,useEffect,useState} from 'react';
 import ImageUploader from '../../components/image-uploader';
-const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||'http://localhost:4000/api';
+const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||(process.env.NODE_ENV==='production'?'https://lunzera-api-v2.onrender.com/api':'http://localhost:4000/api');
 type Category={id:string,nameAr:string,nameEn?:string,slug:string,parentId?:string|null,sortOrder:number,isActive:boolean,imageUrl?:string|null};
 type Coupon={id:string,code:string,description?:string,discountType:'percent'|'fixed',discountValue:number,minSubtotalLyd:number,maxDiscountLyd:number|null,usageLimit:number|null,perUserLimit:number,expiresAt?:string|null,isActive:boolean,redeemedCount:number};
 export default function CatalogAdmin(){
