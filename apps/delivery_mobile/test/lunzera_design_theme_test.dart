@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/lunzera_design_theme.dart';
+import 'package:lunzera_common/lunzera_design_theme.dart';
 
 void main() {
   test('parses published custom colors', () {

@@ -5,6 +5,8 @@ version: 0.84.0+84
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:
+  lunzera_common:
+    path: ../../packages/lunzera_common
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8

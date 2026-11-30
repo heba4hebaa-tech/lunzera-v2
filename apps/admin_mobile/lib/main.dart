@@ -1,16 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
-import 'lnm_brand.dart';
+import 'package:lunzera_common/lnm_brand.dart';
 
 import 'package:flutter/material.dart';
 import 'lnm_mfa.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
-import 'lunzera_design_theme.dart';
-import 'lnm_features.dart';
-import 'lnm_push.dart';
-import 'lnm_ui.dart';
+import 'package:lunzera_common/lunzera_design_theme.dart';
+import 'package:lunzera_common/lnm_features.dart';
+import 'package:lunzera_common/lnm_push.dart';
+import 'package:lunzera_common/lnm_ui.dart';
 
 const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api-v2.onrender.com/api');
 const _tokenKey = 'lunzera_admin_access_token';
