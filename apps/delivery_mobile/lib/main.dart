@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -19,6 +20,7 @@ const brand = Color(0xFFC21868);
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppBrand.load(apiBaseUrl);
+  await CourierSession.load();
   configurePush(apiBaseUrl: apiBaseUrl);
   await initFirebase();
   runApp(const LunzeraDeliveryApp());
@@ -67,7 +69,7 @@ class _LunzeraDeliveryAppState extends State<LunzeraDeliveryApp> with WidgetsBin
   @override Widget build(BuildContext context) => MaterialApp(
     title: AppBrand.name + ' DELIVERY', debugShowCheckedModeBanner: false,
     theme: design.toThemeData(),
-    home: const Directionality(textDirection: TextDirection.rtl, child: LoginPage()),
+    home: Directionality(textDirection: TextDirection.rtl, child: CourierSession.token != null ? CourierHome(token: CourierSession.token!, name: CourierSession.name ?? 'مندوب') : const LoginPage()),
   );
 }
 
@@ -87,9 +89,43 @@ class Api {
   }
 }
 
+class CourierSession {
+  static const _storage = FlutterSecureStorage();
+  static const _tokenKey = 'lnm_courier_token';
+  static const _nameKey = 'lnm_courier_name';
+  static const _rememberKey = 'lnm_courier_remember';
+  static String? token, name;
+  static bool remember = true;
+
+  static Future<void> load() async {
+    try {
+      remember = await _storage.read(key: _rememberKey) != 'false';
+      token = await _storage.read(key: _tokenKey);
+      name = await _storage.read(key: _nameKey);
+      if (!remember || token == null || token!.isEmpty) {
+        await clear();
+      }
+    } catch (_) { await clear(); }
+  }
+
+  static Future<void> save(String newToken, String newName, {required bool rememberLogin}) async {
+    remember = rememberLogin;
+    await _storage.write(key: _rememberKey, value: remember ? 'true' : 'false');
+    await _storage.write(key: _tokenKey, value: newToken);
+    await _storage.write(key: _nameKey, value: newName);
+    token = newToken; name = newName;
+  }
+
+  static Future<void> clear() async {
+    token = null; name = null;
+    await _storage.delete(key: _tokenKey);
+    await _storage.delete(key: _nameKey);
+  }
+}
+
 class LoginPage extends StatefulWidget { const LoginPage({super.key}); @override State<LoginPage> createState()=>_LoginPageState(); }
 class _LoginPageState extends State<LoginPage> {
-  final identifier=TextEditingController(),password=TextEditingController(); bool busy=false,hide=true; String? error;
+  final identifier=TextEditingController(),password=TextEditingController(); bool busy=false,hide=true,remember=true; String? error;
   Future<void> login() async {
     setState(() { busy=true; error=null; });
     try{
@@ -104,6 +140,7 @@ class _LoginPageState extends State<LoginPage> {
             if(auth['user']?['userType']!='courier') throw Exception('هذا الحساب ليس حساب مندوب.');
             if(!mounted)return;
             registerPushToken(apiBaseUrl, auth['token'].toString(), null);
+            await CourierSession.save(auth['token'].toString(), auth['user']?['fullName']?.toString()??'مندوب', rememberLogin: remember);
             Navigator.of(context).pushReplacement(MaterialPageRoute(builder:(_)=>CourierHome(token:auth['token'].toString(),name:auth['user']?['fullName']?.toString()??'مندوب')));
           },
         )));
@@ -112,6 +149,7 @@ class _LoginPageState extends State<LoginPage> {
       if(data['user']?['userType']!='courier') throw Exception('هذا الحساب ليس حساب مندوب.');
       if(!mounted)return;
       registerPushToken(apiBaseUrl, data['token'].toString(), null);
+      await CourierSession.save(data['token'].toString(), data['user']?['fullName']?.toString()??'مندوب', rememberLogin: remember);
       Navigator.of(context).pushReplacement(MaterialPageRoute(builder:(_)=>CourierHome(token:data['token'].toString(),name:data['user']?['fullName']?.toString()??'مندوب')));
     }catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));}
     finally{if(mounted)setState(()=>busy=false);}
@@ -121,7 +159,7 @@ class _LoginPageState extends State<LoginPage> {
     const Icon(Icons.local_shipping_rounded,color:brand,size:68),const SizedBox(height:12),const Text('LUNZERA',textAlign:TextAlign.center,style:TextStyle(color:brand,fontSize:30,fontWeight:FontWeight.w900,letterSpacing:2)),const Text('بوابة المندوبين',textAlign:TextAlign.center,style:TextStyle(fontSize:17)),const SizedBox(height:32),
     TextField(controller:identifier,decoration:const InputDecoration(labelText:'رقم الهاتف أو البريد الإلكتروني',prefixIcon:Icon(Icons.person_outline),border:OutlineInputBorder())),const SizedBox(height:14),
     TextField(controller:password,obscureText:hide,onSubmitted:(_)=>login(),decoration:InputDecoration(labelText:'كلمة المرور',prefixIcon:const Icon(Icons.lock_outline),suffixIcon:IconButton(onPressed:()=>setState(()=>hide=!hide),icon:Icon(hide?Icons.visibility:Icons.visibility_off)),border:const OutlineInputBorder())),
-    if(error!=null) Padding(padding:const EdgeInsets.only(top:12),child:Text(error!,style:const TextStyle(color:Colors.red))),const SizedBox(height:20),FilledButton(onPressed:busy?null:login,style:FilledButton.styleFrom(backgroundColor:brand,padding:const EdgeInsets.all(15)),child:busy?const SizedBox(height:20,width:20,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Text('تسجيل الدخول')),
+    if(error!=null) Padding(padding:const EdgeInsets.only(top:12),child:Text(error!,style:const TextStyle(color:Colors.red))),CheckboxListTile(value:remember,onChanged:busy?null:(v)=>setState(()=>remember=v??true),title:const Text('تذكر تسجيل الدخول'),controlAffinity:ListTileControlAffinity.leading,contentPadding:EdgeInsets.zero),const SizedBox(height:12),FilledButton(onPressed:busy?null:login,style:FilledButton.styleFrom(backgroundColor:brand,padding:const EdgeInsets.all(15)),child:busy?const SizedBox(height:20,width:20,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Text('تسجيل الدخول')),
     const SizedBox(height:16),const Text('يجب أن يكون الحساب مضافاً من لوحة الإدارة بنوع مندوب.',textAlign:TextAlign.center,style:TextStyle(color:Colors.black54,fontSize:12))
   ]))))));
 }
@@ -134,7 +172,7 @@ class _CourierHomeState extends State<CourierHome> {
   Future<void> loadJobs() async {setState(() { loading=true; error=null; });try{final d=await Api.request('/courier/jobs',token:widget.token);if(mounted)setState(()=>jobs=List<Map<String,dynamic>>.from(d['jobs']??[]));}catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));}finally{if(mounted)setState(()=>loading=false);}}
   Future<void> accept(String orderId) async {try{await Api.request('/courier/jobs/$orderId/accept',method:'PATCH',token:widget.token);await loadJobs();}catch(e){_message(e.toString());}}
   void _message(String m){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(m.replaceFirst('Exception: ',''))));}
-  Future<void> logout() async {locationTimer?.cancel();Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const LoginPage()),(_)=>false);}
+  Future<void> logout() async {locationTimer?.cancel();await CourierSession.clear();Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const LoginPage()),(_)=>false);}
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const BrandTitle(suffix: ' DELIVERY', apiBaseUrl: apiBaseUrl),backgroundColor:brand,foregroundColor:Colors.white,actions:[LnmNotificationsButton(apiBaseUrl:apiBaseUrl,token:widget.token,color:Colors.white),IconButton(onPressed:loadJobs,icon:const Icon(Icons.refresh)),IconButton(onPressed:logout,icon:const Icon(Icons.logout))]),body:RefreshIndicator(onRefresh:loadJobs,child:ListView(padding:const EdgeInsets.all(16),children:[
     LnmBanner(apiBaseUrl:apiBaseUrl,placement:'delivery'),
     Text('مرحباً ${widget.name}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:4),const Text('مهام التوصيل الخاصة بك',style:TextStyle(color:Colors.black54)),const SizedBox(height:16),
