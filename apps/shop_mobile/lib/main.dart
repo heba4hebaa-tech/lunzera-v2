@@ -54,7 +54,7 @@ String createCheckoutRequestKey() {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppThemePrefs.load();
-  await AppBrand.load(apiBaseUrl);
+  await AppBrand.load(apiBaseUrl, app: 'shop');
   configurePush(apiBaseUrl: apiBaseUrl);
   await initFirebase();
   runApp(const LunzeraShopApp());
@@ -1933,6 +1933,11 @@ class CheckoutPage extends StatefulWidget {
 class _CheckoutPageState extends State<CheckoutPage> {
   List<Map<String, dynamic>> addresses = [];
   String? addressId;
+  ({double fee, String zone}) get _deliveryPricing {
+    final a = addresses.where((x) => x['id'].toString() == addressId).cast<Map<String, dynamic>>();
+    final text = a.isEmpty ? '' : (a.first['addressText'] ?? '').toString();
+    return AppBrand.priceDelivery(text);
+  }
   final coupon = TextEditingController();
   final notes = TextEditingController();
   String deliveryWindow = 'asap';
@@ -2131,9 +2136,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
               const Divider(),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('المجموع الفرعي'), Text(formatLyd(LocalCart.total))]),
               const Divider(),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('رسوم التوصيل'), Text(formatLyd(AppBrand.deliveryFeeLyd))]),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('رسوم التوصيل${_deliveryPricing.zone.isEmpty ? '' : ' (${_deliveryPricing.zone})'}'), Text(formatLyd(_deliveryPricing.fee))]),
               const SizedBox(height: 8),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('الإجمالي التقديري', style: TextStyle(fontWeight: FontWeight.bold)), Text(formatLyd(LocalCart.total + AppBrand.deliveryFeeLyd), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFC21868)))]),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('الإجمالي التقديري', style: TextStyle(fontWeight: FontWeight.bold)), Text(formatLyd(LocalCart.total + _deliveryPricing.fee), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFC21868)))]),
             ],
           ))),
           const Padding(padding: EdgeInsets.only(top: 4), child: Text('رسوم التوصيل والخصم النهائي يحسبهما السيرفر عند إرسال الطلب.', style: TextStyle(fontSize: 12, color: Colors.black54))),
@@ -2177,7 +2182,7 @@ class OrderSuccessPage extends StatelessWidget {
               }, icon: const Icon(Icons.copy), label: const Text('نسخ رقم الطلب')),
             ]))),
             Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('رسوم التوصيل'), Text(formatLyd(AppBrand.deliveryFeeLyd))]),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('رسوم التوصيل (حسب العنوان)'), Text(formatLyd(AppBrand.priceDelivery('').fee))]),
               const Divider(),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('الإجمالي', style: TextStyle(fontWeight: FontWeight.bold)), Text(total, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFFC21868)))]),
               const SizedBox(height: 8),

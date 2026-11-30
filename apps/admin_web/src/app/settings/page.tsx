@@ -30,11 +30,41 @@ export default function SettingsPage() {
     call('/admin/settings').then((d) => setSettings(d.settings || {})).catch((e) => setError(e.message));
   }, [token, call]);
 
-  useEffect(() => { setDraft(settings[tab] || {}); }, [settings, tab]);
+  useEffect(() => {
+    const value = { ...(settings[tab] || {}) };
+    if (tab === 'general' && Array.isArray(value.deliveryZones)) {
+      const zones = value.deliveryZones as Array<Record<string, unknown>>;
+      for (let i = 0; i < 3; i++) {
+        const z = zones[i];
+        if (!z) continue;
+        value[`zone${i + 1}Name`] = String(z.name ?? '');
+        value[`zone${i + 1}Fee`] = String(z.feeLyd ?? z.fee ?? '');
+        value[`zone${i + 1}Keywords`] = (Array.isArray(z.keywords) ? z.keywords : []).join(', ');
+      }
+    }
+    setDraft(value);
+  }, [settings, tab]);
 
   async function save() {
     setBusy(true); setMessage(''); setError('');
-    try { await call(`/admin/settings/${tab}`, { method: 'PUT', body: JSON.stringify({ value: draft }) }); setMessage('تم حفظ الإعدادات بنجاح.'); }
+    try {
+      const value: Record<string, unknown> = { ...draft };
+      if (tab === 'general') {
+        const zones: Array<Record<string, unknown>> = [];
+        for (let i = 1; i <= 3; i++) {
+          const name = String(value[`zone${i}Name`] ?? '').trim();
+          if (!name) continue;
+          zones.push({
+            name,
+            feeLyd: Number(value[`zone${i}Fee`] ?? 0) || 0,
+            keywords: String(value[`zone${i}Keywords`] ?? '').split(/[,|،]/).map((s) => s.trim()).filter(Boolean),
+          });
+        }
+        value.deliveryZones = zones;
+      }
+      await call(`/admin/settings/${tab}`, { method: 'PUT', body: JSON.stringify({ value }) });
+      setMessage('تم حفظ الإعدادات بنجاح.');
+    }
     catch (e) { setError(e instanceof Error ? e.message : 'تعذر الحفظ.'); }
     finally { setBusy(false); }
   }
@@ -64,11 +94,17 @@ export default function SettingsPage() {
         <h2 style={{ color: '#d4af37', margin: '14px 0 8px', fontSize: 15 }}>روابط السوشيال ميديا في تطبيق العملاء</h2>
         {input('socialFacebook', 'رابط فيسبوك')}{input('socialInstagram', 'رابط إنستغرام')}{input('socialTiktok', 'رابط تيك توك')}{input('socialX', 'رابط إكس / تويتر')}{input('socialYoutube', 'رابط يوتيوب')}{input('socialTelegram', 'رابط تليجرام')}
         <h2 style={{ color: '#d4af37', margin: '14px 0 8px', fontSize: 15 }}>رسوم التوصيل</h2>
-        {input('deliveryFeeLyd', 'رسوم التوصيل على العميل (د.ل)', 'number')}
-        {input('courierFeeLyd', 'مكافأة المندوب عن كل طلب (د.ل)', 'number')}
-        <p style={{ color: '#9e8e70', fontSize: 12, marginBottom: 12 }}>تُضاف رسوم التوصيل تلقائياً إلى سلة العميل وإجمالي الطلب، وتُستخدم مكافأة المندوب في شاشة أرباحه.</p>
+        {input('deliveryFeeLyd', 'رسوم التوصيل الافتراضية (د.ل)')}
+        {input('courierFeeLyd', 'مكافأة المندوب عن كل طلب (د.ل) - داخلي لا يظهر للعميل')}
+        <p style={{ color: '#d4af37', fontSize: 12, margin: '10px 0' }}>تسعير حسب المنطقة — يُطابق عنوان العميل ويُحسب تلقائياً في السلة والطلب:</p>
+        {input('zone1Name', 'اسم المنطقة 1 (مثال: طرابلس)')}{input('zone1Fee', 'سعر المنطقة 1 (د.ل)', 'number')}{input('zone1Keywords', 'كلمات مطابقة المنطقة 1 (طرابلس, tripoli)')}
+        {input('zone2Name', 'اسم المنطقة 2 (مثال: خارج طرابلس)')}{input('zone2Fee', 'سعر المنطقة 2 (د.ل)', 'number')}{input('zone2Keywords', 'كلمات مطابقة المنطقة 2 (مصراتة, بنغازي)')}
+        {input('zone3Name', 'اسم المنطقة 3 (افتراضي)')}{input('zone3Fee', 'سعر المنطقة 3 (د.ل)', 'number')}{input('zone3Keywords', 'كلمات مطابقة المنطقة 3 (اتركها فارغة لتكون الافتراضية)')}
+        <p style={{ color: '#9e8e70', fontSize: 12, marginBottom: 12 }}>تُضاف رسوم التوصيل تلقائياً إلى سلة العميل وإجمالي الطلب. مكافأة المندوب داخلية فقط.</p>
         <div style={{ marginTop: 10 }}><b>لوجو المتجر</b><ImageUploader label="رفع لوجو المتجر" onUploaded={(url)=>set('logoUrl',url)} />{String(draft.logoUrl ?? '') ? <div style={{marginTop:8}}><img src={String(draft.logoUrl)} alt="اللوجو" style={{width:90,height:60,objectFit:'contain',borderRadius:8,background:'#fff'}}/><button onClick={()=>set('logoUrl','')} style={{marginInlineStart:8,background:'none',border:0,color:'#ff8b8b',cursor:'pointer'}}>إزالة</button></div> : null}<div style={{marginTop:8,fontSize:12,color:'#b9aa91'}}>أو الصق رابطاً: {input('logoUrl', 'رابط اللوجو (/api/media/... أو https)')}</div></div>
-        <div style={{ marginTop: 12 }}><b>لوجو التطبيقات (داخل التطبيق والشاشة الخارجية)</b><ImageUploader label="رفع لوجو التطبيق" onUploaded={(url)=>set('appLogoUrl',url)} />{String(draft.appLogoUrl ?? '') ? <div style={{marginTop:8}}><img src={String(draft.appLogoUrl)} alt="لوجو التطبيق" style={{width:72,height:72,objectFit:'contain',borderRadius:12,background:'#fff'}}/><button onClick={()=>set('appLogoUrl','')} style={{marginInlineStart:8,background:'none',border:0,color:'#ff8b8b',cursor:'pointer'}}>إزالة</button></div> : null}<div style={{marginTop:8,fontSize:12,color:'#b9aa91'}}>يظهر اللوجو مع اسم المتجر في شريط التطبيقات الثلاثة.</div></div>
+        <div style={{ marginTop: 12 }}><b>لوجو تطبيق العملاء (داخل التطبيق)</b><ImageUploader label="رفع لوجو تطبيق العملاء" onUploaded={(url)=>set('shopAppLogoUrl',url)} />{String(draft.shopAppLogoUrl ?? '') ? <img src={String(draft.shopAppLogoUrl)} alt="لوجو العملاء" style={{width:64,height:64,objectFit:'contain',borderRadius:12,background:'#fff',marginTop:8}}/> : null}{input('shopAppLogoUrl', 'أو رابط لوجو تطبيق العملاء')}</div>
+        <div style={{ marginTop: 10 }}><b>لوجو تطبيق الإدارة (داخل التطبيق)</b><ImageUploader label="رفع لوجو تطبيق الإدارة" onUploaded={(url)=>set('adminAppLogoUrl',url)} />{String(draft.adminAppLogoUrl ?? '') ? <img src={String(draft.adminAppLogoUrl)} alt="لوجو الإدارة" style={{width:64,height:64,objectFit:'contain',borderRadius:12,background:'#fff',marginTop:8}}/> : null}{input('adminAppLogoUrl', 'أو رابط لوجو تطبيق الإدارة')}</div>
+        <div style={{ marginTop: 10 }}><b>لوجو تطبيق المندوب (داخل التطبيق)</b><ImageUploader label="رفع لوجو تطبيق المندوب" onUploaded={(url)=>set('courierAppLogoUrl',url)} />{String(draft.courierAppLogoUrl ?? '') ? <img src={String(draft.courierAppLogoUrl)} alt="لوجو المندوب" style={{width:64,height:64,objectFit:'contain',borderRadius:12,background:'#fff',marginTop:8}}/> : null}{input('courierAppLogoUrl', 'أو رابط لوجو تطبيق المندوب')}</div>
         </>}
       {tab === 'social' && <>
         <h2 style={{ color: '#d4af37' }}>Messenger / Facebook</h2>

@@ -20,7 +20,7 @@ const _brand = Color(0xFFC21868);
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppThemePrefs.load();
-  await AppBrand.load(apiBaseUrl);
+  await AppBrand.load(apiBaseUrl, app: 'admin');
   configurePush(apiBaseUrl: apiBaseUrl);
   await initFirebase();
   runApp(const LunzeraAdminApp());

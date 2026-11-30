@@ -11,8 +11,9 @@ class AppBrand {
   static Map<String, String> socialLinks = {};
   static double deliveryFeeLyd = 0;
   static double courierFeeLyd = 0;
+  static List<Map<String, dynamic>> deliveryZones = [];
 
-  static Future<void> load(String apiBaseUrl) async {
+  static Future<void> load(String apiBaseUrl, {String app = 'shop'}) async {
     try {
       final r = await http.get(Uri.parse('$apiBaseUrl/settings/general')).timeout(const Duration(seconds: 6));
       if (r.statusCode != 200) return;
@@ -21,7 +22,8 @@ class AppBrand {
       if (n != null && n.isNotEmpty) name = n;
       final l = v?['logoUrl']?.toString().trim();
       if (l != null && l.isNotEmpty) logoUrl = l;
-      final al = v?['appLogoUrl']?.toString().trim();
+      final perApp = v?['${app}AppLogoUrl']?.toString().trim();
+      final al = (perApp != null && perApp.isNotEmpty) ? perApp : v?['appLogoUrl']?.toString().trim();
       if (al != null && al.isNotEmpty) appLogoUrl = al;
       final wa = v?['whatsappNumber']?.toString().trim();
       if (wa != null && wa.isNotEmpty) whatsappNumber = wa;
@@ -33,11 +35,31 @@ class AppBrand {
       socialLinks = links;
       deliveryFeeLyd = (v?['deliveryFeeLyd'] as num?)?.toDouble() ?? 0;
       courierFeeLyd = (v?['courierFeeLyd'] as num?)?.toDouble() ?? 0;
+      deliveryZones = (v?['deliveryZones'] as List? ?? []).whereType<Map>().map((z) {
+        final m = Map<String, dynamic>.from(z);
+        final kws = (m['keywords'] as List? ?? []).map((k) => k.toString().toLowerCase().trim()).where((k) => k.isNotEmpty).toList();
+        return {'name': m['name']?.toString() ?? '', 'fee': (m['feeLyd'] as num?)?.toDouble() ?? (m['fee'] as num?)?.toDouble() ?? 0.0, 'keywords': kws};
+      }).where((z) => z['name'].toString().isNotEmpty).toList();
     } catch (_) {}
   }
 
   static String media(String url, String apiBaseUrl) =>
       url.startsWith('http') ? url : apiBaseUrl.replaceFirst(RegExp(r'/api$'), '') + url;
+
+  static ({double fee, String zone}) priceDelivery(String addressText) {
+    final text = addressText.toLowerCase();
+    for (final z in deliveryZones) {
+      final kws = (z['keywords'] as List).cast<String>();
+      if (kws.isNotEmpty && kws.any(text.contains)) {
+        return (fee: (z['fee'] as num).toDouble(), zone: z['name'].toString());
+      }
+    }
+    for (final z in deliveryZones) {
+      final kws = (z['keywords'] as List).cast<String>();
+      if (kws.isEmpty) return (fee: (z['fee'] as num).toDouble(), zone: z['name'].toString());
+    }
+    return (fee: deliveryFeeLyd, zone: '');
+  }
 }
 
 class BrandTitle extends StatelessWidget {
