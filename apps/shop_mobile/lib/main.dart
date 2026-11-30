@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:http/http.dart' as http;
 import 'lnm_mfa.dart';
 import 'lnm_offline.dart';
@@ -538,6 +540,36 @@ class AuthPage extends StatefulWidget {
 class _AuthPageState extends State<AuthPage> {
   final name = TextEditingController(); final identifier = TextEditingController(); final password = TextEditingController();
   bool registering = false, busy = false, remember = true; String? error;
+  final LocalAuthentication _bio = LocalAuthentication();
+  bool _bioReady = false;
+  @override void initState() {
+    super.initState();
+    FlutterSecureStorage().read(key: 'lunzera_bio_enabled').then((v) { if (mounted) setState(() => _bioReady = v == 'true'); });
+  }
+  Future<void> _setupBiometric() async {
+    if (identifier.text.trim().isEmpty || password.text.isEmpty) { setState(() => error = 'أدخل البريد/الهاتف وكلمة المرور أولاً لتفعيل البصمة.'); return; }
+    try {
+      final ok = await _bio.authenticate(localizedReason: 'تأكيد تفعيل الدخول بالبصمة', biometricOnly: true);
+      if (!ok) { setState(() => error = 'لم يتم التعرف على البصمة.'); return; }
+      final s = FlutterSecureStorage();
+      await s.write(key: 'lunzera_bio_id', value: identifier.text.trim());
+      await s.write(key: 'lunzera_bio_pw', value: password.text);
+      await s.write(key: 'lunzera_bio_enabled', value: 'true');
+      setState(() { _bioReady = true; error = null; });
+    } catch (e) { setState(() => error = 'البصمة غير متاحة على هذا الجهاز.'); }
+  }
+  Future<void> _biometricLogin() async {
+    try {
+      final s = FlutterSecureStorage();
+      final id = await s.read(key: 'lunzera_bio_id');
+      final pw = await s.read(key: 'lunzera_bio_pw');
+      if (id == null || pw == null) { setState(() => error = 'بيانات البصمة غير مكتملة.'); return; }
+      final ok = await _bio.authenticate(localizedReason: 'المصادقة للدخول إلى متجر LUNZERA', biometricOnly: true);
+      if (!ok) return;
+      identifier.text = id; password.text = pw;
+      await submit();
+    } catch (e) { setState(() => error = 'تعذر تسجيل الدخول بالبصمة.'); }
+  }
   @override void dispose() { name.dispose(); identifier.dispose(); password.dispose(); super.dispose(); }
   Future<void> _googleLogin() async { final data = await googleSocialLogin(apiBaseUrl); if (data == null || data['token'] == null || data['user'] == null) { if (mounted) setState(() => error = 'تعذر تسجيل الدخول بـ Google.'); return; } await CustomerSession.save(data['token'].toString(), Map<String,dynamic>.from(data['user'] as Map), keepSignedIn: remember); registerPushToken(apiBaseUrl, data['token'].toString(), null); if (mounted) Navigator.pop(context); }
   Future<void> submit() async {
@@ -587,6 +619,7 @@ class _AuthPageState extends State<AuthPage> {
     const SizedBox(height: 20), FilledButton(onPressed:busy ? null : submit, child:Padding(padding:const EdgeInsets.all(12), child:Text(busy ? 'جارٍ التنفيذ...' : registering ? 'إنشاء الحساب' : 'تسجيل الدخول'))),
     TextButton(onPressed:busy ? null : () => setState(() { registering=!registering; error=null; }), child:Text(registering ? 'لديك حساب؟ تسجيل الدخول' : 'ليس لديك حساب؟ أنشئي حساباً جديداً')),
     const SizedBox(height:8), CheckboxListTile(value:remember, onChanged:busy?null:(v)=>setState(()=>remember=v??true), title:const Text('حفظ تسجيل الدخول'), controlAffinity:ListTileControlAffinity.leading, contentPadding:EdgeInsets.zero),
+    if(!registering) Padding(padding:const EdgeInsets.only(top:8),child:OutlinedButton.icon(onPressed:busy?null:(_bioReady?_biometricLogin:_setupBiometric),icon:const Icon(Icons.fingerprint),label:Text(_bioReady?'تسجيل الدخول بالبصمة':'تفعيل الدخول بالبصمة'))),
     const SizedBox(height:8), OutlinedButton.icon(onPressed:busy ? null : _googleLogin, icon:const Icon(Icons.g_mobiledata), label:const Text('المتابعة بـ Google / Continue with Google')),
     if(!registering) TextButton(onPressed:busy ? null : () => showForgotPasswordDialog(context, apiBaseUrl), child:const Text('نسيتِ كلمة المرور؟')),
     const SizedBox(height:10), const Text('يتطلب الاتصال بخادم LUNZERA. عند إنشاء حساب، يجب أن تكون كلمة المرور 10 أحرف على الأقل.',textAlign:TextAlign.center,style:TextStyle(color:Colors.black54,fontSize:12))
@@ -1694,7 +1727,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   void selectColor(String color) { final matches=variants.where((v)=>v['colorName']==color).toList(); if(matches.isNotEmpty) setState(()=>selectedVariant=matches.first); }
   void selectSize(String size) { final matches=currentColorVariants.where((v)=>v['sizeName']==size).toList(); if(matches.isNotEmpty) setState(()=>selectedVariant=matches.first); }
   @override Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
-    appBar: AppBar(title: const Text('تفاصيل المنتج'), actions: [IconButton(onPressed: () { widget.onFavorite(); setState(() => favorite = !favorite); }, icon: Icon(favorite ? Icons.favorite : Icons.favorite_border))]),
+    appBar: AppBar(title: const Text('تفاصيل المنتج'), actions: [IconButton(tooltip:'مشاركة المنتج', onPressed: () => Share.share('${widget.product.name} — ${widget.product.price.toStringAsFixed(3)} د.ل\nمن متجر LUNZERA'), icon: const Icon(Icons.share_outlined)), IconButton(onPressed: () { widget.onFavorite(); setState(() => favorite = !favorite); }, icon: Icon(favorite ? Icons.favorite : Icons.favorite_border))]),
     body: ListView(padding: const EdgeInsets.only(bottom: 28), children: [
       SizedBox(height: 390, child: widget.product.images.isEmpty ? const ColoredBox(color: Color(0xFFFFF0F6), child: Icon(Icons.shopping_bag_outlined, size: 100, color: Color(0xFFC21868))) : PageView.builder(itemCount: widget.product.images.length, itemBuilder: (_, i) => Image.network(widget.product.images[i], fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image, size: 60))))),
       Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
