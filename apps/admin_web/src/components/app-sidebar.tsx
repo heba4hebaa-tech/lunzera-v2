@@ -18,7 +18,8 @@ const groups: Group[] = [
   {
     title: 'المبيعات',
     items: [
-      { href: '/returns', label: 'الطلبات والمرتجعات', glyph: '↩' },
+      { href: '/orders', label: 'الطلبات', glyph: '▤' },
+      { href: '/returns', label: 'المرتجعات', glyph: '↩' },
       { href: '/offers', label: 'العروض المحدودة', glyph: '★' },
       { href: '/marketing', label: 'التسويق والحملات', glyph: '♬' },
       { href: '/crm', label: 'العملاء CRM', glyph: '♙' },
