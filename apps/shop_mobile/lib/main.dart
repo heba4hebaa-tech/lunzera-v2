@@ -702,6 +702,51 @@ String timelineDateLabel(dynamic value) {
   return '$dd/$mm/${parsed.year} · $hh:$min';
 }
 
+class RateAppCard extends StatefulWidget {
+  const RateAppCard({super.key});
+  @override
+  State<RateAppCard> createState() => _RateAppCardState();
+}
+
+class _RateAppCardState extends State<RateAppCard> {
+  int _rating = 0;
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => _rating = p.getInt('lunzera_app_rating') ?? 0);
+    });
+  }
+
+  Future<void> _rate(int value) async {
+    setState(() => _rating = value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('lunzera_app_rating', value);
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شكراً لتقييمك تجربتك معنا!')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('قيّم تجربتك مع LUNZERA', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          const SizedBox(height: 4),
+          Text(_rating == 0 ? 'رأيك يساعدنا على تحسين التطبيق.' : 'شكراً لك! تقييمك: $_rating من 5', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+          const SizedBox(height: 10),
+          Row(children: List.generate(5, (i) => IconButton(
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            onPressed: () => _rate(i + 1),
+            icon: Icon(i < _rating ? Icons.star : Icons.star_border, color: const Color(0xFFD4AF37), size: 28),
+          ))),
+        ]),
+      ),
+    );
+  }
+}
+
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
   @override Widget build(BuildContext context) => Directionality(textDirection:TextDirection.rtl, child:Scaffold(appBar:AppBar(title:const Text('حسابي')), body:ListView(padding:const EdgeInsets.all(20),children:[
@@ -717,6 +762,7 @@ class AccountPage extends StatelessWidget {
     Card(child:ListTile(leading:const Icon(Icons.location_on_outlined,color:Color(0xFFC21868)),title:const Text('عناوين التوصيل'),subtitle:const Text('إضافة وحذف العناوين'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CustomerAddressesPage())))),
     Card(child:ListTile(leading:const Icon(Icons.my_location,color:Color(0xFFC21868)),title:const Text('تحديد موقعي تلقائياً'),subtitle:const Text('يملأ العنوان والإحداثيات من موقعك الحالي'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AddressEditPage())))),
     Card(child:ValueListenableBuilder<bool>(valueListenable:AppThemePrefs.notifier,builder:(_,dark,__)=>SwitchListTile(secondary:Icon(dark?Icons.dark_mode:Icons.light_mode),title:const Text('الوضع الليلي'),subtitle:const Text('تبديل مظهر التطبيق'),value:dark,onChanged:(v)=>AppThemePrefs.set(v)))),
+    const RateAppCard(),
     const SizedBox(height:24), OutlinedButton.icon(onPressed:() async { await CustomerSession.logout(); if(context.mounted) Navigator.pop(context); }, icon:const Icon(Icons.logout), label:const Text('تسجيل الخروج'))
   ])));
 }
@@ -1575,14 +1621,14 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
               label: const Text('تسجيل الدخول لاستئناف التتبع'),
             ))),
             if(trackingUpdatedAt!=null) Padding(padding:const EdgeInsets.only(bottom:8),child:Row(children:[const Icon(Icons.sync,size:14,color:Colors.black45),const SizedBox(width:5),Expanded(child:Text('آخر تحديث: ${timelineDateLabel(trackingUpdatedAt!.toIso8601String())}',style:const TextStyle(fontSize:12,color:Colors.black45))),if(trackingLoading)const SizedBox(width:14,height:14,child:CircularProgressIndicator(strokeWidth:2))])),
-            if(trackingConnectionAvailable != null) Container(margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9), decoration: BoxDecoration(color: trackingConnectionAvailable == true ? const Color(0xFFEAF7EF) : const Color(0xFFFFF2E5), borderRadius: BorderRadius.circular(9)), child: Row(children: [Icon(trackingConnectionAvailable == true ? Icons.cloud_done_outlined : Icons.cloud_off_outlined, size: 18, color: trackingConnectionAvailable == true ? Colors.green.shade700 : Colors.orange.shade800), const SizedBox(width: 7), Expanded(child: Text(trackingConnectionAvailable == true ? 'اتصال متابعة الطلب يعمل — GPS له حالة مستقلة' : 'تعذر الاتصال بخدمة التتبع — آخر موقع GPS قد لا يعكس الوضع الحالي', style: const TextStyle(fontSize: 12))), if(trackingLastSuccessAt != null) Text('آخر نجاح: ${timelineDateLabel(trackingLastSuccessAt!.toIso8601String())}', style: const TextStyle(fontSize: 10, color: Colors.black54))])) ,
-            if(_trackingDiagnostics.isNotEmpty)
+            if(!const bool.fromEnvironment('dart.vm.product') && trackingConnectionAvailable != null) Container(margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9), decoration: BoxDecoration(color: trackingConnectionAvailable == true ? const Color(0xFFEAF7EF) : const Color(0xFFFFF2E5), borderRadius: BorderRadius.circular(9)), child: Row(children: [Icon(trackingConnectionAvailable == true ? Icons.cloud_done_outlined : Icons.cloud_off_outlined, size: 18, color: trackingConnectionAvailable == true ? Colors.green.shade700 : Colors.orange.shade800), const SizedBox(width: 7), Expanded(child: Text(trackingConnectionAvailable == true ? 'اتصال متابعة الطلب يعمل — GPS له حالة مستقلة' : 'تعذر الاتصال بخدمة التتبع — آخر موقع GPS قد لا يعكس الوضع الحالي', style: const TextStyle(fontSize: 12))), if(trackingLastSuccessAt != null) Text('آخر نجاح: ${timelineDateLabel(trackingLastSuccessAt!.toIso8601String())}', style: const TextStyle(fontSize: 10, color: Colors.black54))])) ,
+            if(!const bool.fromEnvironment('dart.vm.product') && _trackingDiagnostics.isNotEmpty)
               Align(alignment: Alignment.centerRight, child: TextButton.icon(
                 onPressed: () => setState(() => _trackingDiagnosticsExpanded = !_trackingDiagnosticsExpanded),
                 icon: Icon(_trackingDiagnosticsExpanded ? Icons.expand_less : Icons.expand_more, size: 18),
                 label: Text(_trackingDiagnosticsExpanded ? 'إخفاء سجل التشخيص' : 'سجل تشخيص محلي (${_trackingDiagnostics.length})'),
               )),
-            if(_trackingDiagnosticsExpanded)
+            if(!const bool.fromEnvironment('dart.vm.product') && _trackingDiagnosticsExpanded)
               Container(margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: const Color(0xFFF6F6F6), borderRadius: BorderRadius.circular(8)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: _trackingDiagnostics.map((entry) => Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('${timelineDateLabel(entry['time'] ?? '')} · ${entry['code']} — ${entry['message']}', style: const TextStyle(fontSize: 11, color: Colors.black54)))).toList())),
             if(timeline.isEmpty && timelineError==null) const Text('لا توجد تحديثات إضافية حتى الآن.'),
             ...timeline.asMap().entries.map((entry) {
