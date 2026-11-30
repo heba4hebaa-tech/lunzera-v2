@@ -95,6 +95,20 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
           itemCount: _offers.length,
           itemBuilder: (context, i) {
             final o = _offers[i];
+            final bannerUrl = (o['imageUrl'] ?? '').toString();
+            if (bannerUrl.isNotEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Stack(fit: StackFit.expand, children: [
+                    Image.network(bannerUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: c.primary.withOpacity(.2), child: Icon(Icons.local_offer, color: c.primary, size: 40))),
+                    const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x99000000), Colors.transparent], begin: Alignment.bottomCenter, end: Alignment.topCenter))),
+                    Positioned(bottom: 12, right: 14, child: Text((o['titleAr'] ?? '').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14))),
+                  ]),
+                ),
+              );
+            }
             final p = (o['product'] as Map?) ?? {};
             final images = (p['images'] as List? ?? []).whereType<Map>();
             final image = images.isEmpty ? '' : images.first['url']?.toString() ?? '';

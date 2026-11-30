@@ -142,14 +142,14 @@ class LocalCart {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('lunzera_cart_items', jsonEncode(items.values.toList()));
   }
-  static Future<bool> add(Product p, {int quantity = 1, Map<String, dynamic>? variant}) async {
+  static Future<bool> add(Product p, {int quantity = 1, Map<String, dynamic>? variant, double? priceOverride}) async {
     final variantId = variant?['id']?.toString();
     final key = variantId ?? p.id;
     final current = items.containsKey(key) ? (items[key]!['quantity'] as int) : 0;
     if (current + quantity > 99) return false;
     final variantLabel = [variant?['colorName'], variant?['sizeName']].where((v) => v != null && v.toString().trim().isNotEmpty).join(' / ');
     final displayName = variantLabel.isEmpty ? p.name : '${p.name} — $variantLabel';
-    final unitPrice = (variant?['priceLyd'] as num?)?.toDouble() ?? p.price;
+    final unitPrice = priceOverride ?? (variant?['priceLyd'] as num?)?.toDouble() ?? p.price;
     if (items.containsKey(key)) { items[key]!['quantity'] = current + quantity; }
     else items[key] = {'id':p.id,'cartKey':key,'variantId':variantId,'name':displayName,'price':unitPrice,'image':variant?['imageUrl'] ?? p.image,'quantity':quantity};
     await save();
@@ -375,12 +375,41 @@ class _ShopHomePageState extends State<ShopHomePage> {
             return ListTile(
               leading: p.image == null ? const Icon(Icons.shopping_bag_outlined) : Image.network(mediaUrlOf(p.image!), width: 48, height: 48, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported)),
               title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text('${p.price.toStringAsFixed(3)} د.ل'),
+              subtitle: _priceLabel(p, bold: false),
               trailing: const Icon(Icons.chevron_left),
               onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetailPage(product: p, isFavorite: true, onFavorite: () => toggleFavorite(p.id)))); },
             );
           })),
     ])))));
+  }
+
+  Widget _quickAdd(Product p) => Positioned(
+    bottom: 6,
+    left: 6,
+    child: Material(
+      color: Theme.of(context).colorScheme.primary,
+      shape: const CircleBorder(),
+      elevation: 3,
+      child: IconButton(
+        iconSize: 18,
+        visualDensity: VisualDensity.compact,
+        onPressed: () async {
+          final ok = await LocalCart.add(p, priceOverride: AppBrand.offerPrice(p.id, p.price));
+          if (mounted) LnmTopToast.show(context, ok ? 'تمت إضافة المنتج إلى السلة ✓' : 'تعذرت الإضافة');
+        },
+        icon: const Icon(Icons.add),
+        color: Colors.white,
+      ),
+    ),
+  );
+
+  Widget _priceLabel(Product p, {bool bold = true}) {
+    final discounted = AppBrand.offerPrice(p.id, p.price);
+    final hasOffer = discounted < p.price;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('${discounted.toStringAsFixed(3)} د.ل', style: TextStyle(color: const Color(0xFFC21868), fontWeight: bold ? FontWeight.bold : FontWeight.w600, fontSize: bold ? null : 11)),
+      if (hasOffer) Text('${p.price.toStringAsFixed(3)} د.ل', style: const TextStyle(fontSize: 10, color: Colors.grey, decoration: TextDecoration.lineThrough)),
+    ]);
   }
 
   @override
@@ -583,12 +612,15 @@ class _ShopHomePageState extends State<ShopHomePage> {
                               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFF4D5E3))),
                               clipBehavior: Clip.antiAlias,
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Expanded(child: p.image == null
-                                  ? const ColoredBox(color: Color(0xFFFFF0F6), child: Center(child: Icon(Icons.shopping_bag_outlined, size: 28, color: Color(0xFFC21868))))
-                                  : Image.network(mediaUrlOf(p.image!), width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFFFF0F6)))),
+                                Expanded(child: Stack(children: [
+                                  Positioned.fill(child: p.image == null
+                                    ? const ColoredBox(color: Color(0xFFFFF0F6), child: Center(child: Icon(Icons.shopping_bag_outlined, size: 28, color: Color(0xFFC21868))))
+                                    : Image.network(mediaUrlOf(p.image!), width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFFFF0F6)))),
+                                  _quickAdd(p),
+                                ])),
                                 Padding(padding: const EdgeInsets.all(7), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                                  Text('${p.price.toStringAsFixed(0)} د.ل', style: const TextStyle(fontSize: 11, color: Color(0xFFC21868), fontWeight: FontWeight.bold)),
+                                  _priceLabel(p, bold: false),
                                 ])),
                               ]),
                             ),
@@ -640,11 +672,12 @@ class _ShopHomePageState extends State<ShopHomePage> {
                         ? const ColoredBox(color: Color(0xFFFFF0F6), child: Icon(Icons.shopping_bag_outlined, size: 48, color: Color(0xFFC21868)) )
                         : Image.network(p.image!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFFFF0F6), child: Icon(Icons.image_not_supported)))),
                       Positioned(top: 6, right: 6, child: Material(color: Colors.white.withOpacity(.92), shape: const CircleBorder(), child: IconButton(iconSize: 19, visualDensity: VisualDensity.compact, onPressed: () => toggleFavorite(p.id), icon: Icon(favoriteIds.contains(p.id) ? Icons.favorite : Icons.favorite_border, color: const Color(0xFFC21868))))),
+                      _quickAdd(p),
                     ])),
                     Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                       const SizedBox(height: 5),
-                      Row(children: [Expanded(child: Text('${p.price.toStringAsFixed(3)} د.ل', style: const TextStyle(color: Color(0xFFC21868), fontWeight: FontWeight.bold))), if (p.compareAtPrice != null && p.compareAtPrice! > p.price) Text('${p.compareAtPrice!.toStringAsFixed(3)}', style: const TextStyle(fontSize: 11, color: Colors.grey, decoration: TextDecoration.lineThrough))]),
+                      Row(children: [Expanded(child: _priceLabel(p))]),
                       if (p.colors.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: p.colors.take(6).map((c) {
                         final img = (c['imageUrl'] ?? '').toString();
                         return Container(margin: const EdgeInsets.only(left: 4), width: 16, height: 16, decoration: BoxDecoration(shape: BoxShape.circle, color: _hexColor(c['hex']?.toString() ?? '#CCCCCC'), image: img.isNotEmpty ? DecorationImage(image: NetworkImage(mediaUrlOf(img)), fit: BoxFit.cover) : null, border: Border.all(color: Colors.black26)));
@@ -2001,7 +2034,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         const SizedBox(height: 20), const Text('تفاصيل المنتج', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), const SizedBox(height: 8), Text(widget.product.description.isEmpty ? 'لا توجد تفاصيل إضافية لهذا المنتج.' : widget.product.description, style: const TextStyle(height: 1.7)),
         ProductReviewsSection(apiBaseUrl: apiBaseUrl, productId: widget.product.id, token: CustomerSession.token),
         const SizedBox(height: 22), Row(children: [const Text('الكمية', style: TextStyle(fontWeight: FontWeight.w600)), const SizedBox(width: 12), IconButton(onPressed: selectedQuantity > 1 ? () => setState(() => selectedQuantity--) : null, icon: const Icon(Icons.remove_circle_outline)), Text('$selectedQuantity', style: const TextStyle(fontWeight: FontWeight.bold)), IconButton(onPressed: selectedQuantity < 99 && (selectedVariant == null || selectedQuantity < variantStock) ? () => setState(() => selectedQuantity++) : null, icon: const Icon(Icons.add_circle_outline))]),
-        const SizedBox(height: 12), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: variantsLoading || variantsError != null || (variants.isNotEmpty && (selectedVariant == null || variantStock < selectedQuantity)) ? null : () async { final added = await LocalCart.add(widget.product, quantity: selectedQuantity, variant: selectedVariant); if (context.mounted) LnmTopToast.show(context, added ? 'تمت إضافة $selectedQuantity إلى السلة ✓' : 'الحد الأقصى 99 قطعة لكل خيار في السلة'); }, icon: const Icon(Icons.shopping_cart_outlined), label: const Text('أضيفي إلى السلة'))),
+        const SizedBox(height: 12), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: variantsLoading || variantsError != null || (variants.isNotEmpty && (selectedVariant == null || variantStock < selectedQuantity)) ? null : () async { final basePrice = (selectedVariant?['priceLyd'] as num?)?.toDouble() ?? widget.product.price; final added = await LocalCart.add(widget.product, quantity: selectedQuantity, variant: selectedVariant, priceOverride: AppBrand.offerPrice(widget.product.id, basePrice)); if (context.mounted) LnmTopToast.show(context, added ? 'تمت إضافة $selectedQuantity إلى السلة ✓' : 'الحد الأقصى 99 قطعة لكل خيار في السلة'); }, icon: const Icon(Icons.shopping_cart_outlined), label: const Text('أضيفي إلى السلة'))),
       ]))
     ])
   ));

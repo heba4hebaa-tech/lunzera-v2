@@ -16,6 +16,7 @@ class AppBrand {
   static List<Map<String, dynamic>> deliveryZones = [];
   static bool deliveryGeoEnabled = false;
   static bool showDeliveryPriceInCart = false;
+  static Map<String, Map<String, dynamic>> offerByProduct = {};
 
   static Future<void> load(String apiBaseUrl, {String app = 'shop'}) async {
     try {
@@ -59,11 +60,41 @@ class AppBrand {
       }).where((z) => z['name'].toString().isNotEmpty).toList();
       deliveryGeoEnabled = v?['deliveryGeoEnabled'] == true;
       showDeliveryPriceInCart = v?['showDeliveryPriceInCart'] == true;
+      try {
+        final ro = await http.get(Uri.parse('$apiBaseUrl/offers')).timeout(const Duration(seconds: 8));
+        if (ro.statusCode == 200) {
+          final od = jsonDecode(ro.body) as Map<String, dynamic>;
+          final map = <String, Map<String, dynamic>>{};
+          for (final o in (od['offers'] as List? ?? [])) {
+            final m = o is Map ? Map<String, dynamic>.from(o) : null;
+            final id = m?['productId']?.toString();
+            if (id == null) continue;
+            map[id] = {
+              'type': m!['discountType']?.toString() ?? 'percent',
+              'value': (m['discountValue'] as num?)?.toDouble() ?? 0.0,
+              'imageUrl': m['imageUrl']?.toString() ?? '',
+              'title': m['titleAr']?.toString() ?? '',
+            };
+          }
+          offerByProduct = map;
+        }
+      } catch (_) {}
     } catch (_) {}
   }
 
   static String media(String url, String apiBaseUrl) =>
       url.startsWith('http') ? url : apiBaseUrl.replaceFirst(RegExp(r'/api$'), '') + url;
+
+  static Map<String, dynamic>? offerFor(String productId) => offerByProduct[productId];
+
+  static double offerPrice(String productId, double price) {
+    final o = offerByProduct[productId];
+    if (o == null) return price;
+    final value = (o['value'] as num?)?.toDouble() ?? 0;
+    if (value <= 0) return price;
+    final discounted = o['type'] == 'percent' ? price - (price * value / 100) : price - value;
+    return discounted < 0 ? 0 : double.parse(discounted.toStringAsFixed(3));
+  }
 
   static double _distanceKm(double lat1, double lng1, double lat2, double lng2) {
     const r = 6371.0;

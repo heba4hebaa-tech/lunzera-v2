@@ -427,20 +427,20 @@ export default router;
 router.get('/offers',async(_req,res,next)=>{
   try{
     const result=await pool.query(
-      `SELECT o.id,o.product_id,o.title_ar,o.discount_type,o.discount_value,o.starts_at,o.ends_at,p.name_ar,p.price_lyd,p.compare_at_price_lyd,
+      `SELECT o.id,o.product_id,o.title_ar,o.discount_type,o.discount_value,o.starts_at,o.ends_at,o.image_url,p.name_ar,p.price_lyd,p.compare_at_price_lyd,
        COALESCE((SELECT json_agg(json_build_object('url',pm.media_url,'type',pm.media_type,'sortOrder',pm.sort_order) ORDER BY pm.sort_order) FROM product_media pm WHERE pm.product_id=p.id),'[]') images
        FROM product_offers o JOIN products p ON p.id=o.product_id WHERE o.is_active=TRUE AND p.is_active=TRUE
        AND (o.starts_at IS NULL OR o.starts_at<=NOW()) AND (o.ends_at IS NULL OR o.ends_at>NOW()) ORDER BY o.ends_at NULLS LAST`);
-    res.json({success:true,offers:result.rows.map(r=>({id:r.id,productId:r.product_id,titleAr:r.title_ar,discountType:r.discount_type,discountValue:Number(r.discount_value),startsAt:r.starts_at,endsAt:r.ends_at,product:{nameAr:r.name_ar,priceLyd:Number(r.price_lyd),compareAtPriceLyd:r.compare_at_price_lyd==null?null:Number(r.compare_at_price_lyd),images:r.images}}))});
+    res.json({success:true,offers:result.rows.map(r=>({id:r.id,productId:r.product_id,titleAr:r.title_ar,discountType:r.discount_type,discountValue:Number(r.discount_value),imageUrl:r.image_url||null,startsAt:r.starts_at,endsAt:r.ends_at,product:{id:r.product_id,nameAr:r.name_ar,priceLyd:Number(r.price_lyd),compareAtPriceLyd:r.compare_at_price_lyd==null?null:Number(r.compare_at_price_lyd),images:r.images}}))});
   }catch(error){next(error);}
 });
 router.get('/admin/offers',requireAuth,requireAdmin,async(_req,res,next)=>{
-  try{const r=await pool.query(`SELECT id,product_id,title_ar,discount_type,discount_value,starts_at,ends_at,is_active FROM product_offers ORDER BY created_at DESC`);res.json({success:true,offers:r.rows});}catch(error){next(error);}
+  try{const r=await pool.query(`SELECT id,product_id,title_ar,discount_type,discount_value,starts_at,ends_at,is_active,image_url FROM product_offers ORDER BY created_at DESC`);res.json({success:true,offers:r.rows});}catch(error){next(error);}
 });
-const offerSchema=z.object({productId:z.string().uuid(),titleAr:z.string().trim().min(2).max(180),discountType:z.enum(['percent','fixed']),discountValue:z.number().positive().finite().max(1000000),startsAt:z.string().datetime().optional().nullable(),endsAt:z.string().datetime().optional().nullable(),isActive:z.boolean().default(true)}).refine(v=>v.discountType!=='percent'||v.discountValue<=100).refine(v=>!v.startsAt||!v.endsAt||new Date(v.endsAt)>new Date(v.startsAt));
+const offerSchema=z.object({productId:z.string().uuid(),titleAr:z.string().trim().min(2).max(180),discountType:z.enum(['percent','fixed']),discountValue:z.number().positive().finite().max(1000000),startsAt:z.string().datetime().optional().nullable(),endsAt:z.string().datetime().optional().nullable(),imageUrl:z.string().trim().max(2000).optional().nullable(),isActive:z.boolean().default(true)}).refine(v=>v.discountType!=='percent'||v.discountValue<=100).refine(v=>!v.startsAt||!v.endsAt||new Date(v.endsAt)>new Date(v.startsAt));
 router.post('/admin/offers',requireAuth,requireAdmin,async(req,res,next)=>{
   const p=offerSchema.safeParse(req.body);if(!p.success)return res.status(400).json({success:false,message:'بيانات العرض غير صحيحة.'});
-  try{const v=p.data;const r=await pool.query(`INSERT INTO product_offers(product_id,title_ar,discount_type,discount_value,starts_at,ends_at,is_active,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,[v.productId,v.titleAr,v.discountType,v.discountValue,v.startsAt||null,v.endsAt||null,v.isActive,req.authUser?.id||null]);res.status(201).json({success:true,id:r.rows[0].id});}catch(error){next(error);}
+  try{const v=p.data;const r=await pool.query(`INSERT INTO product_offers(product_id,title_ar,discount_type,discount_value,starts_at,ends_at,is_active,created_by,image_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,[v.productId,v.titleAr,v.discountType,v.discountValue,v.startsAt||null,v.endsAt||null,v.isActive,req.authUser?.id||null,v.imageUrl||null]);res.status(201).json({success:true,id:r.rows[0].id});}catch(error){next(error);}
 });
 router.patch('/admin/offers/:id',requireAuth,requireAdmin,async(req,res,next)=>{
   const id=z.string().uuid().safeParse(req.params.id),active=z.boolean().safeParse(req.body?.isActive);if(!id.success||!active.success)return res.status(400).json({success:false,message:'البيانات غير صحيحة.'});
