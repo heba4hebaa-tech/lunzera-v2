@@ -18,6 +18,7 @@ const _brand = Color(0xFFC21868);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppThemePrefs.load();
   await AppBrand.load(apiBaseUrl);
   configurePush(apiBaseUrl: apiBaseUrl);
   await initFirebase();
@@ -64,9 +65,15 @@ class _LunzeraAdminAppState extends State<LunzeraAdminApp> with WidgetsBindingOb
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
-  @override Widget build(BuildContext context) => MaterialApp(
-    title: AppBrand.name + ' ADMIN', debugShowCheckedModeBanner: false,
-    theme: design.toThemeData(), home: const SessionGate(),
+  @override Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: AppThemePrefs.notifier,
+    builder: (_, dark, __) => MaterialApp(
+      title: AppBrand.name + ' ADMIN', debugShowCheckedModeBanner: false,
+      theme: design.toThemeData(),
+      darkTheme: AppThemePrefs.darkTheme(design.toThemeData(), primary: design.primary, secondary: design.secondary),
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      home: const SessionGate(),
+    ),
   );
 }
 
@@ -302,7 +309,7 @@ class _AdminShellState extends State<AdminShell> {
   }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
-    appBar: AppBar(title: _index == 0 ? const BrandTitle(apiBaseUrl: apiBaseUrl) : Text(['لوحة التحكم', 'الطلبات', 'المخزون', 'المنتجات', 'التصنيفات', 'العملاء', 'الموظفون', 'المسنجر'][_index]), actions: [LnmNotificationsButton(apiBaseUrl: apiBaseUrl, token: widget.token), IconButton(tooltip: 'كلمة المرور', onPressed: _changePassword, icon: const Icon(Icons.lock_outline)), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
+    appBar: AppBar(title: _index == 0 ? const BrandTitle(apiBaseUrl: apiBaseUrl) : Text(['لوحة التحكم', 'الطلبات', 'المخزون', 'المنتجات', 'التصنيفات', 'العملاء', 'الموظفون', 'المسنجر'][_index]), actions: [LnmNotificationsButton(apiBaseUrl: apiBaseUrl, token: widget.token), IconButton(tooltip:'الوضع الليلي',onPressed:()=>AppThemePrefs.toggle(),icon:const Icon(Icons.brightness_4)), IconButton(tooltip: 'كلمة المرور', onPressed: _changePassword, icon: const Icon(Icons.lock_outline)), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
     body: _index == 0 ? DashboardPage(api: widget.api, token: widget.token, userName: widget.userName, onUnauthorized: _handleUnauthorized) : _index == 1 ? OrdersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 2 ? InventoryPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 3 ? ProductsPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 4 ? CategoriesPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 5 ? CustomersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 6 ? StaffPage(api: widget.api, token: widget.token, userType: widget.userType, onUnauthorized: _handleUnauthorized) : MetaInboxPage(api: widget.api, token: widget.token),
     bottomNavigationBar: NavigationBar(selectedIndex: _nav, onDestinationSelected: (value) {
       if (value < 3) { setState(() { _nav = value; _index = value; }); return; }

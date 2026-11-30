@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// مكوّنات واجهة موحّدة لكل تطبيقات LUNZERA.
 /// تعتمد على ثيم التطبيق ولا تستخدم ألواناً ثابتة.
@@ -94,6 +95,49 @@ class LnmSkeletonList extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
         ),
       ),
+    );
+  }
+}
+
+/// تفضيل الوضع الليلي — مستقل عن ثيم الموقع المنشور.
+class AppThemePrefs {
+  AppThemePrefs._();
+  static const _storage = FlutterSecureStorage();
+  static const _key = 'lunzera_dark_mode';
+  static final ValueNotifier<bool> notifier = ValueNotifier<bool>(false);
+
+  static bool get dark => notifier.value;
+
+  static Future<void> load() async {
+    try {
+      notifier.value = await _storage.read(key: _key) == 'true';
+    } catch (_) {
+      notifier.value = false;
+    }
+  }
+
+  static Future<void> set(bool value) async {
+    notifier.value = value;
+    try {
+      await _storage.write(key: _key, value: value ? 'true' : 'false');
+    } catch (_) {}
+  }
+
+  static Future<void> toggle() => set(!notifier.value);
+
+  /// يبني ثيمًا داكنًا من ثيم التطبيق المنشور مع الحفاظ على ألوان العلامة.
+  static ThemeData darkTheme(ThemeData base, {required Color primary, required Color secondary}) {
+    return base.copyWith(
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.dark(
+        primary: primary,
+        secondary: secondary,
+        surface: const Color(0xFF171320),
+        onSurface: const Color(0xFFF5F1F8),
+        error: const Color(0xFFFF8A80),
+      ),
+      scaffoldBackgroundColor: const Color(0xFF100E16),
+      canvasColor: const Color(0xFF100E16),
     );
   }
 }

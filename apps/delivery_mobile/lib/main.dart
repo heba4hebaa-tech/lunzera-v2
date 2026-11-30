@@ -21,6 +21,7 @@ const brand = Color(0xFFC21868);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppThemePrefs.load();
   await AppBrand.load(apiBaseUrl);
   await CourierSession.load();
   configurePush(apiBaseUrl: apiBaseUrl);
@@ -68,10 +69,15 @@ class _LunzeraDeliveryAppState extends State<LunzeraDeliveryApp> with WidgetsBin
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
-  @override Widget build(BuildContext context) => MaterialApp(
-    title: AppBrand.name + ' DELIVERY', debugShowCheckedModeBanner: false,
-    theme: design.toThemeData(),
-    home: Directionality(textDirection: TextDirection.rtl, child: CourierSession.token != null ? CourierHome(token: CourierSession.token!, name: CourierSession.name ?? 'مندوب') : const LoginPage()),
+  @override Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: AppThemePrefs.notifier,
+    builder: (_, dark, __) => MaterialApp(
+      title: AppBrand.name + ' DELIVERY', debugShowCheckedModeBanner: false,
+      theme: design.toThemeData(),
+      darkTheme: AppThemePrefs.darkTheme(design.toThemeData(), primary: design.primary, secondary: design.secondary),
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      home: Directionality(textDirection: TextDirection.rtl, child: CourierSession.token != null ? CourierHome(token: CourierSession.token!, name: CourierSession.name ?? 'مندوب') : const LoginPage()),
+    ),
   );
 }
 
@@ -175,7 +181,7 @@ class _CourierHomeState extends State<CourierHome> {
   Future<void> accept(String orderId) async {try{await Api.request('/courier/jobs/$orderId/accept',method:'PATCH',token:widget.token);await loadJobs();}catch(e){_message(e.toString());}}
   void _message(String m){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(m.replaceFirst('Exception: ',''))));}
   Future<void> logout() async {locationTimer?.cancel();await CourierSession.clear();Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const LoginPage()),(_)=>false);}
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const BrandTitle(suffix: ' DELIVERY', apiBaseUrl: apiBaseUrl),backgroundColor:Theme.of(context).colorScheme.primary,foregroundColor:Theme.of(context).colorScheme.onPrimary,actions:[LnmNotificationsButton(apiBaseUrl:apiBaseUrl,token:widget.token,color:Theme.of(context).colorScheme.onPrimary),IconButton(tooltip:'كلمة المرور',onPressed:()=>changePasswordDialog(context,widget.token),icon:const Icon(Icons.lock_outline)),IconButton(onPressed:loadJobs,icon:const Icon(Icons.refresh)),IconButton(onPressed:logout,icon:const Icon(Icons.logout))]),body:RefreshIndicator(onRefresh:loadJobs,child:ListView(padding:const EdgeInsets.all(16),children:[
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const BrandTitle(suffix: ' DELIVERY', apiBaseUrl: apiBaseUrl),backgroundColor:Theme.of(context).colorScheme.primary,foregroundColor:Theme.of(context).colorScheme.onPrimary,actions:[LnmNotificationsButton(apiBaseUrl:apiBaseUrl,token:widget.token,color:Theme.of(context).colorScheme.onPrimary),IconButton(tooltip:'الوضع الليلي',onPressed:()=>AppThemePrefs.toggle(),icon:const Icon(Icons.brightness_4)),IconButton(tooltip:'كلمة المرور',onPressed:()=>changePasswordDialog(context,widget.token),icon:const Icon(Icons.lock_outline)),IconButton(onPressed:loadJobs,icon:const Icon(Icons.refresh)),IconButton(onPressed:logout,icon:const Icon(Icons.logout))]),body:RefreshIndicator(onRefresh:loadJobs,child:ListView(padding:const EdgeInsets.all(16),children:[
     LnmBanner(apiBaseUrl:apiBaseUrl,placement:'delivery'),
     Text('مرحباً ${widget.name}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('مهام التوصيل الخاصة بك',style:TextStyle(color:Theme.of(context).colorScheme.onSurface.withOpacity(.6))),const SizedBox(height:12),
     Card(child:ListTile(leading:CircleAvatar(backgroundColor:Theme.of(context).colorScheme.primary.withOpacity(.16),child:Icon(Icons.account_balance_wallet_outlined,color:Theme.of(context).colorScheme.primary)),title:const Text('سجل التحصيل والأرباح'),subtitle:const Text('ملخص مهامك المكتملة وقيمة الطلبات'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>EarningsPage(token:widget.token,apiBaseUrl:apiBaseUrl))) )),

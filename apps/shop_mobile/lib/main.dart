@@ -49,6 +49,7 @@ String createCheckoutRequestKey() {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppThemePrefs.load();
   await AppBrand.load(apiBaseUrl);
   configurePush(apiBaseUrl: apiBaseUrl);
   await initFirebase();
@@ -95,9 +96,15 @@ class _LunzeraShopAppState extends State<LunzeraShopApp> with WidgetsBindingObse
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
-  @override Widget build(BuildContext context) => MaterialApp(
-    title: 'LUNZERA SHOP', debugShowCheckedModeBanner: false,
-    theme: design.toThemeData(), home: const ShopHomePage(),
+  @override Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: AppThemePrefs.notifier,
+    builder: (_, dark, __) => MaterialApp(
+      title: 'LUNZERA SHOP', debugShowCheckedModeBanner: false,
+      theme: design.toThemeData(),
+      darkTheme: AppThemePrefs.darkTheme(design.toThemeData(), primary: design.primary, secondary: design.secondary),
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      home: const ShopHomePage(),
+    ),
   );
 }
 
@@ -261,6 +268,35 @@ class _ShopHomePageState extends State<ShopHomePage> {
   String? error;
   Set<String> favoriteIds = {};
   int _navIndex = 0;
+  String _sort = 'default';
+  List<Product> get _visibleProducts {
+    final list = List<Product>.from(products);
+    switch (_sort) {
+      case 'price_asc': list.sort((a, b) => a.price.compareTo(b.price)); break;
+      case 'price_desc': list.sort((a, b) => b.price.compareTo(a.price)); break;
+      case 'name': list.sort((a, b) => a.name.compareTo(b.name)); break;
+      case 'discount':
+        list.sort((a, b) => ((b.compareAtPrice ?? b.price) - b.price).compareTo(((a.compareAtPrice ?? a.price) - a.price)));
+        break;
+    }
+    return list;
+  }
+  void _openFilters() {
+    const options = [
+      ['default', 'الترتيب الافتراضي'],
+      ['price_asc', 'السعر: الأقل أولاً'],
+      ['price_desc', 'السعر: الأعلى أولاً'],
+      ['discount', 'الأعلى خصماً'],
+      ['name', 'الاسم أبجدياً'],
+    ];
+    showModalBottomSheet(context: context, builder: (_) => Directionality(textDirection: TextDirection.rtl, child: SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Padding(padding: EdgeInsets.all(16), child: Text('ترتيب المنتجات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+      ...options.map((o) => RadioListTile<String>(
+        title: Text(o[1]), value: o[0], groupValue: _sort,
+        onChanged: (v) { if (v != null) setState(() => _sort = v); Navigator.pop(context); },
+      )),
+    ]))));
+  }
 
   Future<void> loadFavorites() async { final prefs = await SharedPreferences.getInstance(); if (mounted) setState(() => favoriteIds = (prefs.getStringList('lunzera_favorites') ?? []).toSet()); }
   Future<void> toggleFavorite(String id) async { final prefs = await SharedPreferences.getInstance(); setState(() { if (!favoriteIds.add(id)) favoriteIds.remove(id); }); await prefs.setStringList('lunzera_favorites', favoriteIds.toList()); }
@@ -412,6 +448,11 @@ class _ShopHomePageState extends State<ShopHomePage> {
               ],
             ]),
           )),
+          SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2), child: Row(children: [
+            const Icon(Icons.tune, size: 16, color: Color(0xFFC21868)), const SizedBox(width: 6),
+            Text(_sort == 'default' ? 'كل المنتجات' : {'price_asc':'الأقل سعراً','price_desc':'الأعلى سعراً','discount':'الأعلى خصماً','name':'حسب الاسم'}[_sort] ?? 'كل المنتجات', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            const Spacer(), TextButton.icon(onPressed: _openFilters, icon: const Icon(Icons.filter_list, size: 16), label: const Text('ترتيب/تصفية')),
+          ]))),
           if (loading) const SliverFillRemaining(child: Center(child: CircularProgressIndicator(color: Color(0xFFC21868)))),
           if (!loading && error != null) SliverFillRemaining(child: Center(child: Padding(
             padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -424,12 +465,12 @@ class _ShopHomePageState extends State<ShopHomePage> {
           if (!loading && error == null && products.isNotEmpty) SliverPadding(
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
             sliver: SliverGrid.builder(
-              itemCount: products.length,
+              itemCount: _visibleProducts.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .69,
               ),
               itemBuilder: (context, index) {
-                final p = products[index];
+                final p = _visibleProducts[index];
                 return InkWell(onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetailPage(product: p, isFavorite: favoriteIds.contains(p.id), onFavorite: () => toggleFavorite(p.id)))); if (mounted) setState(() {}); }, child: Container(
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: const Color(0xFFF4D5E3))),
@@ -640,6 +681,7 @@ class AccountPage extends StatelessWidget {
     Card(child:ListTile(leading:const Icon(Icons.support_agent,color:Color(0xFFC21868)),title:const Text('الدعم والمساعدة'),subtitle:const Text('تواصل معنا مباشرة'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SupportChatPage(apiBaseUrl:apiBaseUrl,token:CustomerSession.token??''))))),
     Card(child:ListTile(leading:const Icon(Icons.location_on_outlined,color:Color(0xFFC21868)),title:const Text('عناوين التوصيل'),subtitle:const Text('إضافة وحذف العناوين'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CustomerAddressesPage())))),
     Card(child:ListTile(leading:const Icon(Icons.my_location,color:Color(0xFFC21868)),title:const Text('تحديد موقعي تلقائياً'),subtitle:const Text('يملأ العنوان والإحداثيات من موقعك الحالي'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AddressEditPage())))),
+    Card(child:ValueListenableBuilder<bool>(valueListenable:AppThemePrefs.notifier,builder:(_,dark,__)=>SwitchListTile(secondary:Icon(dark?Icons.dark_mode:Icons.light_mode),title:const Text('الوضع الليلي'),subtitle:const Text('تبديل مظهر التطبيق'),value:dark,onChanged:(v)=>AppThemePrefs.set(v)))),
     const SizedBox(height:24), OutlinedButton.icon(onPressed:() async { await CustomerSession.logout(); if(context.mounted) Navigator.pop(context); }, icon:const Icon(Icons.logout), label:const Text('تسجيل الخروج'))
   ])));
 }
@@ -1585,6 +1627,42 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
 }
 
 
+void showSizeGuide(BuildContext context) {
+  const rows = [
+    ['صغير S', '86 سم', '66 سم'],
+    ['متوسط M', '94 سم', '70 سم'],
+    ['كبير L', '102 سم', '74 سم'],
+    ['كبير جداً XL', '110 سم', '78 سم'],
+  ];
+  showModalBottomSheet(
+    context: context,
+    builder: (_) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Row(children: [Icon(Icons.straighten), SizedBox(width: 8), Text('دليل المقاسات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))]),
+          const SizedBox(height: 6),
+          const Text('القياسات تقريبية وقد تختلف بين المنتجات بمقدار 2–3 سم.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+          const SizedBox(height: 14),
+          Table(
+            border: TableBorder.all(color: Colors.black12),
+            defaultColumnWidth: const FlexColumnWidth(),
+            children: [
+              const TableRow(children: [
+                Padding(padding: EdgeInsets.all(9), child: Text('المقاس', style: TextStyle(fontWeight: FontWeight.bold))),
+                Padding(padding: EdgeInsets.all(9), child: Text('محيط الصدر', style: TextStyle(fontWeight: FontWeight.bold))),
+                Padding(padding: EdgeInsets.all(9), child: Text('الطول', style: TextStyle(fontWeight: FontWeight.bold))),
+              ]),
+              ...rows.map((r) => TableRow(children: r.map((c) => Padding(padding: const EdgeInsets.all(9), child: Text(c))).toList())),
+            ],
+          ),
+        ]),
+      ),
+    ),
+  );
+}
+
 class ProductDetailPage extends StatefulWidget {
   final Product product; final bool isFavorite; final VoidCallback onFavorite;
   const ProductDetailPage({super.key, required this.product, required this.isFavorite, required this.onFavorite});
@@ -1633,7 +1711,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           }).toList()),
         ],
         if (variantSizes.isNotEmpty) ...[
-          const SizedBox(height: 14), const Text('المقاس', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8),
+          const SizedBox(height: 14), Row(children: [const Text('المقاس', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(width: 8), TextButton.icon(onPressed: () => showSizeGuide(context), icon: const Icon(Icons.straighten, size: 16), label: const Text('دليل المقاسات'))]), const SizedBox(height: 4),
           Wrap(spacing: 8, children: variantSizes.map((sz) { final v=currentColorVariants.firstWhere((v)=>v['sizeName']==sz); final available=((v['stockQuantity'] as num?)?.toInt() ?? 0)>0; return ChoiceChip(label: Text(sz), selected: selectedVariant?['sizeName']==sz, onSelected: available ? (_) => selectSize(sz) : null); }).toList()),
         ],
         if (selectedVariant != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(variantStock>0 ? 'المخزون المتاح: $variantStock' : 'نفد مخزون هذا الخيار', style: TextStyle(color: variantStock>0 ? Colors.green : Colors.red, fontWeight: FontWeight.w600))),
