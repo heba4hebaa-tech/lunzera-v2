@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 /// Brand name/logo managed from the admin web settings (general).
 class AppBrand {
   static String name = 'LUNZERA';
+  /// شعار الحزمة الاحتياطي (أيقونة التطبيق) عندما لا يوجد شعار منشور من الإدارة.
+  static String? bundledLogo;
   static String? logoUrl;
   static String? appLogoUrl;
   static String? whatsappNumber;
@@ -22,6 +24,12 @@ class AppBrand {
   static String launcherIcon = 'default';
 
   static Future<void> load(String apiBaseUrl, {String app = 'shop'}) async {
+    final assetName = switch (app) {
+      'admin' => 'admin',
+      'courier' => 'delivery',
+      _ => 'shop',
+    };
+    bundledLogo = 'assets/branding/$assetName-logo.png';
     try {
       final r = await http.get(Uri.parse('$apiBaseUrl/settings/general')).timeout(const Duration(seconds: 45));
       if (r.statusCode != 200) return;
@@ -150,10 +158,25 @@ class BrandTitle extends StatelessWidget {
   final String suffix, apiBaseUrl;
   @override Widget build(BuildContext context) {
     final logo = AppBrand.appLogoUrl ?? AppBrand.logoUrl;
-    final label = Text(AppBrand.name + suffix, style: const TextStyle(fontWeight: FontWeight.bold));
+    final label = Text(AppBrand.name + suffix, style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: .4));
     if (logo != null && logo.isNotEmpty) {
       return Row(mainAxisSize: MainAxisSize.min, children: [
-        Image.network(AppBrand.media(logo, apiBaseUrl), height: 28, errorBuilder: (_, __, ___) => const Icon(Icons.storefront_outlined, size: 22)),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.network(AppBrand.media(logo, apiBaseUrl), height: 28,
+              errorBuilder: (_, __, ___) => const Icon(Icons.storefront_outlined, size: 22)),
+        ),
+        const SizedBox(width: 8), label,
+      ]);
+    }
+    final bundled = AppBrand.bundledLogo;
+    if (bundled != null && bundled.isNotEmpty) {
+      return Row(mainAxisSize: MainAxisSize.min, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.asset(bundled, height: 30,
+              errorBuilder: (_, __, ___) => const Icon(Icons.storefront_outlined, size: 22)),
+        ),
         const SizedBox(width: 8), label,
       ]);
     }
