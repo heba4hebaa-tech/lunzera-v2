@@ -112,7 +112,7 @@ export default function SettingsPage() {
           <label key={key} style={{ display: 'grid', gap: 6, marginBottom: 10 }}>
             <span style={{ fontWeight: 700 }}>{label}</span>
             <select value={String(draft[key] ?? 'default')} onChange={e => set(key, e.target.value)} style={{ padding: 10, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }}>
-              <option value="default">الافتراضية</option><option value="gold">ذهبية</option><option value="green">خضراء</option><option value="pink">وردية</option>
+              <option value="default">الافتراضية</option><option value="brand">شعار LUNZERA الرسمي</option><option value="gold">ذهبية</option><option value="green">خضراء</option><option value="pink">وردية</option>
             </select>
           </label>
         ))}

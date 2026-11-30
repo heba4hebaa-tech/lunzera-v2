@@ -18,7 +18,8 @@ class MainActivity : FlutterActivity() {
                     "default" to "IconDefault",
                     "gold" to "IconGold",
                     "green" to "IconGreen",
-                    "pink" to "IconPink"
+                    "pink" to "IconPink",
+                    "brand" to "IconBrand"
                 )
                 val selected = names[key] ?: "IconDefault"
                 for ((k, n) in names) {
