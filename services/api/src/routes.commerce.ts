@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from './db';
-import { requireAuth } from './auth';
+import { requireAuth, requireAdmin } from './auth';
 import { scanLowStock } from './batch3';
+import { notifyUser } from './order-notifications';
 
 const router = Router();
 router.use(requireAuth);
@@ -434,6 +435,52 @@ router.delete('/favorites/:productId',async(req,res,next)=>{
   if(!customerOnly(req,res))return;
   const id=z.string().uuid().safeParse(req.params.productId);if(!id.success)return res.status(400).json({success:false,message:'معرف المنتج غير صحيح.'});
   try{await pool.query('DELETE FROM customer_favorites WHERE user_id=$1 AND product_id=$2',[req.authUser!.id,id.data]);res.json({success:true,favorited:false});}catch(error){next(error);}
+});
+
+// Admin: customers who left items in their cart without completing an order.
+const abandonedQuery = (hours: number) => `
+  WITH abandoned AS (
+    SELECT ci.user_id,
+           COUNT(*)::int AS items,
+           SUM(ci.quantity * p.price_lyd) AS value_lyd,
+           MAX(ci.updated_at) AS last_active
+    FROM cart_items ci JOIN products p ON p.id=ci.product_id
+    WHERE p.is_active=TRUE
+    GROUP BY ci.user_id
+    HAVING MAX(ci.updated_at) < NOW() - ($${1} * interval '1 hour')
+  )
+  SELECT a.user_id,a.items,a.value_lyd,a.last_active,u.full_name,u.email,u.phone
+  FROM abandoned a JOIN users u ON u.id=a.user_id
+  WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id=a.user_id AND o.created_at >= a.last_active)
+  ORDER BY a.last_active ASC LIMIT 100`;
+
+router.get('/admin/abandoned-carts', requireAdmin, async (req, res, next) => {
+  try {
+    const hours = z.coerce.number().min(1).max(720).default(1).safeParse(req.query.hours);
+    const h = hours.success ? hours.data : 1;
+    const r = await pool.query(abandonedQuery(h), [h]);
+    return res.json({
+      success: true,
+      carts: r.rows.map(x => ({
+        userId: x.user_id, customer: x.full_name, email: x.email, phone: x.phone,
+        items: x.items, valueLyd: Number(x.value_lyd), lastActive: x.last_active,
+      })),
+    });
+  } catch (error) { return next(error); }
+});
+
+router.post('/admin/abandoned-carts/notify', requireAdmin, async (req, res, next) => {
+  try {
+    const hours = z.coerce.number().min(1).max(720).default(1).safeParse(req.body?.hours);
+    const h = hours.success ? hours.data : 1;
+    const r = await pool.query(abandonedQuery(h), [h]);
+    let sent = 0;
+    for (const row of r.rows) {
+      void notifyUser(row.user_id, 'سلتك تنتظرك 🛒', `لديك ${row.items} منتجات في سلتك لم تكتمل. عد لإتمام طلبك.`);
+      sent++;
+    }
+    return res.json({ success: true, sent, message: `تم إرسال ${sent} تذكير.` });
+  } catch (error) { return next(error); }
 });
 
 export default router;
