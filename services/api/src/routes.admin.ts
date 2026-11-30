@@ -60,7 +60,7 @@ router.get('/admin/orders', async (req, res, next) => {
     if(q){values.push(`%${q}%`);where.push(`(u.full_name ILIKE $${values.length} OR o.order_number::text ILIKE $${values.length} OR u.phone ILIKE $${values.length})`);}
     const clause=where.length?`WHERE ${where.join(' AND ')}`:'';
     const count=await pool.query(`SELECT COUNT(*)::int AS total FROM orders o JOIN users u ON u.id=o.customer_id ${clause}`,values);
-    const rows=await pool.query(`SELECT o.id,o.order_number,o.status,o.payment_status,o.payment_method,o.total_lyd,o.created_at,u.full_name AS customer_name,u.phone
+    const rows=await pool.query(`SELECT o.id,o.order_number,o.status,o.payment_status,o.payment_method,o.total_lyd,o.created_at,o.delivery_window,u.full_name AS customer_name,u.phone
       FROM orders o JOIN users u ON u.id=o.customer_id ${clause} ORDER BY o.created_at DESC LIMIT $${values.length+1} OFFSET $${values.length+2}`,[...values,limit,(page-1)*limit]);
     return res.json({success:true,orders:rows.rows.map(r=>({...r,totalLyd:Number(r.total_lyd),orderNumber:String(r.order_number),createdAt:r.created_at,customerName:r.customer_name})),pagination:{page,limit,total:count.rows[0].total,pages:Math.ceil(count.rows[0].total/limit)}});
   } catch(error){return next(error);}

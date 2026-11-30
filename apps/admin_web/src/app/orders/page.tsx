@@ -15,6 +15,7 @@ const nextStatuses: Record<string, string[]> = {
   failed_delivery: ['ready_for_delivery', 'cancelled'], delivered: [], cancelled: [],
 };
 const statuses = ['', ...Object.keys(labels)];
+const windows: Record<string, string> = { asap: 'أقرب وقت', within_2h: 'خلال ساعتين', tomorrow_morning: 'غداً صباحاً', tomorrow_evening: 'غداً مساءً' };
 
 export default function OrdersPage() {
   const [token] = useAdminToken();
@@ -93,7 +94,7 @@ export default function OrdersPage() {
         {notice && <div className="alert error">{notice}<button onClick={() => setNotice('')}>×</button></div>}
         <div className="tableWrap">
           <table>
-            <thead><tr><th>رقم الطلب</th><th>العميل</th><th>الهاتف</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th>الدفع</th><th>إجراءات</th></tr></thead>
+            <thead><tr><th>رقم الطلب</th><th>العميل</th><th>الهاتف</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th>وقت التوصيل</th><th>الدفع</th><th>إجراءات</th></tr></thead>
             <tbody>
               {rows.map(o => (
                 <tr key={o.id}>
@@ -103,6 +104,7 @@ export default function OrdersPage() {
                   <td>{o.createdAt ? new Date(o.createdAt).toLocaleDateString('ar-LY') : '—'}</td>
                   <td><b>{money(o.totalLyd)}</b></td>
                   <td><span className={'statusPill' + (o.status === 'delivered' ? ' good' : '')}>{labels[o.status] || o.status}</span></td>
+                  <td>{windows[o.deliveryWindow || 'asap'] || o.deliveryWindow || '—'}</td>
                   <td>{o.paymentStatus === 'paid' ? 'مدفوع' : (o.paymentMethod === 'cash_on_delivery' ? 'عند الاستلام' : o.paymentStatus || '—')}</td>
                   <td>
                     <button className="miniButton" onClick={() => openDetail(o.id)}>تفاصيل</button>

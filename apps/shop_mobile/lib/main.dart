@@ -1772,6 +1772,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   String? addressId;
   final coupon = TextEditingController();
   final notes = TextEditingController();
+  String deliveryWindow = 'asap';
   bool busy = true, submitting = false;
   String? error;
   final checkoutRequestKey = createCheckoutRequestKey();
@@ -1884,6 +1885,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         'paymentMethod': 'cash_on_delivery',
         'notes': notes.text.trim().isEmpty ? null : notes.text.trim(),
         'couponCode': coupon.text.trim().isEmpty ? null : coupon.text.trim(),
+        'deliveryWindow': deliveryWindow,
         'idempotencyKey': checkoutRequestKey,
       };
       final response = await http.post(
@@ -1937,7 +1939,21 @@ class _CheckoutPageState extends State<CheckoutPage> {
           Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('طريقة الدفع', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              const Text('وقت التوصيل المفضل', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+               const SizedBox(height: 8),
+               DropdownButtonFormField<String>(
+                 initialValue: deliveryWindow,
+                 decoration: const InputDecoration(border: OutlineInputBorder()),
+                 items: const [
+                   DropdownMenuItem(value: 'asap', child: Text('في أقرب وقت')),
+                   DropdownMenuItem(value: 'within_2h', child: Text('خلال ساعتين')),
+                   DropdownMenuItem(value: 'tomorrow_morning', child: Text('غداً صباحاً')),
+                   DropdownMenuItem(value: 'tomorrow_evening', child: Text('غداً مساءً')),
+                 ],
+                 onChanged: (v) => setState(() => deliveryWindow = v ?? 'asap'),
+               ),
+               const SizedBox(height: 16),
+               const Text('طريقة الدفع', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               const ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.payments_outlined, color: Color(0xFFC21868)), title: Text('الدفع عند الاستلام'), subtitle: Text('حالياً متاح كخيار الدفع الوحيد في التطبيق')),
               const Divider(),
