@@ -283,7 +283,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
   List<Product> _catalog = [];
   Future<void> _loadBestsellers() async {
     try {
-      final r = await http.get(Uri.parse('$apiBaseUrl/products/bestsellers?limit=10')).timeout(const Duration(seconds: 15));
+      final r = await http.get(Uri.parse('$apiBaseUrl/products/bestsellers?limit=10')).timeout(const Duration(seconds: 45));
       final d = jsonDecode(r.body) as Map<String, dynamic>;
       if (r.statusCode == 200 && mounted) {
         setState(() => _bestsellers = (d['products'] as List? ?? []).whereType<Map>().map((m) => Product.fromJson(Map<String, dynamic>.from(m))).toList());
@@ -325,7 +325,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
     final local = (prefs.getStringList('lunzera_favorites') ?? []).toSet();
     if (CustomerSession.isLoggedIn) {
       try {
-        final r = await http.get(Uri.parse('$apiBaseUrl/favorites'), headers: customerHeaders()).timeout(const Duration(seconds: 12));
+        final r = await http.get(Uri.parse('$apiBaseUrl/favorites'), headers: customerHeaders()).timeout(const Duration(seconds: 45));
         if (r.statusCode == 200) {
           final d = jsonDecode(r.body) as Map<String, dynamic>;
           for (final f in (d['favorites'] as List? ?? [])) {
@@ -347,8 +347,8 @@ class _ShopHomePageState extends State<ShopHomePage> {
       try {
         final uri = Uri.parse('$apiBaseUrl/favorites/$id');
         final r = adding
-          ? await http.post(uri, headers: customerHeaders()).timeout(const Duration(seconds: 12))
-          : await http.delete(uri, headers: customerHeaders()).timeout(const Duration(seconds: 12));
+          ? await http.post(uri, headers: customerHeaders()).timeout(const Duration(seconds: 45))
+          : await http.delete(uri, headers: customerHeaders()).timeout(const Duration(seconds: 45));
         if (r.statusCode >= 400) throw Exception('فشل مزامنة المفضلة');
       } catch (_) {}
     }
@@ -359,7 +359,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
     final loaded = <Product>[];
     for (final id in ids) {
       try {
-        final r = await http.get(Uri.parse('$apiBaseUrl/products/$id')).timeout(const Duration(seconds: 8));
+        final r = await http.get(Uri.parse('$apiBaseUrl/products/$id')).timeout(const Duration(seconds: 45));
         if (r.statusCode == 200) {
           final d = jsonDecode(r.body) as Map<String, dynamic>;
           final p = d['product'];
@@ -419,7 +419,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
   void initState() { super.initState(); CustomerSession.load().then((_) { if (mounted) setState(() {}); registerPushToken(); loadFavorites(); }); LocalCart.load().then((_) { if (mounted) setState(() {}); }); loadCategories(); loadProducts(); _loadBestsellers(); }
 
   Future<void> loadCategories() async {
-    try { final r = await http.get(Uri.parse('$apiBaseUrl/categories')).timeout(const Duration(seconds: 10));
+    try { final r = await http.get(Uri.parse('$apiBaseUrl/categories')).timeout(const Duration(seconds: 45));
       if (r.statusCode == 200 && mounted) { final d=jsonDecode(r.body) as Map<String,dynamic>; setState(() {categories=(d['categories'] as List? ?? []).cast<Map<String,dynamic>>();}); }
     } catch (_) { /* Categories are optional; product browsing remains available. */ }
   }
@@ -431,7 +431,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
       final uri = Uri.parse('$apiBaseUrl/products').replace(
         queryParameters: {if(query.trim().isNotEmpty) 'q': query.trim(), if(selectedCategory!=null) 'categoryId': selectedCategory!},
       );
-      final response = await http.get(uri).timeout(const Duration(seconds: 12));
+      final response = await http.get(uri).timeout(const Duration(seconds: 45));
       if (response.statusCode != 200) throw Exception('offline');
       await OfflineStore.save(cacheKey, response.body);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -552,8 +552,8 @@ class _ShopHomePageState extends State<ShopHomePage> {
               onOpen: (id) { setState(() => selectedCategory = id); loadProducts(search.text); },
               viewportFraction: screenW >= 720 ? 0.28 : 0.42,
             )),
-          SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (AppBrand.offersPlacement == 'after_categories') SliverToBoxAdapter(child: LnmOffersSection(apiBaseUrl: apiBaseUrl)),
+          SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Padding(padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: Row(children: [Icon(Icons.trending_up, size: 17, color: Color(0xFFC21868)), SizedBox(width: 6), Text('الأكثر مبيعاً', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))])),
             SizedBox(height: 118, child: ListView.separated(
               scrollDirection: Axis.horizontal,
@@ -794,7 +794,7 @@ class _AuthPageState extends State<AuthPage> {
       } else {
         body = {'identifier': identifier.text.trim(), 'password': password.text};
       }
-      final response = await http.post(Uri.parse('$apiBaseUrl/auth/${registering ? 'register' : 'login'}'), headers: {'Content-Type':'application/json'}, body: jsonEncode(body)).timeout(const Duration(seconds: 15));
+      final response = await http.post(Uri.parse('$apiBaseUrl/auth/${registering ? 'register' : 'login'}'), headers: {'Content-Type':'application/json'}, body: jsonEncode(body)).timeout(const Duration(seconds: 45));
       final data = jsonDecode(response.body) as Map<String,dynamic>;
       if (response.statusCode < 200 || response.statusCode >= 300) throw Exception((data['message'] ?? 'تعذر تسجيل الدخول').toString());
       // Two-step verification: ask for the one-time code.
@@ -1072,6 +1072,7 @@ class _AddressEditPageState extends State<AddressEditPage> {
   final area = TextEditingController();
   final address = TextEditingController();
   final details = TextEditingController();
+  final MapController _mapController = MapController();
   bool isDefault = false, busy = false, locating = false;
   Timer? _geoTimer;
   double? lat, lng;
@@ -1134,9 +1135,14 @@ class _AddressEditPageState extends State<AddressEditPage> {
       height: height,
       child: Stack(children: [
         FlutterMap(
+          mapController: _mapController,
           options: MapOptions(
             initialCenter: center,
             initialZoom: expanded ? 17 : 15,
+            onTap: (_, point) {
+              setState(() { lat = point.latitude; lng = point.longitude; });
+              _scheduleReverseGeocode();
+            },
             onPositionChanged: (camera, _) {
               setState(() { lat = camera.center.latitude; lng = camera.center.longitude; });
               _scheduleReverseGeocode();
@@ -1169,7 +1175,12 @@ class _AddressEditPageState extends State<AddressEditPage> {
                 body: Column(children: [
                   Expanded(child: _map(height: double.infinity, expanded: true)),
                   Padding(padding: const EdgeInsets.all(14), child: SizedBox(width: double.infinity, child: FilledButton.icon(
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () {
+                      final center = _mapController.camera.center;
+                      setState(() { lat = center.latitude; lng = center.longitude; });
+                      _scheduleReverseGeocode();
+                      Navigator.pop(context);
+                    },
                     icon: const Icon(Icons.check),
                     label: const Text('إضافة هذا الموقع'),
                   ))),
@@ -1533,7 +1544,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
   Future<void> load() async {
     setState(() { busy = true; error = null; });
     try {
-      final r = await http.get(Uri.parse('$apiBaseUrl/orders/my'), headers: customerHeaders()).timeout(const Duration(seconds: 12));
+      final r = await http.get(Uri.parse('$apiBaseUrl/orders/my'), headers: customerHeaders()).timeout(const Duration(seconds: 45));
       final d = jsonDecode(r.body);
       if (r.statusCode != 200) throw Exception(d['message'] ?? 'تعذر تحميل الطلبات');
       if (mounted) setState(() => orders = (d['orders'] as List? ?? []).map((x) => Map<String,dynamic>.from(x)).toList());
@@ -1878,7 +1889,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     if (!mounted) return;
     setState(() { busy = true; error = null; });
     try {
-      final r = await http.get(Uri.parse('$apiBaseUrl/orders/my/${widget.orderId}'), headers: customerHeaders()).timeout(const Duration(seconds: 15));
+      final r = await http.get(Uri.parse('$apiBaseUrl/orders/my/${widget.orderId}'), headers: customerHeaders()).timeout(const Duration(seconds: 45));
       if (r.statusCode == 401) {
         await handleExpiredSession(r);
         _trackingSessionExpired = true;
@@ -2183,7 +2194,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     }
     try {
       final r = await http.post(Uri.parse('$apiBaseUrl/price-alerts'), headers: customerHeaders(),
-        body: jsonEncode({'productId': widget.product.id, 'targetPriceLyd': value, 'notifyOnRestock': true})).timeout(const Duration(seconds: 15));
+        body: jsonEncode({'productId': widget.product.id, 'targetPriceLyd': value, 'notifyOnRestock': true})).timeout(const Duration(seconds: 45));
       final d = jsonDecode(r.body) as Map<String, dynamic>;
       if (r.statusCode >= 300) throw Exception((d['message'] ?? 'تعذر حفظ التنبيه').toString());
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(restockOnly ? 'سننبهك عند عودة المنتج للمخزون.' : 'تم تفعيل تنبيه السعر.')));
@@ -2194,7 +2205,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Future<void> loadVariants() async {
     setState(() { variantsLoading = true; variantsError = null; });
     try {
-      final response = await http.get(Uri.parse('$apiBaseUrl/products/${widget.product.id}/available-variants')).timeout(const Duration(seconds: 12));
+      final response = await http.get(Uri.parse('$apiBaseUrl/products/${widget.product.id}/available-variants')).timeout(const Duration(seconds: 45));
       if (response.statusCode != 200) throw Exception('HTTP ${response.statusCode}');
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final loaded = (data['variants'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -2273,7 +2284,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   Future<void> loadAddresses() async {
     setState(() { busy = true; error = null; });
     try {
-      final response = await http.get(Uri.parse('$apiBaseUrl/addresses'), headers: customerHeaders()).timeout(const Duration(seconds: 15));
+      final response = await http.get(Uri.parse('$apiBaseUrl/addresses'), headers: customerHeaders()).timeout(const Duration(seconds: 45));
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode != 200) throw Exception((data['message'] ?? 'تعذر تحميل عناوين التوصيل').toString());
       final loaded = (data['addresses'] as List? ?? []).map((x) => Map<String, dynamic>.from(x)).toList();
@@ -2300,7 +2311,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     };
     final reviewResponse = await http.post(
       Uri.parse('$apiBaseUrl/cart/validate'), headers: customerHeaders(), body: jsonEncode(reviewPayload),
-    ).timeout(const Duration(seconds: 20));
+    ).timeout(const Duration(seconds: 45));
     await handleExpiredSession(reviewResponse);
     final reviewData = apiResponseData(reviewResponse);
     if (reviewResponse.statusCode < 200 || reviewResponse.statusCode >= 300 || reviewData['review'] == null) {
@@ -2346,7 +2357,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       // Replace the remote cart with the phone's cart to avoid stale/duplicate items.
       final resetResponse = await http.delete(
         Uri.parse('$apiBaseUrl/cart'), headers: customerHeaders(),
-      ).timeout(const Duration(seconds: 15));
+      ).timeout(const Duration(seconds: 45));
       await handleExpiredSession(resetResponse);
       if (resetResponse.statusCode < 200 || resetResponse.statusCode >= 300) {
         throw Exception(apiErrorMessage(resetResponse, 'تعذر تجهيز سلة السيرفر لإتمام الطلب'));
@@ -2356,7 +2367,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         final syncPayload = {'productId': item['id'].toString(), 'variantId': item['variantId'], 'quantity': item['quantity']};
         final syncResponse = await http.post(
           Uri.parse('$apiBaseUrl/cart/items'), headers: customerHeaders(), body: jsonEncode(syncPayload),
-        ).timeout(const Duration(seconds: 20));
+        ).timeout(const Duration(seconds: 45));
         await handleExpiredSession(syncResponse);
         if (syncResponse.statusCode < 200 || syncResponse.statusCode >= 300) {
           throw Exception(apiErrorMessage(syncResponse, 'تعذر مزامنة السلة'));

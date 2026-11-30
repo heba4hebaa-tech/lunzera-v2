@@ -47,7 +47,7 @@ class _LnmBannerState extends State<LnmBanner> {
 
   Future<void> _load() async {
     try {
-      final r = await http.get(Uri.parse('${widget.apiBaseUrl}/banners?placement=${widget.placement}')).timeout(const Duration(seconds: 10));
+      final r = await http.get(Uri.parse('${widget.apiBaseUrl}/banners?placement=${widget.placement}')).timeout(const Duration(seconds: 45));
       if (r.statusCode != 200 || !mounted) return;
       final d = jsonDecode(r.body) as Map<String, dynamic>;
       setState(() => _items = (d['banners'] as List? ?? []).map((x) => Map<String, dynamic>.from(x as Map)).toList());
@@ -157,7 +157,7 @@ class _LnmNotificationsButtonState extends State<LnmNotificationsButton> {
 
   Future<void> _load() async {
     try {
-      final r = await http.get(Uri.parse('${widget.apiBaseUrl}/notifications'), headers: await _headers()).timeout(const Duration(seconds: 10));
+      final r = await http.get(Uri.parse('${widget.apiBaseUrl}/notifications'), headers: await _headers()).timeout(const Duration(seconds: 45));
       if (r.statusCode != 200 || !mounted) return;
       final d = jsonDecode(r.body) as Map<String, dynamic>;
       setState(() => _unread = d['unread'] is int ? d['unread'] : 0);
@@ -219,7 +219,7 @@ class _LnmNotificationsPageState extends State<LnmNotificationsPage> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final r = await http.get(Uri.parse('${widget.apiBaseUrl}/notifications'), headers: await _headers()).timeout(const Duration(seconds: 12));
+      final r = await http.get(Uri.parse('${widget.apiBaseUrl}/notifications'), headers: await _headers()).timeout(const Duration(seconds: 45));
       if (r.statusCode == 200 && mounted) {
         final d = jsonDecode(r.body) as Map<String, dynamic>;
         setState(() => _items = (d['notifications'] as List? ?? []).map((x) => Map<String, dynamic>.from(x as Map)).toList());
@@ -230,7 +230,7 @@ class _LnmNotificationsPageState extends State<LnmNotificationsPage> {
 
   Future<void> _markRead(String id) async {
     try {
-      await http.post(Uri.parse('${widget.apiBaseUrl}/notifications/$id/read'), headers: await _headers()).timeout(const Duration(seconds: 10));
+      await http.post(Uri.parse('${widget.apiBaseUrl}/notifications/$id/read'), headers: await _headers()).timeout(const Duration(seconds: 45));
     } catch (_) {}
   }
 

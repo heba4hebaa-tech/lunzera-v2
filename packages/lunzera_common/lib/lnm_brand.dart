@@ -23,7 +23,7 @@ class AppBrand {
 
   static Future<void> load(String apiBaseUrl, {String app = 'shop'}) async {
     try {
-      final r = await http.get(Uri.parse('$apiBaseUrl/settings/general')).timeout(const Duration(seconds: 6));
+      final r = await http.get(Uri.parse('$apiBaseUrl/settings/general')).timeout(const Duration(seconds: 45));
       if (r.statusCode != 200) return;
       final v = (jsonDecode(r.body) as Map)['value'] as Map?;
       final n = v?['storeName']?.toString().trim();
@@ -75,7 +75,7 @@ class AppBrand {
       final icon = v?[iconKey]?.toString().trim();
       if (icon != null && icon.isNotEmpty) launcherIcon = icon;
       try {
-        final ro = await http.get(Uri.parse('$apiBaseUrl/offers')).timeout(const Duration(seconds: 8));
+        final ro = await http.get(Uri.parse('$apiBaseUrl/offers')).timeout(const Duration(seconds: 45));
         if (ro.statusCode == 200) {
           final od = jsonDecode(ro.body) as Map<String, dynamic>;
           final map = <String, Map<String, dynamic>>{};

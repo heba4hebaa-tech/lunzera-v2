@@ -48,7 +48,7 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
 
   Future<void> _load() async {
     try {
-      final r = await http.get(Uri.parse('${widget.apiBaseUrl}/offers')).timeout(const Duration(seconds: 12));
+      final r = await http.get(Uri.parse('${widget.apiBaseUrl}/offers')).timeout(const Duration(seconds: 45));
       if (r.statusCode != 200 || !mounted) return;
       final d = jsonDecode(r.body) as Map<String, dynamic>;
       setState(() => _offers = (d['offers'] as List? ?? []).whereType<Map>().map((x) => Map<String, dynamic>.from(x)).toList());
