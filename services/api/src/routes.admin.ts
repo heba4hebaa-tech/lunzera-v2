@@ -5,7 +5,7 @@ import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
 import { canTransitionOrderStatus } from './access.policy';
 import { awardLoyaltyForOrder } from './batch3';
-import { notifyRoles } from './order-notifications';
+import { notifyRoles, notifyUser } from './order-notifications';
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -97,7 +97,26 @@ router.patch('/admin/orders/:id/status',async(req,res,next)=>{
     await client.query(`INSERT INTO order_status_events(order_id,from_status,to_status,actor_user_id,note) VALUES($1,$2,$3,$4,$5)`,[id.data,oldStatus,newStatus,req.authUser!.id,body.data.adminNotes||null]);
     await client.query(`INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,details) VALUES($1,'order.status_changed','order',$2,$3)`,[req.authUser!.id,id.data,JSON.stringify({from:oldStatus,to:newStatus})]);
     await client.query('COMMIT');
-    if(newStatus==='ready_for_delivery') void notifyRoles(['courier'],'طلب جاهز للتوصيل',`الطلب #${id.data} جاهز — افتح تطبيق المندوب لقبول المهمة.`);
+    if(newStatus==='ready_for_delivery'){
+      // Auto-assign the least busy available courier so the job appears in their app immediately.
+      try{
+        const loads=await pool.query(`SELECT ca.courier_id, COUNT(*)::int AS n FROM courier_assignments ca
+          WHERE ca.status IN ('assigned','accepted','picked_up','out_for_delivery','arrived') GROUP BY ca.courier_id`);
+        const busy=new Map<string,number>(); for(const r of loads.rows) busy.set(r.courier_id,Number(r.n)||0);
+        const cs=await pool.query("SELECT id FROM users WHERE user_type='courier' AND is_active=TRUE");
+        const pick=cs.rows.map((r:any)=>({id:r.id as string,n:busy.get(r.id)||0})).sort((a,b)=>a.n-b.n)[0];
+        if(pick){
+          const ins=await pool.query(`INSERT INTO courier_assignments(order_id,courier_id,status)
+            SELECT $1,$2,'assigned' WHERE NOT EXISTS (SELECT 1 FROM courier_assignments WHERE order_id=$1 AND status IN ('assigned','accepted','picked_up','out_for_delivery','arrived')) RETURNING id`,[id.data,pick.id]);
+          if(ins.rowCount){
+            await pool.query("INSERT INTO delivery_events(order_id,courier_id,event_type) VALUES($1,$2,'assigned')",[id.data,pick.id]);
+            void notifyUser(pick.id,'طلب جاهز للتوصيل',`الطلب #${id.data} جاهز — افتح التطبيق لقبول المهمة.`);
+          }
+        }else{
+          void notifyRoles(['admin','staff'],'لا يوجد مندوب متاح',`الطلب #${id.data} جاهز لكن لا يوجد مندوب نشط لقبوله.`);
+        }
+      }catch(e){ console.error('auto-assign failed', e instanceof Error?e.message:e); }
+    }
     if(newStatus==='delivered'){ void awardLoyaltyForOrder(id.data); }
     return res.json({success:true,status:newStatus});
   }catch(error){await client.query('ROLLBACK');return next(error);}finally{client.release();}
