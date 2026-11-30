@@ -57,6 +57,7 @@ const groups: Group[] = [
       { href: '/banners', label: 'البانرات والإعلانات', glyph: '▤' },
       { href: '/reviews', label: 'المراجعات', glyph: '★' },
       { href: '/abandoned', label: 'السلات المهجورة', glyph: '🛒' },
+      { href: '/price-alerts', label: 'تنبيهات الأسعار', glyph: '◷' },
       { href: '/notifications', label: 'الإشعارات', glyph: '✉' },
     ],
   },

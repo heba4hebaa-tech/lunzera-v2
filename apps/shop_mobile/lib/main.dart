@@ -1827,6 +1827,44 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   bool variantsLoading = false;
   String? variantsError;
   @override void initState() { super.initState(); favorite = widget.isFavorite; loadVariants(); }
+  Future<void> _setPriceAlert() async {
+    if (!CustomerSession.isLoggedIn) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سجّل الدخول أولاً لتفعيل تنبيه السعر.')));
+      return;
+    }
+    final target = TextEditingController(text: widget.product.price.toStringAsFixed(3));
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: const Text('تنبيه عند انخفاض السعر'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('السعر الحالي: ${widget.product.price.toStringAsFixed(3)} د.ل'),
+          const SizedBox(height: 10),
+          TextField(controller: target, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'نبهني عندما يصل إلى (د.ل)', border: OutlineInputBorder())),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ التنبيه')),
+        ],
+      ),
+    ));
+    if (ok != true) return;
+    final value = double.tryParse(target.text.trim().replaceFirst(',', '.'));
+    if (value == null || value <= 0 || value >= widget.product.price) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أدخل سعراً أقل من السعر الحالي.')));
+      return;
+    }
+    try {
+      final r = await http.post(Uri.parse('$apiBaseUrl/price-alerts'), headers: customerHeaders(),
+        body: jsonEncode({'productId': widget.product.id, 'targetPriceLyd': value})).timeout(const Duration(seconds: 15));
+      final d = jsonDecode(r.body) as Map<String, dynamic>;
+      if (r.statusCode >= 300) throw Exception((d['message'] ?? 'تعذر حفظ التنبيه').toString());
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تفعيل تنبيه السعر.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+    }
+  }
   Future<void> loadVariants() async {
     setState(() { variantsLoading = true; variantsError = null; });
     try {
@@ -1845,7 +1883,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   void selectColor(String color) { final matches=variants.where((v)=>v['colorName']==color).toList(); if(matches.isNotEmpty) setState(()=>selectedVariant=matches.first); }
   void selectSize(String size) { final matches=currentColorVariants.where((v)=>v['sizeName']==size).toList(); if(matches.isNotEmpty) setState(()=>selectedVariant=matches.first); }
   @override Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
-    appBar: AppBar(title: const Text('تفاصيل المنتج'), actions: [IconButton(tooltip:'مشاركة المنتج', onPressed: () => Share.share('${widget.product.name} — ${widget.product.price.toStringAsFixed(3)} د.ل\nمن متجر LUNZERA'), icon: const Icon(Icons.share_outlined)), IconButton(onPressed: () { widget.onFavorite(); setState(() => favorite = !favorite); }, icon: Icon(favorite ? Icons.favorite : Icons.favorite_border))]),
+    appBar: AppBar(title: const Text('تفاصيل المنتج'), actions: [IconButton(tooltip:'تنبيه السعر', onPressed: _setPriceAlert, icon: const Icon(Icons.notifications_active_outlined)), IconButton(tooltip:'مشاركة المنتج', onPressed: () => Share.share('${widget.product.name} — ${widget.product.price.toStringAsFixed(3)} د.ل\nمن متجر LUNZERA'), icon: const Icon(Icons.share_outlined)), IconButton(onPressed: () { widget.onFavorite(); setState(() => favorite = !favorite); }, icon: Icon(favorite ? Icons.favorite : Icons.favorite_border))]),
     body: ListView(padding: const EdgeInsets.only(bottom: 28), children: [
       SizedBox(height: 390, child: widget.product.images.isEmpty ? const ColoredBox(color: Color(0xFFFFF0F6), child: Icon(Icons.shopping_bag_outlined, size: 100, color: Color(0xFFC21868))) : PageView.builder(itemCount: widget.product.images.length, itemBuilder: (_, i) => Image.network(widget.product.images[i], fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image, size: 60))))),
       Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

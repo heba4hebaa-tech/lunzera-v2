@@ -483,4 +483,84 @@ router.post('/admin/abandoned-carts/notify', requireAdmin, async (req, res, next
   } catch (error) { return next(error); }
 });
 
+// ---- Price drop alerts ----
+router.get('/price-alerts', async (req, res, next) => {
+  if (!customerOnly(req, res)) return;
+  try {
+    const r = await pool.query(
+      `SELECT pa.product_id,p.name_ar,pa.target_price_lyd,p.price_lyd,pa.created_at
+       FROM price_alerts pa JOIN products p ON p.id=pa.product_id
+       WHERE pa.user_id=$1 ORDER BY pa.created_at DESC`, [req.authUser!.id],
+    );
+    return res.json({ success: true, alerts: r.rows.map(x => ({
+      productId: x.product_id, nameAr: x.name_ar, targetPriceLyd: Number(x.target_price_lyd),
+      currentPriceLyd: Number(x.price_lyd), createdAt: x.created_at,
+    })) });
+  } catch (error) { return next(error); }
+});
+
+router.post('/price-alerts', async (req, res, next) => {
+  if (!customerOnly(req, res)) return;
+  const parsed = z.object({
+    productId: z.string().uuid(),
+    targetPriceLyd: z.coerce.number().positive().max(10_000_000),
+  }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات التنبيه غير صحيحة.' });
+  try {
+    const p = await pool.query('SELECT id FROM products WHERE id=$1 AND is_active=TRUE', [parsed.data.productId]);
+    if (!p.rowCount) return res.status(404).json({ success: false, message: 'المنتج غير موجود.' });
+    await pool.query(
+      `INSERT INTO price_alerts(user_id,product_id,target_price_lyd) VALUES($1,$2,$3)
+       ON CONFLICT(user_id,product_id) DO UPDATE SET target_price_lyd=EXCLUDED.target_price_lyd, created_at=NOW(), last_notified_at=NULL`,
+      [req.authUser!.id, parsed.data.productId, parsed.data.targetPriceLyd],
+    );
+    return res.status(201).json({ success: true, message: 'سيصلك تنبيه عند وصول السعر إلى المطلوب.' });
+  } catch (error) { return next(error); }
+});
+
+router.delete('/price-alerts/:productId', async (req, res, next) => {
+  if (!customerOnly(req, res)) return;
+  const id = z.string().uuid().safeParse(req.params.productId);
+  if (!id.success) return res.status(400).json({ success: false, message: 'معرف المنتج غير صحيح.' });
+  try {
+    await pool.query('DELETE FROM price_alerts WHERE user_id=$1 AND product_id=$2', [req.authUser!.id, id.data]);
+    return res.json({ success: true });
+  } catch (error) { return next(error); }
+});
+
+router.get('/admin/price-alerts', requireAdmin, async (_req, res, next) => {
+  try {
+    const r = await pool.query(
+      `SELECT pa.id,pa.product_id,pa.target_price_lyd,p.name_ar,p.price_lyd,
+              u.full_name AS customer_name,u.email,u.phone
+       FROM price_alerts pa JOIN products p ON p.id=pa.product_id JOIN users u ON u.id=pa.user_id
+       ORDER BY pa.created_at DESC LIMIT 200`,
+    );
+    return res.json({ success: true, alerts: r.rows.map(x => ({
+      id: x.id, productId: x.product_id, nameAr: x.name_ar,
+      targetPriceLyd: Number(x.target_price_lyd), currentPriceLyd: Number(x.price_lyd),
+      customerName: x.customer_name, email: x.email, phone: x.phone,
+    })) });
+  } catch (error) { return next(error); }
+});
+
+// Admin: notify customers whose target price has been reached.
+router.post('/admin/price-alerts/check', requireAdmin, async (_req, res, next) => {
+  try {
+    const r = await pool.query(
+      `SELECT pa.id,pa.user_id,p.name_ar,p.price_lyd,pa.target_price_lyd
+       FROM price_alerts pa JOIN products p ON p.id=pa.product_id
+       WHERE p.is_active=TRUE AND p.price_lyd <= pa.target_price_lyd
+         AND (pa.last_notified_at IS NULL OR pa.last_notified_at < NOW() - interval '24 hours')`,
+    );
+    let sent = 0;
+    for (const row of r.rows) {
+      void notifyUser(row.user_id, 'انخفض سعر منتج تتابعه 🔻', `أصبح سعر ${row.name_ar} ${Number(row.price_lyd).toFixed(3)} د.ل بدلاً من ${Number(row.target_price_lyd).toFixed(3)} د.ل.`);
+      await pool.query('UPDATE price_alerts SET last_notified_at=NOW() WHERE id=$1', [row.id]);
+      sent++;
+    }
+    return res.json({ success: true, sent, message: `تم إرسال ${sent} تنبيه سعر.` });
+  } catch (error) { return next(error); }
+});
+
 export default router;
