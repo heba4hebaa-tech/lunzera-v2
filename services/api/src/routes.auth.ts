@@ -189,6 +189,21 @@ router.post('/change-password', requireAuth, async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+// Lets a passwordless (e.g. social) account create a password, and any user change it.
+router.post('/set-password', requireAuth, async (req, res, next) => {
+  try {
+    const b = z.object({ newPassword: z.string().min(10).max(72), currentPassword: z.string().min(1).max(72).optional() }).safeParse(req.body);
+    if (!b.success) return res.status(400).json({ success: false, message: 'كلمة المرور يجب أن تكون 10 أحرف على الأقل.' });
+    const r = await pool.query('SELECT password_hash FROM users WHERE id=$1 LIMIT 1', [req.authUser!.id]);
+    const hash = r.rows[0]?.password_hash;
+    if (hash && !(b.data.currentPassword && await bcrypt.compare(b.data.currentPassword, hash))) {
+      return res.status(401).json({ success: false, message: 'كلمة المرور الحالية غير صحيحة.' });
+    }
+    await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2', [await bcrypt.hash(b.data.newPassword, 12), req.authUser!.id]);
+    return res.json({ success: true, message: 'تم حفظ كلمة المرور.' });
+  } catch (error) { return next(error); }
+});
+
 router.get('/me', requireAuth, async (req, res, next) => {
   try {
     const result = await pool.query(

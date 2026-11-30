@@ -189,4 +189,30 @@ router.post('/admin/staff',async(req,res,next)=>{
   }catch(error:any){if(error?.code==='23505')return res.status(409).json({success:false,message:'رقم الهاتف أو البريد مستخدم بالفعل.'});return next(error);}
 });
 
+router.put('/admin/staff/:id',async(req,res,next)=>{
+  try{
+    if(req.authUser?.userType!=='admin')return res.status(403).json({success:false,message:'تعديل الموظفين متاح لمدير النظام فقط.'});
+    const id=z.string().uuid().safeParse(req.params.id);
+    const b=z.object({fullName:z.string().trim().min(2).max(160).optional(),phone:z.string().trim().min(7).max(32).optional().nullable(),email:z.string().email().optional().nullable(),userType:z.enum(['admin','staff','courier']).optional(),isActive:z.boolean().optional(),storeId:z.string().uuid().optional().nullable()}).safeParse(req.body);
+    if(!id.success||!b.success)return res.status(400).json({success:false,message:'بيانات الموظف غير صحيحة.'});
+    const d=b.data;
+    const r=await pool.query(`UPDATE users SET full_name=COALESCE($2,full_name),phone=COALESCE($3,phone),email=COALESCE($4,email),user_type=COALESCE($5,user_type),is_active=COALESCE($6,is_active),store_id=COALESCE($7,store_id) WHERE id=$1 AND user_type IN ('admin','staff','courier') RETURNING id`,
+      [id.data,d.fullName??null,d.phone??null,d.email??null,d.userType??null,d.isActive??null,d.storeId??null]);
+    if(!r.rowCount)return res.status(404).json({success:false,message:'الموظف غير موجود.'});
+    return res.json({success:true});
+  }catch(error:any){if(error?.code==='23505')return res.status(409).json({success:false,message:'الهاتف أو البريد مستخدم.'});return next(error);}
+});
+router.put('/admin/staff/:id/password',async(req,res,next)=>{
+  try{
+    if(req.authUser?.userType!=='admin')return res.status(403).json({success:false,message:'تغيير كلمة مرور الموظفين متاح لمدير النظام فقط.'});
+    const id=z.string().uuid().safeParse(req.params.id);
+    const b=z.object({newPassword:z.string().min(10).max(72)}).safeParse(req.body);
+    if(!id.success||!b.success)return res.status(400).json({success:false,message:'كلمة المرور يجب أن تكون 10 أحرف على الأقل.'});
+    const hash=await bcrypt.hash(b.data.newPassword,12);
+    const r=await pool.query("UPDATE users SET password_hash=$2 WHERE id=$1 AND user_type IN ('admin','staff','courier') RETURNING id",[id.data,hash]);
+    if(!r.rowCount)return res.status(404).json({success:false,message:'الموظف غير موجود.'});
+    return res.json({success:true,message:'تم تغيير كلمة المرور.'});
+  }catch(error){return next(error);}
+});
+
 export default router;

@@ -111,6 +111,7 @@ class SessionGate extends StatefulWidget {
 }
 class _SessionGateState extends State<SessionGate> {
   static const _storage = FlutterSecureStorage();
+  static const _rememberKey = 'lunzera_admin_remember';
   final _api = AdminApi();
   String? _token, _name, _userType;
   bool _loading = true;
@@ -119,7 +120,9 @@ class _SessionGateState extends State<SessionGate> {
   Future<void> _restoreSession() async {
     String? token;
     try {
+      final remember = await _storage.read(key: _rememberKey) != 'false';
       token = await _storage.read(key: _tokenKey);
+      if (!remember) { await _storage.delete(key: _tokenKey); token = null; }
       if (token != null && token.isNotEmpty) {
         final payload = await _api.get('/auth/me', token);
         final user = payload['user'];
@@ -138,8 +141,9 @@ class _SessionGateState extends State<SessionGate> {
     }
     if (mounted) setState(() => _loading = false);
   }
-  Future<void> _onLogin(String token, String? name, String? userType) async {
+  Future<void> _onLogin(String token, String? name, String? userType, {bool remember = true}) async {
     await registerPushToken(apiBaseUrl, token, null);
+    await _storage.write(key: _rememberKey, value: remember ? 'true' : 'false');
     await _storage.write(key: _tokenKey, value: token);
     if (!mounted) return;
     setState(() { _token = token; _name = name; _userType = userType; });
@@ -161,7 +165,7 @@ class _SessionGateState extends State<SessionGate> {
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, required this.onLogin, required this.api});
-  final Future<void> Function(String token, String? name, String? userType) onLogin;
+  final Future<void> Function(String token, String? name, String? userType, {bool remember}) onLogin;
   final AdminApi api;
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -169,7 +173,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _identifier = TextEditingController(), _password = TextEditingController();
-  bool _busy = false, _hidePassword = true;
+  bool _busy = false, _hidePassword = true, _remember = true;
   String? _error;
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate() || _busy) return;
@@ -185,7 +189,7 @@ class _LoginPageState extends State<LoginPage> {
             final u = auth['user'], t = auth['token'];
             if (u is! Map || t is! String || t.isEmpty) throw const AdminApiException('بيانات الدخول المستلمة غير مكتملة.');
             if (u['userType'] != 'admin' && u['userType'] != 'staff') throw const AdminApiException('هذا الحساب لا يملك صلاحية دخول الإدارة.', 403);
-            await widget.onLogin(t, u['fullName'] is String ? u['fullName'] as String : null, u['userType'] is String ? u['userType'] as String : null);
+            await widget.onLogin(t, u['fullName'] is String ? u['fullName'] as String : null, u['userType'] is String ? u['userType'] as String : null, remember: _remember);
           },
         )));
         return;
@@ -193,7 +197,7 @@ class _LoginPageState extends State<LoginPage> {
       final user = result['user'], token = result['token'];
       if (user is! Map || token is! String || token.isEmpty) throw const AdminApiException('بيانات الدخول المستلمة غير مكتملة.');
       if (user['userType'] != 'admin' && user['userType'] != 'staff') throw const AdminApiException('هذا الحساب لا يملك صلاحية دخول الإدارة.', 403);
-      await widget.onLogin(token, user['fullName'] is String ? user['fullName'] as String : null, user['userType'] is String ? user['userType'] as String : null);
+      await widget.onLogin(token, user['fullName'] is String ? user['fullName'] as String : null, user['userType'] is String ? user['userType'] as String : null, remember: _remember);
     } on TimeoutException { if (mounted) setState(() => _error = 'انتهت مهلة الاتصال. تحقق من الشبكة وحاول مجدداً.'); }
     catch (error) { if (mounted) setState(() => _error = error is AdminApiException ? error.message : 'تعذر تسجيل الدخول. تحقق من اتصال الخادم.'); }
     finally { if (mounted) setState(() => _busy = false); }
@@ -208,7 +212,8 @@ class _LoginPageState extends State<LoginPage> {
     TextFormField(controller: _identifier, keyboardType: TextInputType.emailAddress, textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'البريد الإلكتروني أو الهاتف', prefixIcon: Icon(Icons.person_outline), border: OutlineInputBorder()), validator: (v) => v == null || v.trim().length < 3 ? 'أدخل بيانات الدخول.' : null),
     const SizedBox(height: 14), TextFormField(controller: _password, obscureText: _hidePassword, onFieldSubmitted: (_) => _submit(), decoration: InputDecoration(labelText: 'كلمة المرور', prefixIcon: const Icon(Icons.lock_outline), border: const OutlineInputBorder(), suffixIcon: IconButton(onPressed: () => setState(() => _hidePassword = !_hidePassword), icon: Icon(_hidePassword ? Icons.visibility : Icons.visibility_off))), validator: (v) => v == null || v.isEmpty ? 'أدخل كلمة المرور.' : null),
     if (_error != null) ...[const SizedBox(height: 14), Text(_error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.center)],
-    const SizedBox(height: 20), FilledButton(onPressed: _busy ? null : _submit, style: FilledButton.styleFrom(backgroundColor: _brand, padding: const EdgeInsets.symmetric(vertical: 15)), child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('تسجيل الدخول')),
+    CheckboxListTile(value:_remember, onChanged:_busy?null:(v)=>setState(()=>_remember=v??true), title:const Text('حفظ تسجيل الدخول'), controlAffinity:ListTileControlAffinity.leading, contentPadding:EdgeInsets.zero),
+    const SizedBox(height: 12), const SizedBox(height: 20), FilledButton(onPressed: _busy ? null : _submit, style: FilledButton.styleFrom(backgroundColor: _brand, padding: const EdgeInsets.symmetric(vertical: 15)), child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('تسجيل الدخول')),
     const SizedBox(height: 12), const Text('الدخول متاح لحسابات admin و staff فقط.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.black45)),
   ])))))))));
 }

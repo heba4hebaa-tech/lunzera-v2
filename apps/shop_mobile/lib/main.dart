@@ -151,6 +151,8 @@ class CustomerSession {
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
   static const String _tokenKey = 'lunzera_auth_token';
   static const String _userKey = 'lunzera_auth_user';
+  static const String _rememberKey = 'lunzera_remember';
+  static bool remember = true;
   static String? token;
   static Map<String, dynamic>? user;
   static bool ready = false;
@@ -172,7 +174,9 @@ class CustomerSession {
       // Remove old plaintext copies after secure writes have succeeded.
       await prefs.remove(_tokenKey);
       await prefs.remove(_userKey);
+      remember = await _secureStorage.read(key: _rememberKey) != 'false';
       token = await _secureStorage.read(key: _tokenKey);
+      if (!remember) { await _secureStorage.delete(key: _tokenKey); await _secureStorage.delete(key: _userKey); token = null; }
       final raw = await _secureStorage.read(key: _userKey);
       if (raw != null) {
         try { user = Map<String, dynamic>.from(jsonDecode(raw)); }
@@ -188,7 +192,9 @@ class CustomerSession {
     }
   }
 
-  static Future<void> save(String newToken, Map<String, dynamic> newUser) async {
+  static Future<void> save(String newToken, Map<String, dynamic> newUser, {bool? keepSignedIn}) async {
+    remember = keepSignedIn ?? remember;
+    await _secureStorage.write(key: _rememberKey, value: remember ? 'true' : 'false');
     // Persist securely before exposing the authenticated state to the UI.
     await _secureStorage.write(key: _tokenKey, value: newToken);
     await _secureStorage.write(key: _userKey, value: jsonEncode(newUser));
@@ -460,9 +466,9 @@ class AuthPage extends StatefulWidget {
 }
 class _AuthPageState extends State<AuthPage> {
   final name = TextEditingController(); final identifier = TextEditingController(); final password = TextEditingController();
-  bool registering = false, busy = false; String? error;
+  bool registering = false, busy = false, remember = true; String? error;
   @override void dispose() { name.dispose(); identifier.dispose(); password.dispose(); super.dispose(); }
-  Future<void> _googleLogin() async { final data = await googleSocialLogin(apiBaseUrl); if (data == null || data['token'] == null || data['user'] == null) { if (mounted) setState(() => error = 'تعذر تسجيل الدخول بـ Google.'); return; } await CustomerSession.save(data['token'].toString(), Map<String,dynamic>.from(data['user'] as Map)); registerPushToken(apiBaseUrl, data['token'].toString(), null); if (mounted) Navigator.pop(context); }
+  Future<void> _googleLogin() async { final data = await googleSocialLogin(apiBaseUrl); if (data == null || data['token'] == null || data['user'] == null) { if (mounted) setState(() => error = 'تعذر تسجيل الدخول بـ Google.'); return; } await CustomerSession.save(data['token'].toString(), Map<String,dynamic>.from(data['user'] as Map), keepSignedIn: remember); registerPushToken(apiBaseUrl, data['token'].toString(), null); if (mounted) Navigator.pop(context); }
   Future<void> submit() async {
     setState(() { busy = true; error = null; });
     try {
@@ -484,7 +490,7 @@ class _AuthPageState extends State<AuthPage> {
             apiBaseUrl: apiBaseUrl,
             challengeId: data['challengeId'].toString(),
             onAuthenticated: (auth) async {
-              await CustomerSession.save(auth['token'].toString(), Map<String,dynamic>.from(auth['user'] as Map));
+              await CustomerSession.save(auth['token'].toString(), Map<String,dynamic>.from(auth['user'] as Map), keepSignedIn: remember);
               registerPushToken(apiBaseUrl, auth['token'].toString(), null);
               if (mounted) Navigator.pop(context);
             },
@@ -494,7 +500,7 @@ class _AuthPageState extends State<AuthPage> {
         return;
       }
       if (data['token']==null || data['user']==null) throw Exception('تعذر تسجيل الدخول');
-      await CustomerSession.save(data['token'].toString(), Map<String,dynamic>.from(data['user'] as Map));
+      await CustomerSession.save(data['token'].toString(), Map<String,dynamic>.from(data['user'] as Map), keepSignedIn: remember);
       registerPushToken(apiBaseUrl, data['token'].toString(), null);
       if (mounted) Navigator.pop(context);
     } catch (e) { if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ','')); }
@@ -509,6 +515,7 @@ class _AuthPageState extends State<AuthPage> {
     if(error != null) Padding(padding:const EdgeInsets.only(top:14), child:Text(error!, style:const TextStyle(color:Colors.red))),
     const SizedBox(height: 20), FilledButton(onPressed:busy ? null : submit, child:Padding(padding:const EdgeInsets.all(12), child:Text(busy ? 'جارٍ التنفيذ...' : registering ? 'إنشاء الحساب' : 'تسجيل الدخول'))),
     TextButton(onPressed:busy ? null : () => setState(() { registering=!registering; error=null; }), child:Text(registering ? 'لديك حساب؟ تسجيل الدخول' : 'ليس لديك حساب؟ أنشئي حساباً جديداً')),
+    const SizedBox(height:8), CheckboxListTile(value:remember, onChanged:busy?null:(v)=>setState(()=>remember=v??true), title:const Text('حفظ تسجيل الدخول'), controlAffinity:ListTileControlAffinity.leading, contentPadding:EdgeInsets.zero),
     const SizedBox(height:8), OutlinedButton.icon(onPressed:busy ? null : _googleLogin, icon:const Icon(Icons.g_mobiledata), label:const Text('المتابعة بـ Google / Continue with Google')),
     if(!registering) TextButton(onPressed:busy ? null : () => showForgotPasswordDialog(context, apiBaseUrl), child:const Text('نسيتِ كلمة المرور؟')),
     const SizedBox(height:10), const Text('يتطلب الاتصال بخادم LUNZERA. عند إنشاء حساب، يجب أن تكون كلمة المرور 10 أحرف على الأقل.',textAlign:TextAlign.center,style:TextStyle(color:Colors.black54,fontSize:12))
