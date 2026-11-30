@@ -424,7 +424,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
     } catch (_) { /* Categories are optional; product browsing remains available. */ }
   }
 
-  Future<void> loadProducts([String query = '']) async {
+  Future<void> loadProducts([String query = '', bool retry = true]) async {
     setState(() { loading = true; error = null; });
     final cacheKey = 'prod|' + query.trim() + '|' + (selectedCategory ?? '');
     try {
@@ -447,6 +447,10 @@ class _ShopHomePageState extends State<ShopHomePage> {
           setState(() { products = items; loading = false; offline = true; error = null; });
           return;
         } catch (_) {}
+      }
+      if (retry && mounted) {
+        Future.delayed(const Duration(seconds: 3), () { if (mounted) loadProducts(query, false); });
+        return;
       }
       if (mounted) setState(() { loading = false; error = 'تعذر الاتصال بالمتجر. تحقق من تشغيل الخادم.'; });
     }
