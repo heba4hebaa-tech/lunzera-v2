@@ -271,6 +271,16 @@ class _ShopHomePageState extends State<ShopHomePage> {
   Set<String> favoriteIds = {};
   int _navIndex = 0;
   String _sort = 'default';
+  List<Product> _bestsellers = [];
+  Future<void> _loadBestsellers() async {
+    try {
+      final r = await http.get(Uri.parse('$apiBaseUrl/products/bestsellers?limit=10')).timeout(const Duration(seconds: 15));
+      final d = jsonDecode(r.body) as Map<String, dynamic>;
+      if (r.statusCode == 200 && mounted) {
+        setState(() => _bestsellers = (d['products'] as List? ?? []).whereType<Map>().map((m) => Product.fromJson(Map<String, dynamic>.from(m))).toList());
+      }
+    } catch (_) {}
+  }
   List<Product> get _visibleProducts {
     final list = List<Product>.from(products);
     switch (_sort) {
@@ -304,7 +314,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
   Future<void> toggleFavorite(String id) async { final prefs = await SharedPreferences.getInstance(); setState(() { if (!favoriteIds.add(id)) favoriteIds.remove(id); }); await prefs.setStringList('lunzera_favorites', favoriteIds.toList()); }
 
   @override
-  void initState() { super.initState(); CustomerSession.load().then((_) { if (mounted) setState(() {}); registerPushToken(); }); loadFavorites(); LocalCart.load().then((_) { if (mounted) setState(() {}); }); loadCategories(); loadProducts(); }
+  void initState() { super.initState(); CustomerSession.load().then((_) { if (mounted) setState(() {}); registerPushToken(); }); loadFavorites(); LocalCart.load().then((_) { if (mounted) setState(() {}); }); loadCategories(); loadProducts(); _loadBestsellers(); }
 
   Future<void> loadCategories() async {
     try { final r = await http.get(Uri.parse('$apiBaseUrl/categories')).timeout(const Duration(seconds: 10));
@@ -450,6 +460,35 @@ class _ShopHomePageState extends State<ShopHomePage> {
               ],
             ]),
           )),
+          SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: Row(children: [Icon(Icons.trending_up, size: 17, color: Color(0xFFC21868)), SizedBox(width: 6), Text('الأكثر مبيعاً', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))])),
+            SizedBox(height: 118, child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              itemCount: _bestsellers.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final p = _bestsellers[index];
+                return GestureDetector(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetailPage(product: p, isFavorite: favoriteIds.contains(p.id), onFavorite: () => toggleFavorite(p.id)))),
+                  child: Container(
+                    width: 116,
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFF4D5E3))),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: p.image == null
+                        ? const ColoredBox(color: Color(0xFFFFF0F6), child: Center(child: Icon(Icons.shopping_bag_outlined, size: 30, color: Color(0xFFC21868))))
+                        : Image.network(mediaUrlOf(p.image!), fit: BoxFit.cover, width: double.infinity, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFFFF0F6)))),
+                      Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        Text('${p.price.toStringAsFixed(0)} د.ل', style: const TextStyle(fontSize: 11, color: Color(0xFFC21868), fontWeight: FontWeight.bold)),
+                      ])),
+                    ]),
+                  ),
+                );
+              },
+            )),
+          ])),
           SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2), child: Row(children: [
             const Icon(Icons.tune, size: 16, color: Color(0xFFC21868)), const SizedBox(width: 6),
             Text(_sort == 'default' ? 'كل المنتجات' : {'price_asc':'الأقل سعراً','price_desc':'الأعلى سعراً','discount':'الأعلى خصماً','name':'حسب الاسم'}[_sort] ?? 'كل المنتجات', style: const TextStyle(fontSize: 12, color: Colors.black54)),
