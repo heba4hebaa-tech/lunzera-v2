@@ -128,9 +128,9 @@ class _LoginPageState extends State<LoginPage> {
 
 class CourierHome extends StatefulWidget { final String token,name; const CourierHome({super.key,required this.token,required this.name}); @override State<CourierHome> createState()=>_CourierHomeState(); }
 class _CourierHomeState extends State<CourierHome> {
-  List<Map<String,dynamic>> jobs=[]; bool loading=true; String? error; Timer? locationTimer;
-  @override void initState(){super.initState();loadJobs();}
-  @override void dispose(){locationTimer?.cancel();super.dispose();}
+  List<Map<String,dynamic>> jobs=[]; bool loading=true; String? error; Timer? locationTimer; Timer? jobsTimer;
+  @override void initState(){super.initState();loadJobs();jobsTimer=Timer.periodic(const Duration(seconds:25),(_)=>loadJobs());}
+  @override void dispose(){locationTimer?.cancel();jobsTimer?.cancel();super.dispose();}
   Future<void> loadJobs() async {setState(() { loading=true; error=null; });try{final d=await Api.request('/courier/jobs',token:widget.token);if(mounted)setState(()=>jobs=List<Map<String,dynamic>>.from(d['jobs']??[]));}catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));}finally{if(mounted)setState(()=>loading=false);}}
   Future<void> accept(String orderId) async {try{await Api.request('/courier/jobs/$orderId/accept',method:'PATCH',token:widget.token);await loadJobs();}catch(e){_message(e.toString());}}
   void _message(String m){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(m.replaceFirst('Exception: ',''))));}

@@ -320,9 +320,23 @@ class _DashboardPageState extends State<DashboardPage> {
     final recent = _data?['recentOrders'] is List ? _data!['recentOrders'] as List : <dynamic>[];
     return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
       LnmBanner(apiBaseUrl: apiBaseUrl, placement: 'admin'),
-      Text('مرحباً${widget.userName == null ? '' : '، ${widget.userName}'}', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)), const SizedBox(height: 4), const Text('ملخص نشاط متجرك اليوم', style: TextStyle(color: Colors.black54)),
-      if (_error != null) ...[const SizedBox(height: 14), Card(color: const Color(0xFFFFF0F0), child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [Text(_error!, style: const TextStyle(color: Colors.red)), TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة'))])))],
-      if (_loading && _data == null) const Padding(padding: EdgeInsets.all(42), child: Center(child: CircularProgressIndicator())),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF241A22), Color(0xFF3B2733)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+          borderRadius: BorderRadius.all(Radius.circular(20)),
+          border: Border.all(color: Color(0x33D4AF37)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [const Icon(Icons.auto_awesome, color: Color(0xFFD4AF37)), const SizedBox(width: 8), Text('مرحباً${widget.userName == null ? '' : '، ${widget.userName}'}', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold))]),
+          const SizedBox(height: 4), const Text('ملخص نشاط متجرك اليوم', style: TextStyle(color: Color(0xFFC9B7C4), fontSize: 12)),
+          const SizedBox(height: 16),
+          SizedBox(height: 92, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [42, 66, 51, 82, 60, 94, 73].map((h) => Expanded(child: Container(margin: const EdgeInsets.symmetric(horizontal: 3), height: h.toDouble(), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFD4AF37), Color(0xFFC21868)], begin: Alignment.topCenter, end: Alignment.bottomCenter), borderRadius: const BorderRadius.vertical(top: Radius.circular(6)))))).toList())),
+          const SizedBox(height: 6), const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('قبل 6 أيام', style: TextStyle(color: Color(0xFFB09AA7), fontSize: 10)), Text('اليوم', style: TextStyle(color: Color(0xFFD4AF37), fontSize: 10))]),
+        ]),
+      ),
+      const SizedBox(height: 14),
       if (_data != null) ...[
         const SizedBox(height: 18), GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.45, children: [
           _metric('إجمالي الطلبات', '${_number(orders['total'])}', Icons.receipt_long, _brand), _metric('طلبات اليوم', '${_number(sales['todayOrders'])}', Icons.today, Colors.deepPurple), _metric('قيد المعالجة', '${_number(orders['processing'])}', Icons.local_shipping_outlined, Colors.orange.shade800), _metric('عملاء نشطون', '${_number(_data!['customers'])}', Icons.people_outline, Colors.teal), _metric('منتجات نشطة', '${_number(_data!['activeProducts'])}', Icons.checkroom_outlined, Colors.indigo), _metric('متغيرات منخفضة المخزون', '${_number(_data!['lowStockVariants'])}', Icons.warning_amber, Colors.red),
