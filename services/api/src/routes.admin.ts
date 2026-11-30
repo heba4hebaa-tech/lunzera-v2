@@ -209,7 +209,7 @@ router.put('/admin/staff/:id/password',async(req,res,next)=>{
     const b=z.object({newPassword:z.string().min(10).max(72)}).safeParse(req.body);
     if(!id.success||!b.success)return res.status(400).json({success:false,message:'كلمة المرور يجب أن تكون 10 أحرف على الأقل.'});
     const hash=await bcrypt.hash(b.data.newPassword,12);
-    const r=await pool.query("UPDATE users SET password_hash=$2 WHERE id=$1 AND user_type IN ('admin','staff','courier') RETURNING id",[id.data,hash]);
+    const r=await pool.query("UPDATE users SET password_hash=$2, token_version=token_version+1 WHERE id=$1 AND user_type IN ('admin','staff','courier') RETURNING id",[id.data,hash]);
     if(!r.rowCount)return res.status(404).json({success:false,message:'الموظف غير موجود.'});
     return res.json({success:true,message:'تم تغيير كلمة المرور.'});
   }catch(error){return next(error);}

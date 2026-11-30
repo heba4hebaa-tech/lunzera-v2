@@ -15,6 +15,30 @@ export default function WebThemeSync() {
       if (colors.background) root.style.setProperty('--ln-bg', colors.background);
       if (colors.text) root.style.setProperty('--ln-text', colors.text);
     };
+    fetch(`${API}/settings/general`, { headers: { Accept: 'application/json' } })
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        const name = typeof d?.value?.storeName === 'string' ? d.value.storeName.trim() : '';
+        const logoSrc = typeof d?.value?.logoUrl === 'string' ? d.value.logoUrl.trim() : '';
+        if (name) {
+          document.title = name + ' Admin';
+          const el = document.getElementById('brandLogo');
+          if (el && !logoSrc) el.textContent = name;
+        }
+        if (logoSrc) {
+          const el = document.getElementById('brandLogo');
+          if (el) {
+            el.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = logoSrc.startsWith('http') ? logoSrc : API.replace(/\/api$/, '') + logoSrc;
+            img.alt = name || 'LUNZERA';
+            img.className = 'brandLogoImg';
+            el.appendChild(img);
+          }
+        }
+      })
+      .catch(() => undefined);
     fetch(`${API}/design-settings`, { headers: { Accept: 'application/json' } })
       .then((r) => r.json())
       .then((d) => {

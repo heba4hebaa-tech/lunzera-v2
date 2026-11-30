@@ -87,9 +87,9 @@ router.post('/auth/social', async (req, res, next) => {
       );
     }
 
-    const user = await pool.query('SELECT id, full_name, phone, email, user_type FROM users WHERE id=$1 LIMIT 1', [userId]);
+    const user = await pool.query('SELECT id, full_name, phone, email, user_type, token_version FROM users WHERE id=$1 LIMIT 1', [userId]);
     const row = user.rows[0];
-    const token = signAccessToken({ id: row.id, userType: row.user_type });
+    const token = signAccessToken({ id: row.id, userType: row.user_type, version: row.token_version });
     return res.json({ success: true, token, user: { id: row.id, fullName: row.full_name, phone: row.phone, email: row.email, userType: row.user_type } });
   } catch (error) { return next(error); }
 });

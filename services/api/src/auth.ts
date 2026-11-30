@@ -3,15 +3,15 @@ import jwt from 'jsonwebtoken';
 import { config } from './config';
 import { hasAdminAccess } from './access.policy';
 
-export type AuthUser = { id: string; userType: string };
+export type AuthUser = { id: string; userType: string; version?: number };
 declare global {
   namespace Express {
-    interface Request { authUser?: AuthUser }
+    interface Request { authUser?: AuthUser; authVersion?: number }
   }
 }
 
 export function signAccessToken(user: AuthUser): string {
-  return jwt.sign({ sub: user.id, userType: user.userType }, config.jwtSecret, {
+  return jwt.sign({ sub: user.id, userType: user.userType, ver: user.version ?? 0 }, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn as jwt.SignOptions['expiresIn']
   });
 }
@@ -27,6 +27,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
       return res.status(401).json({ success: false, message: 'رمز الدخول غير صالح.' });
     }
     req.authUser = { id: payload.sub, userType: payload.userType };
+    req.authVersion = typeof payload.ver === 'number' ? payload.ver : 0;
     return next();
   } catch {
     return res.status(401).json({ success: false, message: 'انتهت صلاحية الجلسة أو الرمز غير صالح.' });

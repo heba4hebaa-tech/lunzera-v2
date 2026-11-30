@@ -1,4 +1,5 @@
-﻿import 'dart:async';
+import 'lnm_brand.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
@@ -47,6 +48,7 @@ String createCheckoutRequestKey() {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppBrand.load(apiBaseUrl);
   configurePush(apiBaseUrl: apiBaseUrl);
   await initFirebase();
   runApp(const LunzeraShopApp());
@@ -306,7 +308,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
     textDirection: TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('LUNZERA', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+        title: const BrandTitle(apiBaseUrl: apiBaseUrl),
         actions: [
           LnmNotificationsButton(apiBaseUrl: apiBaseUrl, tokenProvider: () => CustomerSession.token),
           IconButton(

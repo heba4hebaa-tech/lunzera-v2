@@ -48,7 +48,7 @@ router.post('/register', registerLimiter, async (req, res, next) => {
       [fullName, phone || null, email?.toLowerCase() || null, passwordHash]
     );
     const row = result.rows[0];
-    const token = signAccessToken({ id: row.id, userType: row.user_type });
+    const token = signAccessToken({ id: row.id, userType: row.user_type, version: row.token_version });
     return res.status(201).json({ success: true, token, user: {
       id: row.id, fullName: row.full_name, phone: row.phone, email: row.email, userType: row.user_type
     }});
@@ -65,7 +65,7 @@ router.post('/login', loginLimiter, async (req, res, next) => {
 
     const identifier = parsed.data.identifier.toLowerCase();
     const result = await pool.query(
-      `SELECT id, full_name, phone, email, password_hash, user_type, is_active, mfa_enabled
+      `SELECT id, full_name, phone, email, password_hash, user_type, is_active, mfa_enabled, token_version
        FROM users WHERE lower(email) = $1 OR phone = $2 LIMIT 1`,
       [identifier, parsed.data.identifier]
     );
@@ -92,7 +92,7 @@ router.post('/login', loginLimiter, async (req, res, next) => {
       return res.json({ success: true, mfaRequired: true, challengeId, message: 'أرسلنا رمز التحقق، أدخله للمتابعة.' });
     }
 
-    const token = signAccessToken({ id: row.id, userType: row.user_type });
+    const token = signAccessToken({ id: row.id, userType: row.user_type, version: row.token_version });
     return res.json({ success: true, token, user: {
       id: row.id, fullName: row.full_name, phone: row.phone, email: row.email, userType: row.user_type
     }});
@@ -126,7 +126,7 @@ router.post('/mfa/verify', async (req, res, next) => {
       await client.query('UPDATE mfa_challenges SET used=TRUE WHERE id=$1', [challenge.id]);
 
       const user = await client.query(
-        `SELECT id, full_name, phone, email, user_type, is_active FROM users WHERE id=$1 LIMIT 1`,
+        `SELECT id, full_name, phone, email, user_type, is_active, token_version FROM users WHERE id=$1 LIMIT 1`,
         [challenge.user_id],
       );
       const row = user.rows[0];
@@ -136,7 +136,7 @@ router.post('/mfa/verify', async (req, res, next) => {
       }
       await client.query('COMMIT');
 
-      const token = signAccessToken({ id: row.id, userType: row.user_type });
+      const token = signAccessToken({ id: row.id, userType: row.user_type, version: row.token_version });
       return res.json({ success: true, token, user: {
         id: row.id, fullName: row.full_name, phone: row.phone, email: row.email, userType: row.user_type
       }});
@@ -184,7 +184,7 @@ router.post('/change-password', requireAuth, async (req, res, next) => {
     if (!row?.password_hash || !(await bcrypt.compare(currentPassword, row.password_hash))) {
       return res.status(401).json({ success: false, message: 'كلمة المرور الحالية غير صحيحة.' });
     }
-    await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2', [await bcrypt.hash(newPassword, 12), req.authUser!.id]);
+    await pool.query('UPDATE users SET password_hash=$1, token_version=token_version+1 WHERE id=$2', [await bcrypt.hash(newPassword, 12), req.authUser!.id]);
     return res.json({ success: true, message: 'تم تغيير كلمة المرور بنجاح.' });
   } catch (error) { return next(error); }
 });
@@ -199,7 +199,7 @@ router.post('/set-password', requireAuth, async (req, res, next) => {
     if (hash && !(b.data.currentPassword && await bcrypt.compare(b.data.currentPassword, hash))) {
       return res.status(401).json({ success: false, message: 'كلمة المرور الحالية غير صحيحة.' });
     }
-    await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2', [await bcrypt.hash(b.data.newPassword, 12), req.authUser!.id]);
+    await pool.query('UPDATE users SET password_hash=$1, token_version=token_version+1 WHERE id=$2', [await bcrypt.hash(b.data.newPassword, 12), req.authUser!.id]);
     return res.json({ success: true, message: 'تم حفظ كلمة المرور.' });
   } catch (error) { return next(error); }
 });
@@ -207,11 +207,12 @@ router.post('/set-password', requireAuth, async (req, res, next) => {
 router.get('/me', requireAuth, async (req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT id, full_name, phone, email, user_type, is_active
+      `SELECT id, full_name, phone, email, user_type, is_active, token_version
        FROM users WHERE id = $1 LIMIT 1`, [req.authUser!.id]
     );
     const row = result.rows[0];
     if (!row || !row.is_active) return res.status(401).json({ success: false, message: 'الحساب غير متاح.' });
+    if (Number(row.token_version||0) !== Number(req.authVersion||0)) return res.status(401).json({ success:false, message:'تم تغيير كلمة المرور — سجّل الدخول من جديد.' });
     return res.json({ success: true, user: {
       id: row.id, fullName: row.full_name, phone: row.phone, email: row.email, userType: row.user_type
     }});

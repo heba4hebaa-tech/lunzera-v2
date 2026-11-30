@@ -80,7 +80,7 @@ router.post('/auth/reset-password', resetLimiter, async (req, res, next) => {
       await pool.query('UPDATE password_reset_codes SET attempts=attempts+1,updated_at=NOW() WHERE user_id=$1', [userId]);
       return res.status(400).json({ success: false, message: 'الرمز غير صحيح.' });
     }
-    await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2', [await bcrypt.hash(b.data.newPassword, 12), userId]);
+    await pool.query('UPDATE users SET password_hash=$1, token_version=token_version+1 WHERE id=$2', [await bcrypt.hash(b.data.newPassword, 12), userId]);
     await pool.query('UPDATE password_reset_codes SET used=TRUE,updated_at=NOW() WHERE user_id=$1', [userId]);
     await pool.query(
       `INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,details) VALUES($1,'auth.password_reset_completed','user',$1,'{}')`,

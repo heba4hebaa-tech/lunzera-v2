@@ -59,7 +59,7 @@ export default function SettingsPage() {
       {tabs.map(([id, label]) => <button key={id} onClick={() => setTab(id)} style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid #65502f', background: tab === id ? '#d4af37' : '#1c1a17', color: tab === id ? '#111' : '#f8f8f8', fontWeight: 700, cursor: 'pointer' }}>{label}</button>)}
     </div>
     <section style={{ maxWidth: 720, background: '#1c1a17', border: '1px solid #65502f', borderRadius: 16, padding: 24 }}>
-      {tab === 'general' && <>{input('storeName', 'اسم المتجر')}{input('supportPhone', 'هاتف الدعم')}{input('whatsappNumber', 'رقم واتساب الدعم')}</>}
+      {tab === 'general' && <>{input('storeName', 'اسم المتجر')}{input('logoUrl', 'رابط اللوجو (أو /api/media/...)')}{input('supportPhone', 'هاتف الدعم')}{input('whatsappNumber', 'رقم واتساب الدعم')}</>}
       {tab === 'social' && <>
         <h2 style={{ color: '#d4af37' }}>Messenger / Facebook</h2>
         {input('metaPageId', 'معرّف الصفحة (Page ID)')}{input('metaAccessToken', 'Page Access Token', 'password')}{input('metaAppSecret', 'Meta App Secret', 'password')}{input('metaVerifyToken', 'Verify Token')}

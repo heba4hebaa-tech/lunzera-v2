@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'lnm_brand.dart';
 
 import 'package:flutter/material.dart';
 import 'lnm_mfa.dart';
@@ -16,6 +17,7 @@ const _brand = Color(0xFFC21868);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppBrand.load(apiBaseUrl);
   configurePush(apiBaseUrl: apiBaseUrl);
   await initFirebase();
   runApp(const LunzeraAdminApp());
@@ -62,7 +64,7 @@ class _LunzeraAdminAppState extends State<LunzeraAdminApp> with WidgetsBindingOb
     super.dispose();
   }
   @override Widget build(BuildContext context) => MaterialApp(
-    title: 'LUNZERA ADMIN', debugShowCheckedModeBanner: false,
+    title: AppBrand.name + ' ADMIN', debugShowCheckedModeBanner: false,
     theme: design.toThemeData(), home: const SessionGate(),
   );
 }
@@ -258,9 +260,30 @@ class _AdminShellState extends State<AdminShell> {
     _sessionExpired = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async { if (mounted) await widget.onLogout(); });
   }
+  Future<void> _changePassword() async {
+    final cur=TextEditingController(), nw=TextEditingController(); String? err;
+    await showDialog(context: context, builder:(ctx)=>StatefulBuilder(builder:(_,setS)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(
+      title:const Text('تغيير كلمة المرور'),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:cur,obscureText:true,decoration:const InputDecoration(labelText:'كلمة المرور الحالية',border:OutlineInputBorder())),
+        const SizedBox(height:10),
+        TextField(controller:nw,obscureText:true,decoration:const InputDecoration(labelText:'كلمة المرور الجديدة (10 أحرف)',border:OutlineInputBorder())),
+        if(err!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(err!,style:const TextStyle(color:Colors.red))),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إلغاء')),FilledButton(onPressed:()async{
+        if(nw.text.trim().length<10){setS(()=>err='10 أحرف على الأقل');return;}
+        try{
+          if(cur.text.isNotEmpty) await widget.api.post('/auth/change-password',widget.token,{'currentPassword':cur.text,'newPassword':nw.text});
+          else await widget.api.post('/auth/set-password',widget.token,{'newPassword':nw.text});
+          if(context.mounted) Navigator.pop(ctx);
+          widget.onLogout();
+        }catch(e){setS(()=>err=e.toString().replaceFirst('Exception: ',''));}
+      },child:const Text('حفظ'))],
+    ))));
+  }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
-    appBar: AppBar(title: Text(['لوحة التحكم', 'الطلبات', 'المخزون', 'المنتجات', 'التصنيفات', 'العملاء', 'الموظفون'][_index]), actions: [LnmNotificationsButton(apiBaseUrl: apiBaseUrl, token: widget.token), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
+    appBar: AppBar(title: _index == 0 ? const BrandTitle(apiBaseUrl: apiBaseUrl) : Text(['لوحة التحكم', 'الطلبات', 'المخزون', 'المنتجات', 'التصنيفات', 'العملاء', 'الموظفون', 'المسنجر'][_index]), actions: [LnmNotificationsButton(apiBaseUrl: apiBaseUrl, token: widget.token), IconButton(tooltip: 'كلمة المرور', onPressed: _changePassword, icon: const Icon(Icons.lock_outline)), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
     body: _index == 0 ? DashboardPage(api: widget.api, token: widget.token, userName: widget.userName, onUnauthorized: _handleUnauthorized) : _index == 1 ? OrdersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 2 ? InventoryPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 3 ? ProductsPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 4 ? CategoriesPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 5 ? CustomersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 6 ? StaffPage(api: widget.api, token: widget.token, userType: widget.userType, onUnauthorized: _handleUnauthorized) : MetaInboxPage(api: widget.api, token: widget.token),
     bottomNavigationBar: NavigationBar(selectedIndex: _index, onDestinationSelected: (value) => setState(() => _index = value), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'الرئيسية'), NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات'), NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: 'المخزون'), NavigationDestination(icon: Icon(Icons.shopping_bag_outlined), selectedIcon: Icon(Icons.shopping_bag), label: 'المنتجات'), NavigationDestination(icon: Icon(Icons.category_outlined), selectedIcon: Icon(Icons.category), label: 'التصنيفات'), NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'العملاء'), NavigationDestination(icon: Icon(Icons.badge_outlined), selectedIcon: Icon(Icons.badge), label: 'الموظفون'), NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'المسنجر')]),
   ));
