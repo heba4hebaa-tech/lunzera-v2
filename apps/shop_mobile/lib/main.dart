@@ -310,11 +310,42 @@ class _ShopHomePageState extends State<ShopHomePage> {
     ]))));
   }
 
-  Future<void> loadFavorites() async { final prefs = await SharedPreferences.getInstance(); if (mounted) setState(() => favoriteIds = (prefs.getStringList('lunzera_favorites') ?? []).toSet()); }
-  Future<void> toggleFavorite(String id) async { final prefs = await SharedPreferences.getInstance(); setState(() { if (!favoriteIds.add(id)) favoriteIds.remove(id); }); await prefs.setStringList('lunzera_favorites', favoriteIds.toList()); }
+  Future<void> loadFavorites() async {
+    final prefs = await SharedPreferences.getInstance();
+    final local = (prefs.getStringList('lunzera_favorites') ?? []).toSet();
+    if (CustomerSession.isLoggedIn) {
+      try {
+        final r = await http.get(Uri.parse('$apiBaseUrl/favorites'), headers: customerHeaders()).timeout(const Duration(seconds: 12));
+        if (r.statusCode == 200) {
+          final d = jsonDecode(r.body) as Map<String, dynamic>;
+          for (final f in (d['favorites'] as List? ?? [])) {
+            final id = f is Map ? f['productId']?.toString() : null;
+            if (id != null) local.add(id);
+          }
+          await prefs.setStringList('lunzera_favorites', local.toList());
+        }
+      } catch (_) {}
+    }
+    if (mounted) setState(() => favoriteIds = local);
+  }
+  Future<void> toggleFavorite(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() { if (!favoriteIds.add(id)) favoriteIds.remove(id); });
+    await prefs.setStringList('lunzera_favorites', favoriteIds.toList());
+    if (CustomerSession.isLoggedIn) {
+      final adding = favoriteIds.contains(id);
+      try {
+        final uri = Uri.parse('$apiBaseUrl/favorites/$id');
+        final r = adding
+          ? await http.post(uri, headers: customerHeaders()).timeout(const Duration(seconds: 12))
+          : await http.delete(uri, headers: customerHeaders()).timeout(const Duration(seconds: 12));
+        if (r.statusCode >= 400) throw Exception('فشل مزامنة المفضلة');
+      } catch (_) {}
+    }
+  }
 
   @override
-  void initState() { super.initState(); CustomerSession.load().then((_) { if (mounted) setState(() {}); registerPushToken(); }); loadFavorites(); LocalCart.load().then((_) { if (mounted) setState(() {}); }); loadCategories(); loadProducts(); _loadBestsellers(); }
+  void initState() { super.initState(); CustomerSession.load().then((_) { if (mounted) setState(() {}); registerPushToken(); loadFavorites(); }); LocalCart.load().then((_) { if (mounted) setState(() {}); }); loadCategories(); loadProducts(); _loadBestsellers(); }
 
   Future<void> loadCategories() async {
     try { final r = await http.get(Uri.parse('$apiBaseUrl/categories')).timeout(const Duration(seconds: 10));
