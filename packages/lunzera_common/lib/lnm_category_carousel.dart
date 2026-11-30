@@ -30,7 +30,7 @@ class _LnmCategoryCarouselState extends State<LnmCategoryCarousel> {
     _controller = PageController(viewportFraction: widget.viewportFraction);
     _timer = Timer.periodic(const Duration(seconds: 3), (_) {
       final n = widget.categories.length;
-      if (n < 2 || !_controller.hasClients) return;
+      if (n < 2 || !_controller.positions.isNotEmpty) return;
       final current = _controller.page?.round() ?? 0;
       if (current >= n - 1) {
         _controller.animateToPage(0, duration: const Duration(milliseconds: 500), curve: Curves.easeInOutCubic);
@@ -50,7 +50,7 @@ class _LnmCategoryCarouselState extends State<LnmCategoryCarousel> {
   Widget _animated(int index, Widget child) => AnimatedBuilder(
         animation: _controller,
         builder: (context, built) {
-          final page = _controller.hasClients ? (_controller.page ?? index.toDouble()) : index.toDouble();
+          final page = _controller.positions.isNotEmpty ? (_controller.page ?? index.toDouble()) : index.toDouble();
           final dist = (page - index).abs().clamp(0.0, 1.0);
           return Transform.scale(scale: 1 - 0.06 * dist, child: built);
         },

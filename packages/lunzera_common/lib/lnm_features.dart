@@ -25,7 +25,7 @@ class _LnmBannerState extends State<LnmBanner> {
     super.initState();
     _load();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_items.length > 1 && _controller.hasClients) {
+      if (_items.length > 1 && _controller.positions.isNotEmpty) {
         final current = _controller.page?.round() ?? 0;
         if (current >= _items.length - 1) {
           _controller.animateToPage(0, duration: const Duration(milliseconds: 500), curve: Curves.easeInOutCubic);
@@ -89,7 +89,7 @@ class _LnmBannerState extends State<LnmBanner> {
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        final page = _controller.hasClients ? (_controller.page ?? index.toDouble()) : index.toDouble();
+        final page = _controller.positions.isNotEmpty ? (_controller.page ?? index.toDouble()) : index.toDouble();
         final dist = (page - index).abs().clamp(0.0, 1.0);
         return Transform.scale(scale: 1 - 0.05 * dist, child: child);
       },

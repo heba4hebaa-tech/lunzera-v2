@@ -26,7 +26,7 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() => _tick++);
-      if (_offers.length > 1 && _pageController.hasClients) {
+      if (_offers.length > 1 && _pageController.positions.isNotEmpty) {
         final current = _pageController.page?.round() ?? 0;
         if (current >= _offers.length - 1) {
           _pageController.animateToPage(0, duration: const Duration(milliseconds: 500), curve: Curves.easeInOutCubic);
@@ -71,7 +71,7 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
   Widget _animated(int index, Widget child) => AnimatedBuilder(
         animation: _pageController,
         builder: (context, built) {
-          final page = _pageController.hasClients ? (_pageController.page ?? index.toDouble()) : index.toDouble();
+          final page = _pageController.positions.isNotEmpty ? (_pageController.page ?? index.toDouble()) : index.toDouble();
           final dist = (page - index).abs().clamp(0.0, 1.0);
           return Transform.scale(scale: 1 - 0.05 * dist, child: built);
         },
