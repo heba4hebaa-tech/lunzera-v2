@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { useAdminToken } from '../admin-token';
+import ImageUploader from '../../components/image-uploader';
 
 const API = process.env.NEXT_PUBLIC_LUNZERA_API_URL || (process.env.NODE_ENV === 'production' ? 'https://lunzera-api-v2.onrender.com/api' : 'http://localhost:4000/api');
 type Key = 'general' | 'social' | 'auto_reply' | 'notifications' | 'loyalty';
@@ -59,7 +60,9 @@ export default function SettingsPage() {
       {tabs.map(([id, label]) => <button key={id} onClick={() => setTab(id)} style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid #65502f', background: tab === id ? '#d4af37' : '#1c1a17', color: tab === id ? '#111' : '#f8f8f8', fontWeight: 700, cursor: 'pointer' }}>{label}</button>)}
     </div>
     <section style={{ maxWidth: 720, background: '#1c1a17', border: '1px solid #65502f', borderRadius: 16, padding: 24 }}>
-      {tab === 'general' && <>{input('storeName', 'اسم المتجر')}{input('logoUrl', 'رابط اللوجو (أو /api/media/...)')}{input('supportPhone', 'هاتف الدعم')}{input('whatsappNumber', 'رقم واتساب الدعم')}</>}
+      {tab === 'general' && <>{input('storeName', 'اسم المتجر')}{input('supportPhone', 'هاتف الدعم')}{input('whatsappNumber', 'رقم واتساب الدعم')}
+        <div style={{ marginTop: 10 }}><b>لوجو المتجر</b><ImageUploader label="رفع لوجو المتجر" onUploaded={(url)=>set('logoUrl',url)} />{String(draft.logoUrl ?? '') ? <div style={{marginTop:8}}><img src={String(draft.logoUrl)} alt="اللوجو" style={{width:90,height:60,objectFit:'contain',borderRadius:8,background:'#fff'}}/><button onClick={()=>set('logoUrl','')} style={{marginInlineStart:8,background:'none',border:0,color:'#ff8b8b',cursor:'pointer'}}>إزالة</button></div> : null}<div style={{marginTop:8,fontSize:12,color:'#b9aa91'}}>أو الصق رابطاً: {input('logoUrl', 'رابط اللوجو (/api/media/... أو https)')}</div></div>
+        </>}
       {tab === 'social' && <>
         <h2 style={{ color: '#d4af37' }}>Messenger / Facebook</h2>
         {input('metaPageId', 'معرّف الصفحة (Page ID)')}{input('metaAccessToken', 'Page Access Token', 'password')}{input('metaAppSecret', 'Meta App Secret', 'password')}{input('metaVerifyToken', 'Verify Token')}
