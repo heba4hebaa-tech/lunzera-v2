@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { pool } from './db';
-import { randomInt, createHash } from 'node:crypto';
+import { randomInt, createHash, randomBytes } from 'node:crypto';
 import { requireAuth, signAccessToken } from './auth';
 import { sendPushToUser } from './push';
 
@@ -24,7 +24,8 @@ const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(160),
   phone: z.string().trim().min(7).max(32).optional(),
   email: z.string().trim().email().max(254).optional(),
-  password: z.string().min(10).max(72)
+  password: z.string().min(10).max(72),
+  referralCode: z.string().trim().min(3).max(24).optional()
 }).refine((v) => Boolean(v.phone || v.email), {
   message: 'أدخل رقم الهاتف أو البريد الإلكتروني.'
 });
@@ -39,15 +40,30 @@ router.post('/register', registerLimiter, async (req, res, next) => {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات التسجيل غير صحيحة.', errors: parsed.error.flatten() });
 
-    const { fullName, phone, email, password } = parsed.data;
+    const { fullName, phone, email, password, referralCode } = parsed.data;
     const passwordHash = await bcrypt.hash(password, 12);
     const result = await pool.query(
       `INSERT INTO users (full_name, phone, email, password_hash, user_type)
        VALUES ($1, $2, $3, $4, 'customer')
-       RETURNING id, full_name, phone, email, user_type`,
+       RETURNING id, full_name, phone, email, user_type, token_version`,
       [fullName, phone || null, email?.toLowerCase() || null, passwordHash]
     );
     const row = result.rows[0];
+    // Every customer gets an invite code so referrals work even before opening the loyalty page.
+    const ownCode = 'LN-' + randomBytes(4).toString('hex').toUpperCase();
+    await pool.query(
+      `INSERT INTO referral_codes(user_id,code) VALUES($1,$2) ON CONFLICT(user_id) DO NOTHING`,
+      [row.id, ownCode],
+    );
+    if (referralCode) {
+      const owner = await pool.query('SELECT user_id FROM referral_codes WHERE UPPER(code)=UPPER($1)', [referralCode.trim()]);
+      if (owner.rowCount && owner.rows[0].user_id !== row.id) {
+        await pool.query(
+          `INSERT INTO referrals(referrer_id,referred_id) VALUES($1,$2) ON CONFLICT(referred_id) DO NOTHING`,
+          [owner.rows[0].user_id, row.id],
+        );
+      }
+    }
     const token = signAccessToken({ id: row.id, userType: row.user_type, version: row.token_version });
     return res.status(201).json({ success: true, token, user: {
       id: row.id, fullName: row.full_name, phone: row.phone, email: row.email, userType: row.user_type

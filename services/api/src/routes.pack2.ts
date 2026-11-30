@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
-import { randomInt } from 'node:crypto';
+import { randomInt, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
@@ -109,6 +109,22 @@ router.get('/loyalty/me', requireAuth, async (req, res, next) => {
       settings: { pointsPer100Lyd: settings.pointsPer100Lyd, redeemPoints: settings.redeemPoints, redeemValueLyd: settings.redeemValueLyd },
       history: history.rows,
     });
+  } catch (error) { return next(error); }
+});
+
+router.get('/loyalty/referral/me', requireAuth, async (req, res, next) => {
+  try {
+    const id = req.authUser!.id;
+    let r = await pool.query('SELECT code FROM referral_codes WHERE user_id=$1', [id]);
+    if (!r.rowCount) {
+      r = await pool.query(
+        `INSERT INTO referral_codes(user_id,code) VALUES($1,$2)
+         ON CONFLICT(user_id) DO UPDATE SET code=referral_codes.code RETURNING code`,
+        [id, 'LN-' + randomBytes(4).toString('hex').toUpperCase()],
+      );
+    }
+    const stats = await pool.query('SELECT COUNT(*)::int AS invited FROM referrals WHERE referrer_id=$1', [id]);
+    return res.json({ success: true, code: r.rows[0].code, invited: stats.rows[0].invited, rewardPoints: 20 });
   } catch (error) { return next(error); }
 });
 

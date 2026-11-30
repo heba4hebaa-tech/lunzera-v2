@@ -68,6 +68,37 @@ export async function awardLoyaltyForOrder(orderId: string): Promise<{ points: n
          VALUES($1,NULL,$2,$3,$4,$5)`,
         [order.rows[0].customer_id, points, 'نقاط طلب مكتمل', after, key],
       );
+      // Referral reward: the inviter earns points once, on the invited customer's first delivered order.
+      try {
+        const ref = await client.query('SELECT referrer_id FROM referrals WHERE referred_id=$1', [order.rows[0].customer_id]);
+        if (ref.rowCount) {
+          const refKey = 'referral_order_delivered:' + orderId;
+          const dupeRef = await client.query(
+            'SELECT 1 FROM customer_loyalty_transactions WHERE customer_id=$1 AND idempotency_key=$2',
+            [ref.rows[0].referrer_id, refKey],
+          );
+          if (!dupeRef.rowCount) {
+            await client.query(
+              'INSERT INTO customer_loyalty_accounts(customer_id,balance_points) VALUES($1,0) ON CONFLICT(customer_id) DO NOTHING',
+              [ref.rows[0].referrer_id],
+            );
+            const refAcc = await client.query(
+              'SELECT balance_points FROM customer_loyalty_accounts WHERE customer_id=$1 FOR UPDATE',
+              [ref.rows[0].referrer_id],
+            );
+            const refAfter = Number(refAcc.rows[0].balance_points) + 20;
+            await client.query(
+              'UPDATE customer_loyalty_accounts SET balance_points=$2,updated_at=NOW() WHERE customer_id=$1',
+              [ref.rows[0].referrer_id, refAfter],
+            );
+            await client.query(
+              `INSERT INTO customer_loyalty_transactions(customer_id,actor_user_id,points,reason,balance_after,idempotency_key)
+               VALUES($1,NULL,$2,$3,$4,$5)`,
+              [ref.rows[0].referrer_id, 20, 'نقاط إحالة عميل جديد', refAfter, refKey],
+            );
+          }
+        }
+      } catch (refError) { console.error('referral award skipped:', refError); }
       await client.query('COMMIT');
       return { points };
     } catch (e) {

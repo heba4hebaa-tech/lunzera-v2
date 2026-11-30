@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:share_plus/share_plus.dart';
+import 'package:flutter/services.dart';
 
 /// Loyalty balance, earning rules, history and point redemption into a coupon.
 class LoyaltyPage extends StatefulWidget {
@@ -17,6 +19,7 @@ class _LoyaltyPageState extends State<LoyaltyPage> {
   String? _error;
   bool _busy = false;
   String? _redeemed;
+  Map<String, dynamic>? _referral;
 
   @override
   void initState() {
@@ -33,9 +36,21 @@ class _LoyaltyPageState extends State<LoyaltyPage> {
       final d = jsonDecode(r.body) as Map<String, dynamic>;
       if (r.statusCode != 200) throw Exception((d['message'] ?? 'تعذر جلب الرصيد').toString());
       if (mounted) setState(() { _data = d; _error = null; });
+      await _loadReferral();
     } catch (e) {
       if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
     }
+  }
+
+  Future<void> _loadReferral() async {
+    try {
+      final r = await http.get(
+        Uri.parse('${widget.apiBaseUrl}/loyalty/referral/me'),
+        headers: {'Authorization': 'Bearer ${widget.token}'},
+      ).timeout(const Duration(seconds: 15));
+      final d = jsonDecode(r.body) as Map<String, dynamic>;
+      if (r.statusCode == 200 && mounted) setState(() => _referral = d);
+    } catch (_) {}
   }
 
   Future<void> _redeem() async {
@@ -112,7 +127,34 @@ class _LoyaltyPageState extends State<LoyaltyPage> {
                     label: Text(_busy ? 'جارٍ الاستبدال...' : 'استبدال النقاط بقسيمة'),
                   ),
                   const SizedBox(height: 18),
-                  const Text('سجل النقاط', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                   if (_referral != null)
+                     Card(
+                       child: Padding(
+                         padding: const EdgeInsets.all(16),
+                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                           const Row(children: [Icon(Icons.card_giftcard, color: Color(0xFFC21868)), SizedBox(width: 8), Text('ادعُ صديقاً واربح 20 نقطة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))]),
+                           const SizedBox(height: 8),
+                           Text('كود الدعوة: ${_referral!['code']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFC21868))),
+                           Text('أصدقاء انضموا عبر كودك: ${_referral!['invited'] ?? 0}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                           const SizedBox(height: 10),
+                           Row(children: [
+                             OutlinedButton.icon(
+                               onPressed: () {
+                                 Clipboard.setData(ClipboardData(text: _referral!['code'].toString()));
+                                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم نسخ كود الدعوة')));
+                               },
+                               icon: const Icon(Icons.copy_all, size: 17), label: const Text('نسخ'),
+                             ),
+                             const SizedBox(width: 8),
+                             OutlinedButton.icon(
+                               onPressed: () => Share.share('انضم إلى متجر LUNZERA واستخدم كود الدعوة ${_referral!['code']}'),
+                               icon: const Icon(Icons.share, size: 17), label: const Text('مشاركة'),
+                             ),
+                           ]),
+                         ]),
+                       ),
+                     ),
+                                     const Text('سجل النقاط', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   if (history.isEmpty) const Text('لا توجد حركات بعد. اربحي نقاطاً عند تسليم طلباتك.', style: TextStyle(color: Colors.black54)),
                   ...history.map((h) => ListTile(

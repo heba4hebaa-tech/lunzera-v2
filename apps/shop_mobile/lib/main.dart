@@ -538,7 +538,7 @@ class AuthPage extends StatefulWidget {
   @override State<AuthPage> createState() => _AuthPageState();
 }
 class _AuthPageState extends State<AuthPage> {
-  final name = TextEditingController(); final identifier = TextEditingController(); final password = TextEditingController();
+  final name = TextEditingController(); final identifier = TextEditingController(); final password = TextEditingController(); final referral = TextEditingController();
   bool registering = false, busy = false, remember = true; String? error;
   final LocalAuthentication _bio = LocalAuthentication();
   bool _bioReady = false;
@@ -570,7 +570,7 @@ class _AuthPageState extends State<AuthPage> {
       await submit();
     } catch (e) { setState(() => error = 'تعذر تسجيل الدخول بالبصمة.'); }
   }
-  @override void dispose() { name.dispose(); identifier.dispose(); password.dispose(); super.dispose(); }
+  @override void dispose() { name.dispose(); identifier.dispose(); password.dispose(); referral.dispose(); super.dispose(); }
   Future<void> _googleLogin() async { final data = await googleSocialLogin(apiBaseUrl); if (data == null || data['token'] == null || data['user'] == null) { if (mounted) setState(() => error = 'تعذر تسجيل الدخول بـ Google.'); return; } await CustomerSession.save(data['token'].toString(), Map<String,dynamic>.from(data['user'] as Map), keepSignedIn: remember); registerPushToken(apiBaseUrl, data['token'].toString(), null); if (mounted) Navigator.pop(context); }
   Future<void> submit() async {
     setState(() { busy = true; error = null; });
@@ -580,6 +580,7 @@ class _AuthPageState extends State<AuthPage> {
         body = {'fullName': name.text.trim(), 'password': password.text};
         if (identifier.text.trim().contains('@')) { body['email'] = identifier.text.trim(); }
         else { body['phone'] = identifier.text.trim(); }
+        if (referral.text.trim().isNotEmpty) body['referralCode'] = referral.text.trim();
       } else {
         body = {'identifier': identifier.text.trim(), 'password': password.text};
       }
@@ -613,6 +614,7 @@ class _AuthPageState extends State<AuthPage> {
     const Icon(Icons.person_outline, size: 70, color: Color(0xFFC21868)), const SizedBox(height: 8),
     Text(registering ? 'انضمي إلى LUNZERA' : 'مرحباً بعودتك', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22,fontWeight: FontWeight.bold)),
     const SizedBox(height: 22), if(registering) TextField(controller:name, decoration: const InputDecoration(labelText:'الاسم الكامل', border:OutlineInputBorder()), textInputAction:TextInputAction.next),
+    if(registering) const SizedBox(height: 12), if(registering) TextField(controller:referral, decoration: const InputDecoration(labelText:'كود الدعوة (اختياري)', border:OutlineInputBorder()), textInputAction:TextInputAction.next),
     if(registering) const SizedBox(height: 12), TextField(controller:identifier, keyboardType:TextInputType.emailAddress, decoration: const InputDecoration(labelText:'رقم الهاتف أو البريد الإلكتروني', border:OutlineInputBorder()), textInputAction:TextInputAction.next),
     const SizedBox(height: 12), TextField(controller:password, obscureText:true, decoration: InputDecoration(labelText:'كلمة المرور', helperText:registering ? '10 أحرف على الأقل' : null, border:const OutlineInputBorder()), onSubmitted: (_) => submit()),
     if(error != null) Padding(padding:const EdgeInsets.only(top:14), child:Text(error!, style:const TextStyle(color:Colors.red))),
