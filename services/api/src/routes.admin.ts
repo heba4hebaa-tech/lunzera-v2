@@ -12,7 +12,7 @@ router.use(requireAuth, requireAdmin);
 
 router.get('/admin/dashboard', async (req, res, next) => {
   try {
-    const [orders, sales, customers, products, lowStock, recent] = await Promise.all([
+    const [orders, sales, customers, products, lowStock, recent, series, statuses] = await Promise.all([
       pool.query(`SELECT COUNT(*)::int AS total,
         COUNT(*) FILTER (WHERE status='pending')::int AS pending,
         COUNT(*) FILTER (WHERE status IN ('confirmed','preparing','ready_for_delivery','out_for_delivery'))::int AS processing,
@@ -27,7 +27,14 @@ router.get('/admin/dashboard', async (req, res, next) => {
       pool.query(`SELECT COUNT(*)::int AS total FROM products WHERE is_active=TRUE`),
       pool.query(`SELECT COUNT(*)::int AS total FROM product_variants WHERE is_active=TRUE AND stock_quantity <= 5`),
       pool.query(`SELECT o.id,o.order_number,o.status,o.total_lyd,o.created_at,u.full_name AS customer_name
-        FROM orders o JOIN users u ON u.id=o.customer_id ORDER BY o.created_at DESC LIMIT 8`)
+        FROM orders o JOIN users u ON u.id=o.customer_id ORDER BY o.created_at DESC LIMIT 8`),
+      pool.query(`SELECT to_char(d,'YYYY-MM-DD') AS day,
+        COALESCE(SUM(o.total_lyd) FILTER (WHERE o.status<>'cancelled'),0) AS revenue,
+        COUNT(o.id)::int AS orders
+        FROM generate_series(date_trunc('day',NOW()) - interval '6 days', date_trunc('day',NOW()), interval '1 day') d
+        LEFT JOIN orders o ON o.created_at >= d AND o.created_at < d + interval '1 day'
+        GROUP BY d ORDER BY d`),
+      pool.query(`SELECT status, COUNT(*)::int AS n FROM orders GROUP BY status`)
     ]);
     return res.json({ success: true, dashboard: {
       orders: orders.rows[0], sales: {
@@ -36,6 +43,8 @@ router.get('/admin/dashboard', async (req, res, next) => {
         todayOrders: sales.rows[0].today_orders
       }, customers: customers.rows[0].total, activeProducts: products.rows[0].total,
       lowStockVariants: lowStock.rows[0].total,
+      salesSeries: series.rows.map(r => ({ day: r.day, revenue: Number(r.revenue), orders: r.orders })),
+      orderStatuses: statuses.rows.reduce((acc:any, r:any) => { acc[r.status] = r.n; return acc; }, {}),
       recentOrders: recent.rows.map(r => ({ id:r.id, orderNumber:r.order_number,
         status:r.status, totalLyd:Number(r.total_lyd), createdAt:r.created_at, customerName:r.customer_name }))
     }});

@@ -254,7 +254,7 @@ class AdminShell extends StatefulWidget {
   State<AdminShell> createState() => _AdminShellState();
 }
 class _AdminShellState extends State<AdminShell> {
-  int _index = 0; bool _sessionExpired = false;
+  int _index = 0; int _nav = 0; bool _sessionExpired = false;
   void _handleUnauthorized() {
     if (_sessionExpired || !mounted) return;
     _sessionExpired = true;
@@ -281,11 +281,32 @@ class _AdminShellState extends State<AdminShell> {
       },child:const Text('حفظ'))],
     ))));
   }
+  void _openMore() {
+    const items = [
+      (3, Icons.shopping_bag_outlined, 'المنتجات', 'إضافة وتعديل المنتجات والصور'),
+      (4, Icons.category_outlined, 'التصنيفات', 'تنظيم الأقسام والكوبونات'),
+      (5, Icons.people_outline, 'العملاء', 'ملفات العملاء ونقاط الولاء'),
+      (6, Icons.badge_outlined, 'الموظفون', 'الحسابات والصلاحيات'),
+      (7, Icons.chat_bubble_outline, 'المسنجر', 'ردود الرسائل الواردة'),
+    ];
+    showModalBottomSheet(context: context, builder: (ctx) => Directionality(textDirection: TextDirection.rtl, child: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 20), shrinkWrap: true, children: [
+      const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('المزيد', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
+      ...items.map((it) => ListTile(
+        leading: CircleAvatar(backgroundColor: const Color(0xFFFCE7F0), foregroundColor: const Color(0xFFC21868), child: Icon(it.$2)),
+        title: Text(it.$3), subtitle: Text(it.$4, style: const TextStyle(fontSize: 12)),
+        trailing: const Icon(Icons.chevron_left),
+        onTap: () { Navigator.pop(ctx); setState(() { _nav = 3; _index = it.$1; }); },
+      )),
+    ]))));
+  }
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
     appBar: AppBar(title: _index == 0 ? const BrandTitle(apiBaseUrl: apiBaseUrl) : Text(['لوحة التحكم', 'الطلبات', 'المخزون', 'المنتجات', 'التصنيفات', 'العملاء', 'الموظفون', 'المسنجر'][_index]), actions: [LnmNotificationsButton(apiBaseUrl: apiBaseUrl, token: widget.token), IconButton(tooltip: 'كلمة المرور', onPressed: _changePassword, icon: const Icon(Icons.lock_outline)), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
     body: _index == 0 ? DashboardPage(api: widget.api, token: widget.token, userName: widget.userName, onUnauthorized: _handleUnauthorized) : _index == 1 ? OrdersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 2 ? InventoryPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 3 ? ProductsPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 4 ? CategoriesPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 5 ? CustomersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 6 ? StaffPage(api: widget.api, token: widget.token, userType: widget.userType, onUnauthorized: _handleUnauthorized) : MetaInboxPage(api: widget.api, token: widget.token),
-    bottomNavigationBar: NavigationBar(selectedIndex: _index, onDestinationSelected: (value) => setState(() => _index = value), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'الرئيسية'), NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات'), NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: 'المخزون'), NavigationDestination(icon: Icon(Icons.shopping_bag_outlined), selectedIcon: Icon(Icons.shopping_bag), label: 'المنتجات'), NavigationDestination(icon: Icon(Icons.category_outlined), selectedIcon: Icon(Icons.category), label: 'التصنيفات'), NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'العملاء'), NavigationDestination(icon: Icon(Icons.badge_outlined), selectedIcon: Icon(Icons.badge), label: 'الموظفون'), NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'المسنجر')]),
+    bottomNavigationBar: NavigationBar(selectedIndex: _nav, onDestinationSelected: (value) {
+      if (value < 3) { setState(() { _nav = value; _index = value; }); return; }
+      _openMore();
+    }, destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'الرئيسية'), NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات'), NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: 'المخزون'), NavigationDestination(icon: Icon(Icons.menu_outlined), selectedIcon: Icon(Icons.menu), label: 'المزيد')]),
   ));
 }
 
@@ -312,6 +333,39 @@ class _DashboardPageState extends State<DashboardPage> {
   }
   int _number(dynamic value) => value is num ? value.toInt() : int.tryParse('$value') ?? 0;
   double _money(dynamic value) => value is num ? value.toDouble() : double.tryParse('$value') ?? 0;
+  Widget _salesSeries() {
+    final raw = (_data?['salesSeries'] as List?) ?? const [];
+    final dayNames = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+    final values = <double>[];
+    final names = <String>[];
+    for (final r in raw) {
+      final m = r is Map ? r : const {};
+      values.add(double.tryParse('${m['revenue']}') ?? 0);
+      final d = DateTime.tryParse('${m['day']}');
+      names.add(d == null ? '' : dayNames[d.weekday % 7]);
+    }
+    while (values.length < 7) { values.add(0); names.add(''); }
+    final maxV = values.fold<double>(0, (a, b) => a > b ? a : b);
+    return Column(children: [
+      SizedBox(height: 92, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        for (final v in values)
+          Expanded(child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            height: maxV <= 0 ? 6.0 : 8 + (v / maxV) * 84,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFD4AF37), Color(0xFFC21868)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+            ),
+          )),
+      ])),
+      const SizedBox(height: 6),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Text(names.isEmpty ? '' : names.first, style: const TextStyle(color: Color(0xFFB09AA7), fontSize: 10)),
+        if (maxV > 0) Text('ذروة ${maxV.toStringAsFixed(0)} د.ل', style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 10)),
+        Text(names.isEmpty ? '' : names.last, style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 10)),
+      ]),
+    ]);
+  }
   Widget _metric(String title, String value, IconData icon, Color color) => Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [CircleAvatar(backgroundColor: color.withOpacity(.10), foregroundColor: color, child: Icon(icon)), const SizedBox(height: 13), Text(value, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold)), const SizedBox(height: 3), Text(title, style: const TextStyle(fontSize: 12, color: Colors.black54))])));
   @override
   Widget build(BuildContext context) {
@@ -332,8 +386,7 @@ class _DashboardPageState extends State<DashboardPage> {
           Row(children: [const Icon(Icons.auto_awesome, color: Color(0xFFD4AF37)), const SizedBox(width: 8), Text('مرحباً${widget.userName == null ? '' : '، ${widget.userName}'}', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold))]),
           const SizedBox(height: 4), const Text('ملخص نشاط متجرك اليوم', style: TextStyle(color: Color(0xFFC9B7C4), fontSize: 12)),
           const SizedBox(height: 16),
-          SizedBox(height: 92, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [42, 66, 51, 82, 60, 94, 73].map((h) => Expanded(child: Container(margin: const EdgeInsets.symmetric(horizontal: 3), height: h.toDouble(), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFD4AF37), Color(0xFFC21868)], begin: Alignment.topCenter, end: Alignment.bottomCenter), borderRadius: const BorderRadius.vertical(top: Radius.circular(6)))))).toList())),
-          const SizedBox(height: 6), const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('قبل 6 أيام', style: TextStyle(color: Color(0xFFB09AA7), fontSize: 10)), Text('اليوم', style: TextStyle(color: Color(0xFFD4AF37), fontSize: 10))]),
+          _salesSeries(),
         ]),
       ),
       const SizedBox(height: 14),

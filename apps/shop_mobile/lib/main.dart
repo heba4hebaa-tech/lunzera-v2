@@ -259,6 +259,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
   bool loading = false; bool offline = false;
   String? error;
   Set<String> favoriteIds = {};
+  int _navIndex = 0;
 
   Future<void> loadFavorites() async { final prefs = await SharedPreferences.getInstance(); if (mounted) setState(() => favoriteIds = (prefs.getStringList('lunzera_favorites') ?? []).toSet()); }
   Future<void> toggleFavorite(String id) async { final prefs = await SharedPreferences.getInstance(); setState(() { if (!favoriteIds.add(id)) favoriteIds.remove(id); }); await prefs.setStringList('lunzera_favorites', favoriteIds.toList()); }
@@ -458,8 +459,9 @@ class _ShopHomePageState extends State<ShopHomePage> {
         ]),
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: 0,
+        selectedIndex: _navIndex,
         onDestinationSelected: (i) async {
+          setState(() => _navIndex = i);
           if (i == 1) {
             await showModalBottomSheet(context: context, builder: (_) => Directionality(textDirection: TextDirection.rtl, child: ListView(padding: const EdgeInsets.all(16), children: [
               const Text('التصنيفات', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), const SizedBox(height: 10),
@@ -472,6 +474,8 @@ class _ShopHomePageState extends State<ShopHomePage> {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerSession.isLoggedIn ? const AccountPage() : const AuthPage()));
             if (mounted) setState(() {});
           }
+          // The root screen is always home, so highlight it again after returning.
+          if (mounted) setState(() => _navIndex = 0);
         },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
