@@ -70,7 +70,8 @@ export default function SettingsPage() {
       </>}
       {tab === 'auto_reply' && <>
         {toggle('enabled', 'تفعيل الرد التلقائي')}
-        <label style={{ display: 'grid', gap: 6 }}><span>نص الرد التلقائي</span><textarea rows={4} value={String(draft.message ?? '')} onChange={(e) => set('message', e.target.value)} style={{ padding: 12, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }} /></label>
+        <label style={{ display: 'grid', gap: 6 }}><span>نمط الرد</span><select value={String(draft.mode ?? 'canned')} onChange={(e) => set('mode', e.target.value)} style={{ padding: 12, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }}><option value="canned">رد جاهز احترافي (ثابت)</option><option value="ai">ذكاء اصطناعي (مع رد احترافي احتياطي)</option></select></label>
+        <label style={{ display: 'grid', gap: 6 }}><span>نص الرد التلقائي</span><textarea rows={4} value={String(draft.message ?? '')} onChange={(e) => set('message', e.target.value)} placeholder="أهلاً بك في LUNZERA..." style={{ padding: 12, borderRadius: 10, border: '1px solid #65502f', background: '#111', color: '#fff' }} /></label>
         <p style={{ color: '#b9aa91' }}>يُرسل الرد تلقائياً على رسائل Messenger وواتساب وإنستغرام عند تفعيله وضبط بيانات الربط أعلاه.</p>
       </>}
       {tab === 'notifications' && <>{toggle('newOrder', 'تنبيه عند طلب جديد')}{toggle('offers', 'تنبيه بالعروض')}{toggle('deliveryUpdates', 'تحديثات التوصيل')}

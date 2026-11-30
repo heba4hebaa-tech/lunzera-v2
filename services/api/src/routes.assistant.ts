@@ -2,11 +2,20 @@ import { Router } from 'express';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { requireAuth, requireAdmin } from './auth';
+import { generateAiReply, professionalFallback } from './ai-reply';
 
 const router = Router();
 const limiter = rateLimit({ windowMs: 60_000, limit: 12, standardHeaders: true, legacyHeaders: false,
   message: { success: false, message: 'تم تجاوز عدد طلبات المساعد مؤقتاً. حاول بعد دقيقة.' } });
 const model = process.env.OPENAI_MODEL || 'gpt-6.2-astra';
+
+// Professional AI-assisted reply for the Messenger/social inbox (draft only).
+router.post('/admin/ai/reply-suggestion', requireAuth, requireAdmin, limiter, async (req, res) => {
+  const b = z.object({ text: z.string().trim().min(2).max(3000) }).safeParse(req.body);
+  if (!b.success) return res.status(400).json({ success: false, message: 'نص الرسالة غير صحيح.' });
+  const draft = await generateAiReply(b.data.text);
+  return res.json({ success: true, draft: draft || professionalFallback(), ai: Boolean(draft), requiresHumanApproval: true });
+});
 
 router.get('/admin/assistant/status', requireAuth, requireAdmin, (_req, res) => {
   res.json({ success: true, configured: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_API_KEY ? model : null,

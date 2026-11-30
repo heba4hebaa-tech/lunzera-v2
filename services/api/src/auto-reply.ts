@@ -8,7 +8,12 @@ const GRAPH = 'https://graph.facebook.com/v21.0';
 
 export async function maybeAutoReply(provider: Provider, args: Args): Promise<void> {
   try {
-    const text = await resolveAutoReply();
+    const last = await pool.query(
+      `SELECT message_text FROM social_messages WHERE conversation_id=$1 AND direction='inbound' ORDER BY created_at DESC LIMIT 1`,
+      [args.conversationId],
+    );
+    const incoming = String(last.rows[0]?.message_text || '');
+    const text = await resolveAutoReply(incoming);
     if (!text) return;
 
     const settingsResult = await pool.query("SELECT value FROM app_settings WHERE key='social'");

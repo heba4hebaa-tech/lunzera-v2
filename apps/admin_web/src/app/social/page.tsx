@@ -59,6 +59,17 @@ export default function SocialInboxPage(){
     finally{setBusy(false);}
   }
 
+  async function suggestReply(){
+    const last=[...messages].reverse().find(m=>m.direction==="inbound");
+    if(!last?.text)return;
+    setBusy(true);
+    try{
+      const r=await fetch(`${API}/admin/ai/reply-suggestion`,{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({text:last.text})});
+      const d=await r.json();if(!r.ok)throw new Error(d.message||"تعذر اقتراح الرد");
+      setDraft(d.draft||"");setNotice(d.ai?"تم توليد رد مقترح بالذكاء الاصطناعي — راجعه قبل الإرسال.":"المساعد غير مفعّل (OPENAI_API_KEY أو الرصيد) — استخدم الرد الاحترافي الجاهز.");
+    }catch(e){setNotice(e instanceof Error?e.message:"تعذر اقتراح الرد");}
+    finally{setBusy(false);}
+  }
   async function changeStatus(status:string){
     if(!selected)return;
     const r=await fetch(`${API}/admin/meta/conversations/${selected.id}/status`,{method:"PATCH",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({status})});
@@ -105,6 +116,7 @@ export default function SocialInboxPage(){
           </div>
           <div style={{display:"flex",gap:8,borderTop:"1px solid #f4e4ec",paddingTop:12}}>
             <input value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendReply();}}} placeholder="اكتب ردك هنا..." style={{flex:1,minWidth:0,padding:12,border:"1px solid #e9c7d8",borderRadius:10}}/>
+            <button onClick={suggestReply} disabled={busy||!messages.length} style={{background:"#fff",color:"#c21868",border:"1px solid #e9c7d8",borderRadius:10,padding:"0 14px",fontWeight:700,cursor:"pointer"}}>✨ اقتراح رد</button>
             <button onClick={sendReply} disabled={busy||!draft.trim()} style={{background:"#c21868",color:"white",border:0,borderRadius:10,padding:"0 18px",fontWeight:700}}>إرسال</button>
           </div>
         </>:<div style={{margin:"auto",textAlign:"center",color:"#987f8e"}}> <div style={{fontSize:42}}>💬</div><h2>محادثات LUNZERA</h2><p>اختر محادثة من القائمة لبدء الرد.</p></div>}

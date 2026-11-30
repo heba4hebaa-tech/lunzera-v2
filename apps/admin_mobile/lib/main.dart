@@ -213,6 +213,33 @@ class _LoginPageState extends State<LoginPage> {
   ])))))))));
 }
 
+class MetaInboxPage extends StatefulWidget {
+  const MetaInboxPage({super.key, required this.api, required this.token});
+  final AdminApi api; final String token;
+  @override State<MetaInboxPage> createState() => _MetaInboxPageState();
+}
+class _MetaInboxPageState extends State<MetaInboxPage> {
+  List<Map<String,dynamic>> _convs=[]; List<Map<String,dynamic>> _msgs=[];
+  Map<String,dynamic>? _sel; final _draft=TextEditingController(); bool _busy=false; String? _note;
+  Future<void> _load() async { try { final d=await widget.api.get('/admin/meta/conversations?status=all', widget.token); if(mounted) setState(()=>_convs=(d['conversations'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x)).toList()); } catch(e) { if(mounted) setState(()=>_note=e.toString()); } }
+  Future<void> _open(Map<String,dynamic> c) async { setState(()=>_sel=c); try { final d=await widget.api.get('/admin/meta/conversations/${c['id']}/messages', widget.token); if(mounted) setState(()=>_msgs=(d['messages'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x)).toList()); } catch(e) { if(mounted) setState(()=>_note=e.toString()); } }
+  Future<void> _send() async { final t=_draft.text.trim(); if(t.isEmpty||_sel==null)return; setState(()=>_busy=true); try { await widget.api.post('/admin/meta/conversations/${_sel!['id']}/reply', widget.token, {'text':t}); _draft.clear(); await _open(_sel!); } catch(e) { if(mounted) setState(()=>_note=e.toString()); } finally { if(mounted) setState(()=>_busy=false); } }
+  Future<void> _suggest() async { setState(()=>_busy=true); try { final last=[..._msgs].reversed.cast<Map<String,dynamic>>().firstWhere((m)=>m['direction']=='inbound', orElse:()=>{}); final d=await widget.api.post('/admin/ai/reply-suggestion', widget.token, {'text':(last['text']??'').toString()}); if(mounted) setState(()=>_draft.text=(d['draft']??'').toString()); } catch(e) { if(mounted) setState(()=>_note=e.toString()); } finally { if(mounted) setState(()=>_busy=false); } }
+  @override void initState(){ super.initState(); _load(); }
+  @override void dispose(){ _draft.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) => Directionality(textDirection:TextDirection.rtl, child:Scaffold(
+    appBar:AppBar(title:const Text('صندوق Messenger'), actions:[IconButton(onPressed:_load, icon:const Icon(Icons.refresh))]),
+    body:Column(children:[
+      if(_note!=null) Padding(padding:const EdgeInsets.all(8), child:Text(_note!, style:const TextStyle(color:Colors.red))),
+      SizedBox(height:110, child:ListView(children:_convs.map((c)=>ListTile(title:Text((c['participantName']??'عميل').toString()), subtitle:Text((c['lastMessage']??'').toString(), maxLines:1, overflow:TextOverflow.ellipsis), selected:_sel?['id']==c['id'], onTap:()=>_open(c))).toList())),
+      if(_sel!=null) Expanded(child:Column(children:[
+        Expanded(child:ListView(children:_msgs.map((m)=>Align(alignment:m['direction']=='outbound'?Alignment.centerLeft:Alignment.centerRight, child:Container(margin:const EdgeInsets.all(5), padding:const EdgeInsets.all(10), decoration:BoxDecoration(color:m['direction']=='outbound'?const Color(0xFFFCE7F3):const Color(0xFFF2F0F2), borderRadius:BorderRadius.circular(12)), child:Text((m['text']??'').toString())))).toList())),
+        Row(children:[Expanded(child:TextField(controller:_draft, decoration:const InputDecoration(labelText:'اكتب ردك', border:OutlineInputBorder()))), IconButton(onPressed:_busy?null:_suggest, icon:const Icon(Icons.auto_awesome, color:Color(0xFFC21868))), IconButton(onPressed:_busy?null:_send, icon:const Icon(Icons.send, color:Color(0xFFC21868)))])
+      ])) else const Expanded(child:Center(child:Text('اختر محادثة'))),
+    ]),
+  ));
+}
+
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key, required this.token, required this.userName, required this.userType, required this.onLogout, required this.api});
   final String token; final String? userName; final String? userType; final Future<void> Function() onLogout; final AdminApi api;
@@ -229,8 +256,8 @@ class _AdminShellState extends State<AdminShell> {
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
     appBar: AppBar(title: Text(['لوحة التحكم', 'الطلبات', 'المخزون', 'المنتجات', 'التصنيفات', 'العملاء', 'الموظفون'][_index]), actions: [LnmNotificationsButton(apiBaseUrl: apiBaseUrl, token: widget.token), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
-    body: _index == 0 ? DashboardPage(api: widget.api, token: widget.token, userName: widget.userName, onUnauthorized: _handleUnauthorized) : _index == 1 ? OrdersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 2 ? InventoryPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 3 ? ProductsPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 4 ? CategoriesPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 5 ? CustomersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : StaffPage(api: widget.api, token: widget.token, userType: widget.userType, onUnauthorized: _handleUnauthorized),
-    bottomNavigationBar: NavigationBar(selectedIndex: _index, onDestinationSelected: (value) => setState(() => _index = value), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'الرئيسية'), NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات'), NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: 'المخزون'), NavigationDestination(icon: Icon(Icons.shopping_bag_outlined), selectedIcon: Icon(Icons.shopping_bag), label: 'المنتجات'), NavigationDestination(icon: Icon(Icons.category_outlined), selectedIcon: Icon(Icons.category), label: 'التصنيفات'), NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'العملاء'), NavigationDestination(icon: Icon(Icons.badge_outlined), selectedIcon: Icon(Icons.badge), label: 'الموظفون')]),
+    body: _index == 0 ? DashboardPage(api: widget.api, token: widget.token, userName: widget.userName, onUnauthorized: _handleUnauthorized) : _index == 1 ? OrdersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 2 ? InventoryPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 3 ? ProductsPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 4 ? CategoriesPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 5 ? CustomersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 6 ? StaffPage(api: widget.api, token: widget.token, userType: widget.userType, onUnauthorized: _handleUnauthorized) : MetaInboxPage(api: widget.api, token: widget.token),
+    bottomNavigationBar: NavigationBar(selectedIndex: _index, onDestinationSelected: (value) => setState(() => _index = value), destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'الرئيسية'), NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات'), NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: 'المخزون'), NavigationDestination(icon: Icon(Icons.shopping_bag_outlined), selectedIcon: Icon(Icons.shopping_bag), label: 'المنتجات'), NavigationDestination(icon: Icon(Icons.category_outlined), selectedIcon: Icon(Icons.category), label: 'التصنيفات'), NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'العملاء'), NavigationDestination(icon: Icon(Icons.badge_outlined), selectedIcon: Icon(Icons.badge), label: 'الموظفون'), NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'المسنجر')]),
   ));
 }
 

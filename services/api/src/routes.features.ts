@@ -5,6 +5,7 @@ import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
 import { sendPushToRoles, pushConfigured } from './push';
 import { config } from './config';
+import { generateAiReply, professionalFallback } from './ai-reply';
 
 const router = Router();
 
@@ -314,12 +315,16 @@ router.put('/admin/settings/:key', requireAuth, requireAdmin, async (req, res, n
 });
 
 // Helper used by webhooks to resolve the configured auto-reply text.
-export async function resolveAutoReply(): Promise<string | null> {
+export async function resolveAutoReply(incomingText?: string): Promise<string | null> {
   try {
     const result = await pool.query("SELECT value FROM app_settings WHERE key='auto_reply'");
-    const value = result.rows[0]?.value as { enabled?: boolean; message?: string } | undefined;
-    if (!value?.enabled || !value.message?.trim()) return null;
-    return value.message.trim();
+    const value = result.rows[0]?.value as { enabled?: boolean; message?: string; mode?: 'canned'|'ai' } | undefined;
+    if (!value?.enabled) return null;
+    if (value.mode === 'ai') {
+      const ai = await generateAiReply(incomingText || '');
+      if (ai) return ai;
+    }
+    return (value.message?.trim() || professionalFallback());
   } catch { return null; }
 }
 
