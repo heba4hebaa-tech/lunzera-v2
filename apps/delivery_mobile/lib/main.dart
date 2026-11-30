@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'lunzera_design_theme.dart';
+import 'earnings_page.dart';
+import 'lnm_ui.dart';
 import 'lnm_features.dart';
 import 'lnm_push.dart';
 import 'lnm_delivery_proof.dart';
@@ -175,10 +177,12 @@ class _CourierHomeState extends State<CourierHome> {
   Future<void> logout() async {locationTimer?.cancel();await CourierSession.clear();Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const LoginPage()),(_)=>false);}
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const BrandTitle(suffix: ' DELIVERY', apiBaseUrl: apiBaseUrl),backgroundColor:Theme.of(context).colorScheme.primary,foregroundColor:Theme.of(context).colorScheme.onPrimary,actions:[LnmNotificationsButton(apiBaseUrl:apiBaseUrl,token:widget.token,color:Theme.of(context).colorScheme.onPrimary),IconButton(tooltip:'كلمة المرور',onPressed:()=>changePasswordDialog(context,widget.token),icon:const Icon(Icons.lock_outline)),IconButton(onPressed:loadJobs,icon:const Icon(Icons.refresh)),IconButton(onPressed:logout,icon:const Icon(Icons.logout))]),body:RefreshIndicator(onRefresh:loadJobs,child:ListView(padding:const EdgeInsets.all(16),children:[
     LnmBanner(apiBaseUrl:apiBaseUrl,placement:'delivery'),
-    Text('مرحباً ${widget.name}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('مهام التوصيل الخاصة بك',style:TextStyle(color:Theme.of(context).colorScheme.onSurface.withOpacity(.6))),const SizedBox(height:16),
+    Text('مرحباً ${widget.name}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('مهام التوصيل الخاصة بك',style:TextStyle(color:Theme.of(context).colorScheme.onSurface.withOpacity(.6))),const SizedBox(height:12),
+    Card(child:ListTile(leading:CircleAvatar(backgroundColor:Theme.of(context).colorScheme.primary.withOpacity(.16),child:Icon(Icons.account_balance_wallet_outlined,color:Theme.of(context).colorScheme.primary)),title:const Text('سجل التحصيل والأرباح'),subtitle:const Text('ملخص مهامك المكتملة وقيمة الطلبات'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>EarningsPage(token:widget.token,apiBaseUrl:apiBaseUrl))) )),
+    const SizedBox(height:12),
     if(loading)const Center(child:Padding(padding:EdgeInsets.all(40),child:CircularProgressIndicator())),
-    if(error!=null)Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[Text(error!),TextButton(onPressed:loadJobs,child:const Text('إعادة المحاولة'))]))),
-    if(!loading&&error==null&&jobs.isEmpty)Card(child:Padding(padding:const EdgeInsets.all(28),child:Column(children:[Icon(Icons.inbox_outlined,size:48,color:Theme.of(context).colorScheme.primary),const SizedBox(height:8),const Text('لا توجد مهام توصيل نشطة حالياً')]))),
+    if(error!=null)LnmErrorState(message:error!,onRetry:loadJobs),
+    if(!loading&&error==null&&jobs.isEmpty)LnmEmptyState(message:'لا توجد مهام توصيل نشطة حالياً',icon:Icons.local_shipping_outlined,actionLabel:'تحديث',onAction:loadJobs),
     ...jobs.map((j)=>JobCard(job:j,token:widget.token,onChanged:loadJobs,onMessage:_message)),
   ])));
 }

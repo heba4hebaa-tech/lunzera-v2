@@ -56,12 +56,38 @@ router.get('/courier/jobs', courierOnly, async(req,res,next)=>{
       o.id AS order_id,o.order_number,o.status AS order_status,o.total_lyd,o.address_snapshot,o.notes,
       u.full_name AS customer_name,u.phone AS customer_phone
       FROM courier_assignments ca JOIN orders o ON o.id=ca.order_id JOIN users u ON u.id=o.customer_id
-      WHERE ca.courier_id=$1 AND ca.status IN ('assigned','accepted','picked_up','out_for_delivery')
+      WHERE ca.courier_id=$1 AND ca.status IN ('assigned','accepted','picked_up','out_for_delivery','arrived')
       ORDER BY ca.assigned_at DESC`,[req.authUser!.id]);
     return res.json({success:true,jobs:rows.rows.map(r=>({assignmentId:r.assignment_id,assignmentStatus:r.assignment_status,assignedAt:r.assigned_at,
       orderId:r.order_id,orderNumber:String(r.order_number),orderStatus:r.order_status,totalLyd:Number(r.total_lyd),
       address:r.address_snapshot,notes:r.notes,customer:{name:r.customer_name,phone:r.customer_phone}}))});
   }catch(error){next(error);}
+});
+
+router.get('/courier/stats', courierOnly, async (req, res, next) => {
+  try {
+    const id = req.authUser!.id;
+    const [totals, series] = await Promise.all([
+      pool.query(`SELECT
+        COUNT(*) FILTER (WHERE ca.status='delivered')::int AS delivered,
+        COUNT(*) FILTER (WHERE ca.status IN ('assigned','accepted','picked_up','out_for_delivery','arrived'))::int AS active,
+        COUNT(*) FILTER (WHERE ca.status='delivered' AND ca.updated_at >= date_trunc('day',NOW()))::int AS delivered_today,
+        COALESCE(SUM(o.total_lyd) FILTER (WHERE ca.status='delivered'),0) AS handled_value,
+        COALESCE(SUM(o.total_lyd) FILTER (WHERE ca.status='delivered' AND ca.updated_at >= date_trunc('day',NOW())),0) AS today_value
+        FROM courier_assignments ca JOIN orders o ON o.id=ca.order_id WHERE ca.courier_id=$1`, [id]),
+      pool.query(`SELECT to_char(d,'YYYY-MM-DD') AS day, COUNT(ca.id)::int AS delivered
+        FROM generate_series(date_trunc('day',NOW()) - interval '6 days', date_trunc('day',NOW()), interval '1 day') d
+        LEFT JOIN courier_assignments ca ON ca.courier_id=$1 AND ca.status='delivered'
+          AND ca.updated_at >= d AND ca.updated_at < d + interval '1 day'
+        GROUP BY d ORDER BY d`, [id]),
+    ]);
+    const t = totals.rows[0];
+    return res.json({ success: true, stats: {
+      delivered: t.delivered, active: t.active, deliveredToday: t.delivered_today,
+      handledValueLyd: Number(t.handled_value), todayValueLyd: Number(t.today_value),
+      series: series.rows.map(r => ({ day: r.day, delivered: r.delivered })),
+    }});
+  } catch (error) { next(error); }
 });
 
 router.patch('/courier/jobs/:orderId/accept',courierOnly,async(req,res,next)=>{

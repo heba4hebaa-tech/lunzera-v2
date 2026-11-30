@@ -20,6 +20,7 @@ import 'tracking_response_classifier.dart';
 import 'network_recovery_gate.dart';
 import 'lunzera_design_theme.dart';
 import 'lnm_features.dart';
+import 'lnm_ui.dart';
 import 'lnm_push.dart';
 import 'lnm_reviews.dart';
 import 'lnm_delivery_otp.dart';
@@ -419,7 +420,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
               const SizedBox(height: 12), FilledButton(onPressed: () => loadProducts(search.text), child: const Text('إعادة المحاولة')),
             ]),
           ))),
-          if (!loading && error == null && products.isEmpty) const SliverFillRemaining(child: Center(child: Text('لا توجد منتجات حالياً'))),
+          if (!loading && error == null && products.isEmpty) SliverFillRemaining(child: LnmEmptyState(message: 'لا توجد منتجات حالياً', icon: Icons.shopping_bag_outlined, actionLabel: 'تحديث', onAction: () => loadProducts(search.text))),
           if (!loading && error == null && products.isNotEmpty) SliverPadding(
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
             sliver: SliverGrid.builder(
