@@ -322,8 +322,7 @@ router.put('/admin/settings/:key', requireAuth, requireAdmin, async (req, res, n
     );
     if (key === 'general') {
       const fee = Math.max(0, Number(parsed.data.value.deliveryFeeLyd ?? 0) || 0);
-      const courier = Math.max(0, Number(parsed.data.value.courierFeeLyd ?? 0) || 0);
-      for (const [k, v] of [['delivery_fee_lyd', fee], ['courier_fee_lyd', courier]] as const) {
+      for (const [k, v] of [['delivery_fee_lyd', fee], ['courier_fee_lyd', fee]] as const) {
         await pool.query(
           `INSERT INTO store_settings(setting_key,setting_value,updated_at) VALUES($1,$2,NOW())
            ON CONFLICT (setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value, updated_at=NOW()`,

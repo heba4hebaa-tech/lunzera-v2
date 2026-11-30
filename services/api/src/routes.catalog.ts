@@ -131,6 +131,23 @@ router.get('/products', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// Public discovery — declared before /products/:id so the id validator does not swallow it.
+router.get('/products/bestsellers', async (req,res,next)=>{
+  try {
+    const limit=z.coerce.number().int().min(1).max(40).default(12).safeParse(req.query.limit);
+    if(!limit.success) return res.status(400).json({success:false,message:'قيمة limit غير صحيحة.'});
+    const result=await pool.query(
+      `SELECT p.id,p.name_ar,p.price_lyd,p.compare_at_price_lyd,
+        COALESCE((SELECT json_agg(json_build_object('url',pm.media_url,'type',pm.media_type,'sortOrder',pm.sort_order) ORDER BY pm.sort_order)
+          FROM product_media pm WHERE pm.product_id=p.id),'[]') images,
+        COALESCE(SUM(CASE WHEN o.status IN ('completed','delivered') THEN oi.quantity ELSE 0 END),0)::numeric sold_quantity
+       FROM products p LEFT JOIN order_items oi ON oi.product_id=p.id
+       LEFT JOIN orders o ON o.id=oi.order_id AND o.status IN ('completed','delivered')
+       WHERE p.is_active=TRUE GROUP BY p.id ORDER BY sold_quantity DESC,p.created_at DESC LIMIT $1`,[limit.data]
+    );
+    res.json({success:true,products:result.rows.map(r=>({id:r.id,nameAr:r.name_ar,priceLyd:Number(r.price_lyd),compareAtPriceLyd:r.compare_at_price_lyd==null?null:Number(r.compare_at_price_lyd),images:r.images,soldQuantity:Number(r.sold_quantity)}))});
+  } catch(error){next(error);}
+});
 router.get('/products/:id', async (req, res, next) => {
   try {
     const parsed = z.string().uuid().safeParse(req.params.id);
@@ -405,22 +422,7 @@ router.post('/products/:id/variants/:variantId/stock', requireAuth, requireAdmin
 export default router;
 
 // V0.14 public discovery endpoints
-router.get('/products/bestsellers', async (req,res,next)=>{
-  try {
-    const limit=z.coerce.number().int().min(1).max(40).default(12).safeParse(req.query.limit);
-    if(!limit.success) return res.status(400).json({success:false,message:'قيمة limit غير صحيحة.'});
-    const result=await pool.query(
-      `SELECT p.id,p.name_ar,p.price_lyd,p.compare_at_price_lyd,
-        COALESCE((SELECT json_agg(json_build_object('url',pm.media_url,'type',pm.media_type,'sortOrder',pm.sort_order) ORDER BY pm.sort_order)
-          FROM product_media pm WHERE pm.product_id=p.id),'[]') images,
-        COALESCE(SUM(CASE WHEN o.status IN ('completed','delivered') THEN oi.quantity ELSE 0 END),0)::numeric sold_quantity
-       FROM products p LEFT JOIN order_items oi ON oi.product_id=p.id
-       LEFT JOIN orders o ON o.id=oi.order_id AND o.status IN ('completed','delivered')
-       WHERE p.is_active=TRUE GROUP BY p.id ORDER BY sold_quantity DESC,p.created_at DESC LIMIT $1`,[limit.data]
-    );
-    res.json({success:true,products:result.rows.map(r=>({id:r.id,nameAr:r.name_ar,priceLyd:Number(r.price_lyd),compareAtPriceLyd:r.compare_at_price_lyd==null?null:Number(r.compare_at_price_lyd),images:r.images,soldQuantity:Number(r.sold_quantity)}))});
-  } catch(error){next(error);}
-});
+
 
 router.get('/offers',async(_req,res,next)=>{
   try{

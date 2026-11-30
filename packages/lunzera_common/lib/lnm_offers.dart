@@ -1,0 +1,127 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+/// Limited-time offers strip loaded from the public /offers endpoint.
+class LnmOffersSection extends StatefulWidget {
+  const LnmOffersSection({super.key, required this.apiBaseUrl});
+  final String apiBaseUrl;
+
+  @override
+  State<LnmOffersSection> createState() => _LnmOffersSectionState();
+}
+
+class _LnmOffersSectionState extends State<LnmOffersSection> {
+  List<Map<String, dynamic>> _offers = [];
+  Timer? _timer;
+  int _tick = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _tick++);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await http.get(Uri.parse('${widget.apiBaseUrl}/offers')).timeout(const Duration(seconds: 12));
+      if (r.statusCode != 200 || !mounted) return;
+      final d = jsonDecode(r.body) as Map<String, dynamic>;
+      setState(() => _offers = (d['offers'] as List? ?? []).whereType<Map>().map((x) => Map<String, dynamic>.from(x)).toList());
+    } catch (_) {}
+  }
+
+  String _remaining(Map<String, dynamic> offer) {
+    final raw = offer['endsAt']?.toString();
+    if (raw == null) return '';
+    final end = DateTime.tryParse(raw);
+    if (end == null) return '';
+    final diff = end.difference(DateTime.now());
+    if (diff.isNegative) return 'انتهى';
+    final days = diff.inDays;
+    final hours = diff.inHours % 24;
+    final minutes = diff.inMinutes % 60;
+    if (days > 0) return 'ينتهي خلال $days يوم و $hours ساعة';
+    if (hours > 0) return 'ينتهي خلال $hours ساعة و $minutes دقيقة';
+    return 'ينتهي خلال $minutes دقيقة';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_offers.isEmpty) return const SizedBox.shrink();
+    final c = Theme.of(context).colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Row(children: [
+          const Icon(Icons.local_offer, size: 17, color: Color(0xFFC21868)),
+          const SizedBox(width: 6),
+          const Text('العروض المحدودة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(20)),
+            child: Text('ينتهي قريباً', style: TextStyle(fontSize: 10, color: c.onErrorContainer)),
+          ),
+        ]),
+      ),
+      SizedBox(
+        height: 148,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          itemCount: _offers.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 10),
+          itemBuilder: (context, i) {
+            final o = _offers[i];
+            final p = (o['product'] as Map?) ?? {};
+            final images = (p['images'] as List? ?? []).whereType<Map>();
+            final image = images.isEmpty ? '' : images.first['url']?.toString() ?? '';
+            final discount = o['discountValue']?.toString() ?? '0';
+            final unit = o['discountType'] == 'percent' ? '%' : ' د.ل';
+            return Container(
+              width: 230,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(colors: [c.primary.withOpacity(.14), c.surface], begin: Alignment.topRight, end: Alignment.bottomLeft),
+                border: Border.all(color: c.primary.withOpacity(.3)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Row(children: [
+                SizedBox(
+                  width: 92,
+                  height: 148,
+                  child: image.isNotEmpty
+                      ? Image.network(image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFFFF0F6)))
+                      : const ColoredBox(color: Color(0xFFFFF0F6), child: Icon(Icons.local_offer, color: Color(0xFFC21868))),
+                ),
+                Expanded(child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text((p['nameAr'] ?? 'منتج').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Text('خصم $discount$unit', style: TextStyle(color: c.primary, fontWeight: FontWeight.bold, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Text('${p['priceLyd'] ?? 0} د.ل', style: const TextStyle(fontSize: 11)),
+                    const SizedBox(height: 8),
+                    Row(children: [Icon(Icons.access_time, size: 12, color: c.error), const SizedBox(width: 3), Expanded(child: Text(_remaining(o), style: TextStyle(fontSize: 9, color: c.error)))]),
+                  ]),
+                )),
+              ]),
+            );
+          },
+        ),
+      ),
+    ]);
+  }
+}

@@ -326,7 +326,6 @@ router.post('/orders/checkout', async(req,res,next)=>{
     const feeResult=await client.query("SELECT setting_key,setting_value FROM store_settings WHERE setting_key IN ('delivery_fee_lyd','courier_fee_lyd')");
     const readFee=(key:string)=>{const row=feeResult.rows.find((r:any)=>r.setting_key===key);return Math.max(0,Number(row?.setting_value)||0);};
     const deliveryFee=readFee('delivery_fee_lyd');
-    const courierFee=readFee('courier_fee_lyd');
     const generalRow=await client.query("SELECT value FROM app_settings WHERE key='general'");
     const zones=parseDeliveryZones(generalRow.rows[0]?.value?.deliveryZones);
     const priced=priceDelivery(zones,String(addressResult.rows[0].address_text||''),deliveryFee);
@@ -356,7 +355,7 @@ router.post('/orders/checkout', async(req,res,next)=>{
     const order=await client.query(
       `INSERT INTO orders(customer_id,address_id,address_snapshot,status,subtotal_lyd,delivery_fee_lyd,discount_lyd,total_lyd,payment_method,payment_status,notes,coupon_code,checkout_idempotency_key,store_id,delivery_window,courier_fee_lyd,delivery_zone)
        VALUES($1,$2,$3,'pending',$4,$5,$6,$7,$8,'unpaid',$9,$10,$11,$12,$13,$14,$15) RETURNING id,order_number`,
-      [req.authUser!.id,addr.id,JSON.stringify(snapshot),subtotal,chargeableFee,discount,total,parsed.data.paymentMethod,parsed.data.notes||null,couponCode,parsed.data.idempotencyKey||null,orderStoreId,parsed.data.deliveryWindow||'asap',courierFee,deliveryZone]
+      [req.authUser!.id,addr.id,JSON.stringify(snapshot),subtotal,chargeableFee,discount,total,parsed.data.paymentMethod,parsed.data.notes||null,couponCode,parsed.data.idempotencyKey||null,orderStoreId,parsed.data.deliveryWindow||'asap',chargeableFee,deliveryZone]
     );
     if(couponRow) await client.query(`INSERT INTO coupon_redemptions(coupon_id,user_id,order_id,discount_lyd) VALUES($1,$2,$3,$4)`,[couponRow.id,req.authUser!.id,order.rows[0].id,discount]);
     await client.query(`INSERT INTO order_status_events(order_id,from_status,to_status,actor_user_id,note) VALUES($1,NULL,'pending',$2,'تم إنشاء الطلب')`,[order.rows[0].id,req.authUser!.id]);

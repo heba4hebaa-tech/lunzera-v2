@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
 /// Banner shown inside the app, loaded from /api/banners?placement=...
 class LnmBanner extends StatefulWidget {
@@ -14,11 +16,26 @@ class LnmBanner extends StatefulWidget {
 
 class _LnmBannerState extends State<LnmBanner> {
   List<Map<String, dynamic>> _items = [];
+  final PageController _controller = PageController(viewportFraction: 0.92);
+  Timer? _timer;
+  int _current = 0;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _timer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (_items.length > 1 && _controller.hasClients) {
+        _controller.nextPage(duration: const Duration(milliseconds: 420), curve: Curves.easeInOutCubic);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -30,34 +47,66 @@ class _LnmBannerState extends State<LnmBanner> {
     } catch (_) {}
   }
 
+  Future<void> _open(Map<String, dynamic> b) async {
+    final id = b['id']?.toString();
+    if (id != null) {
+      http.post(Uri.parse('${widget.apiBaseUrl}/banners/$id/click')).catchError((_) => http.Response('', 200));
+    }
+    final url = (b['target_url'] ?? '').toString();
+    if (url.isEmpty) return;
+    final uri = Uri.tryParse(url);
+    if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  Widget _slide(Map<String, dynamic> b) {
+    final image = (b['image_url'] ?? '').toString();
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0xFF1C1A17)),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(fit: StackFit.expand, children: [
+        if (image.isNotEmpty)
+          Image.network(image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF2A2020))),
+        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xAA000000), Colors.transparent], begin: Alignment.bottomCenter, end: Alignment.topCenter))),
+        Positioned(
+          bottom: 14, right: 16, left: 16,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text((b['title_ar'] ?? '').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17), textAlign: TextAlign.right),
+            if ((b['subtitle_ar'] ?? '').toString().isNotEmpty)
+              Text(b['subtitle_ar'].toString(), style: const TextStyle(color: Colors.white70, fontSize: 12), textAlign: TextAlign.right),
+          ]),
+        ),
+        Positioned.fill(child: Material(color: Colors.transparent, child: InkWell(onTap: () => _open(b)))),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_items.isEmpty) return const SizedBox.shrink();
-    final b = _items.first;
-    final image = (b['image_url'] ?? '').toString();
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-      height: 150,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xFF1C1A17)),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (image.isNotEmpty) Image.network(image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF2A2020))),
-          Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Colors.black54, Colors.transparent], begin: Alignment.bottomCenter, end: Alignment.topCenter))),
-          Positioned(
-            bottom: 12,
-            right: 14,
-            left: 14,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text((b['title_ar'] ?? '').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17), textAlign: TextAlign.right),
-              if ((b['subtitle_ar'] ?? '').toString().isNotEmpty)
-                Text(b['subtitle_ar'].toString(), style: const TextStyle(color: Colors.white70, fontSize: 12), textAlign: TextAlign.right),
-            ]),
-          ),
-        ],
+    return Column(children: [
+      SizedBox(
+        height: 152,
+        child: PageView.builder(
+          controller: _controller,
+          itemCount: _items.length,
+          onPageChanged: (i) => setState(() => _current = i),
+          itemBuilder: (_, i) => _slide(_items[i]),
+        ),
       ),
-    );
+      if (_items.length > 1)
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(_items.length, (i) => AnimatedContainer(
+          duration: const Duration(milliseconds: 260),
+          margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+          width: i == _current ? 16 : 6, height: 6,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(6),
+            color: i == _current ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withOpacity(.25),
+          ),
+        ))),
+    ]);
   }
 }
 

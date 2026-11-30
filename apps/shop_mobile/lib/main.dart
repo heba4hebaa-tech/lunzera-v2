@@ -25,6 +25,7 @@ import 'package:lunzera_common/lnm_features.dart';
 import 'package:lunzera_common/lnm_ui.dart';
 import 'package:lunzera_common/lnm_social_fab.dart';
 import 'package:lunzera_common/lnm_animations.dart';
+import 'package:lunzera_common/lnm_offers.dart';
 import 'package:lunzera_common/lnm_push.dart';
 import 'lnm_reviews.dart';
 import 'lnm_delivery_otp.dart';
@@ -493,6 +494,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
               ],
             ]),
           )),
+          SliverToBoxAdapter(child: LnmOffersSection(apiBaseUrl: apiBaseUrl)),
           SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Padding(padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: Row(children: [Icon(Icons.trending_up, size: 17, color: Color(0xFFC21868)), SizedBox(width: 6), Text('الأكثر مبيعاً', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))])),
             SizedBox(height: 118, child: ListView.separated(
