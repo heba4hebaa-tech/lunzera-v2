@@ -504,15 +504,18 @@ router.post('/price-alerts', async (req, res, next) => {
   const parsed = z.object({
     productId: z.string().uuid(),
     targetPriceLyd: z.coerce.number().positive().max(10_000_000),
+    notifyOnRestock: z.boolean().default(true),
   }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات التنبيه غير صحيحة.' });
   try {
     const p = await pool.query('SELECT id FROM products WHERE id=$1 AND is_active=TRUE', [parsed.data.productId]);
     if (!p.rowCount) return res.status(404).json({ success: false, message: 'المنتج غير موجود.' });
     await pool.query(
-      `INSERT INTO price_alerts(user_id,product_id,target_price_lyd) VALUES($1,$2,$3)
-       ON CONFLICT(user_id,product_id) DO UPDATE SET target_price_lyd=EXCLUDED.target_price_lyd, created_at=NOW(), last_notified_at=NULL`,
-      [req.authUser!.id, parsed.data.productId, parsed.data.targetPriceLyd],
+      `INSERT INTO price_alerts(user_id,product_id,target_price_lyd,notify_on_restock) VALUES($1,$2,$3,$4)
+       ON CONFLICT(user_id,product_id) DO UPDATE SET target_price_lyd=EXCLUDED.target_price_lyd,
+         notify_on_restock=EXCLUDED.notify_on_restock, created_at=NOW(),
+         last_notified_at=NULL, last_stock_notified_at=NULL`,
+      [req.authUser!.id, parsed.data.productId, parsed.data.targetPriceLyd, parsed.data.notifyOnRestock],
     );
     return res.status(201).json({ success: true, message: 'سيصلك تنبيه عند وصول السعر إلى المطلوب.' });
   } catch (error) { return next(error); }
@@ -559,7 +562,18 @@ router.post('/admin/price-alerts/check', requireAdmin, async (_req, res, next) =
       await pool.query('UPDATE price_alerts SET last_notified_at=NOW() WHERE id=$1', [row.id]);
       sent++;
     }
-    return res.json({ success: true, sent, message: `تم إرسال ${sent} تنبيه سعر.` });
+    const restock = await pool.query(
+      `SELECT pa.id,pa.user_id,p.name_ar FROM price_alerts pa JOIN products p ON p.id=pa.product_id
+       WHERE pa.notify_on_restock=TRUE AND p.is_active=TRUE
+         AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id=p.id AND v.is_active=TRUE AND v.stock_quantity>0)
+         AND (pa.last_stock_notified_at IS NULL OR pa.last_stock_notified_at < NOW() - interval '7 days')`,
+    );
+    for (const row of restock.rows) {
+      void notifyUser(row.user_id, 'المنتج متوفر الآن ✅', `عاد ${row.name_ar} إلى المخزون. طلبه الآن من متجر LUNZERA.`);
+      await pool.query('UPDATE price_alerts SET last_stock_notified_at=NOW() WHERE id=$1', [row.id]);
+      sent++;
+    }
+    return res.json({ success: true, sent, message: `تم إرسال ${sent} تنبيه.` });
   } catch (error) { return next(error); }
 });
 

@@ -1827,11 +1827,15 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   bool variantsLoading = false;
   String? variantsError;
   @override void initState() { super.initState(); favorite = widget.isFavorite; loadVariants(); }
-  Future<void> _setPriceAlert() async {
+  Future<void> _setPriceAlert({bool restockOnly = false}) async {
     if (!CustomerSession.isLoggedIn) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سجّل الدخول أولاً لتفعيل تنبيه السعر.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سجّل الدخول أولاً لتفعيل التنبيه.')));
       return;
     }
+    double? value;
+    if (restockOnly) {
+      value = 0.001;
+    } else {
     final target = TextEditingController(text: widget.product.price.toStringAsFixed(3));
     final ok = await showDialog<bool>(context: context, builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
@@ -1850,17 +1854,18 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       ),
     ));
     if (ok != true) return;
-    final value = double.tryParse(target.text.trim().replaceFirst(',', '.'));
+    value = double.tryParse(target.text.trim().replaceFirst(',', '.'));
     if (value == null || value <= 0 || value >= widget.product.price) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أدخل سعراً أقل من السعر الحالي.')));
       return;
     }
+    }
     try {
       final r = await http.post(Uri.parse('$apiBaseUrl/price-alerts'), headers: customerHeaders(),
-        body: jsonEncode({'productId': widget.product.id, 'targetPriceLyd': value})).timeout(const Duration(seconds: 15));
+        body: jsonEncode({'productId': widget.product.id, 'targetPriceLyd': value, 'notifyOnRestock': true})).timeout(const Duration(seconds: 15));
       final d = jsonDecode(r.body) as Map<String, dynamic>;
       if (r.statusCode >= 300) throw Exception((d['message'] ?? 'تعذر حفظ التنبيه').toString());
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تفعيل تنبيه السعر.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(restockOnly ? 'سننبهك عند عودة المنتج للمخزون.' : 'تم تفعيل تنبيه السعر.')));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
     }
@@ -1903,6 +1908,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           const SizedBox(height: 14), Row(children: [const Text('المقاس', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(width: 8), TextButton.icon(onPressed: () => showSizeGuide(context), icon: const Icon(Icons.straighten, size: 16), label: const Text('دليل المقاسات'))]), const SizedBox(height: 4),
           Wrap(spacing: 8, children: variantSizes.map((sz) { final v=currentColorVariants.firstWhere((v)=>v['sizeName']==sz); final available=((v['stockQuantity'] as num?)?.toInt() ?? 0)>0; return ChoiceChip(label: Text(sz), selected: selectedVariant?['sizeName']==sz, onSelected: available ? (_) => selectSize(sz) : null); }).toList()),
         ],
+        if (selectedVariant != null && variantStock <= 0) Padding(padding: const EdgeInsets.only(top: 8), child: SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: () => _setPriceAlert(restockOnly: true), icon: const Icon(Icons.notifications_active_outlined, size: 18), label: const Text('نبّهني عند عودة المنتج للمخزون')))),
         if (selectedVariant != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(variantStock>0 ? 'المخزون المتاح: $variantStock' : 'نفد مخزون هذا الخيار', style: TextStyle(color: variantStock>0 ? Colors.green : Colors.red, fontWeight: FontWeight.w600))),
         const SizedBox(height: 20), const Text('تفاصيل المنتج', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), const SizedBox(height: 8), Text(widget.product.description.isEmpty ? 'لا توجد تفاصيل إضافية لهذا المنتج.' : widget.product.description, style: const TextStyle(height: 1.7)),
         ProductReviewsSection(apiBaseUrl: apiBaseUrl, productId: widget.product.id, token: CustomerSession.token),
