@@ -4,14 +4,18 @@ import { useCallback, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 
 type Scope='global'|'customer'|'admin'|'courier'|'web';
-type Theme={template:'gold_luxe'|'dark_modern'|'ivory_editorial'|'emerald_luxe'|'custom';colors:{primary:string;secondary:string;background:string;text:string};customTemplates:{id:string;name:string;template:Theme['template'];colors:Theme['colors']}[]};
+type Theme={template:'gold_luxe'|'dark_modern'|'ivory_editorial'|'emerald_luxe'|'rose_elegance'|'calm_sage'|'modern_navy'|'luxury_burgundy'|'custom';colors:{primary:string;secondary:string;background:string;text:string};customTemplates:{id:string;name:string;template:Theme['template'];colors:Theme['colors']}[]};
 const API=process.env.NEXT_PUBLIC_LUNZERA_API_URL||'http://localhost:4000/api';
 const defaults:Theme={template:'gold_luxe',colors:{primary:'#D4AF37',secondary:'#8B45C5',background:'#0F0F14',text:'#F8F8F8'},customTemplates:[]};
 const templates:{id:Theme['template'];name:string;colors:Theme['colors']}[]=[
  {id:'gold_luxe',name:'A — Gold Luxe',colors:defaults.colors},
  {id:'dark_modern',name:'B — Dark Modern',colors:{primary:'#B56BFF',secondary:'#6C4BD8',background:'#171321',text:'#F8F5FF'}},
  {id:'ivory_editorial',name:'C — Ivory Editorial',colors:{primary:'#B88A4A',secondary:'#765C43',background:'#F5F0E7',text:'#241F1A'}},
- {id:'emerald_luxe',name:'D — Emerald Luxe',colors:{primary:'#20A879',secondary:'#D4AF37',background:'#0C1915',text:'#F2FFF9'}}
+ {id:'emerald_luxe',name:'D — Emerald Luxe',colors:{primary:'#20A879',secondary:'#D4AF37',background:'#0C1915',text:'#F2FFF9'}},
+ {id:'rose_elegance',name:'E — وردي فاخر',colors:{primary:'#C98187',secondary:'#D4AF37',background:'#FDF6F3',text:'#3B2A2A'}},
+ {id:'calm_sage',name:'F — هادئ',colors:{primary:'#7C9885',secondary:'#C7B7A3',background:'#F4F7F4',text:'#27332E'}},
+ {id:'modern_navy',name:'G — عصري',colors:{primary:'#2F4F6F',secondary:'#E0A96D',background:'#101826',text:'#F4F7FB'}},
+ {id:'luxury_burgundy',name:'H — فخم',colors:{primary:'#7B2D3A',secondary:'#D4AF37',background:'#1B1116',text:'#FBEFF0'}}
 ];
 const scopes:{id:Scope;name:string}[]=[{id:'global',name:'الهوية العامة'},{id:'customer',name:'تطبيق العميل'},{id:'admin',name:'تطبيق الإدارة'},{id:'courier',name:'تطبيق المندوب'},{id:'web',name:'لوحة الويب'}];
 export default function AppearancePage(){

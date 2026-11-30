@@ -457,6 +457,29 @@ class _ShopHomePageState extends State<ShopHomePage> {
           ),
         ]),
       ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: 0,
+        onDestinationSelected: (i) async {
+          if (i == 1) {
+            await showModalBottomSheet(context: context, builder: (_) => Directionality(textDirection: TextDirection.rtl, child: ListView(padding: const EdgeInsets.all(16), children: [
+              const Text('التصنيفات', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), const SizedBox(height: 10),
+              ListTile(title: const Text('الكل'), onTap: () { setState(() => selectedCategory = null); loadProducts(search.text); Navigator.pop(context); }),
+              ...categories.map((c) => ListTile(title: Text((c['nameAr'] ?? 'قسم').toString()), onTap: () { setState(() => selectedCategory = c['id']?.toString()); loadProducts(search.text); Navigator.pop(context); })),
+            ])));
+          } else if (i == 2) {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) => const CartPage()));
+          } else if (i == 3) {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerSession.isLoggedIn ? const AccountPage() : const AuthPage()));
+            if (mounted) setState(() {});
+          }
+        },
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
+          NavigationDestination(icon: Icon(Icons.category_outlined), label: 'التصنيفات'),
+          NavigationDestination(icon: Icon(Icons.shopping_cart_outlined), label: 'السلة'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: 'حسابي'),
+        ],
+      ),
     ),
   );
 }
