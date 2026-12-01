@@ -47,6 +47,12 @@ export default function ReviewsPage() {
           })}
         </div>
       )}
+      <div style={{ marginTop: 10, display: 'flex', gap: 8 }}>
+        <input placeholder="رد الإدارة..." defaultValue={r.reply_text || ''} onChange={(e) => { (r as any).__reply = e.target.value; }}
+          style={{ flex: 1, padding: 8, borderRadius: 8, border: '1px solid #65502f', background: '#111', color: '#eee' }} />
+        <button onClick={async () => { await call('/admin/reviews/' + r.id, { method: 'PUT', body: JSON.stringify({ replyText: (r as any).__reply ?? r.reply_text ?? null }) }); await load(); }}
+          style={{ padding: '8px 12px', borderRadius: 8, background: '#d4af37', color: '#111', border: 0 }}>رد</button>
+      </div>
       <small style={{ color: '#777' }}>{r.user} · {new Date(r.created_at).toLocaleString('ar')} · {r.is_approved ? 'معتمدة' : 'قيد المراجعة'}</small>
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
         {!r.is_approved && <button onClick={() => void approve(r.id, true)} style={{ padding: '8px 14px', border: 0, borderRadius: 8, background: '#2e7d32', color: '#fff' }}>اعتماد</button>}
