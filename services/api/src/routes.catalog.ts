@@ -1,7 +1,8 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
+import { cacheGet, cacheSet, cacheInvalidate } from './cache';
 
 const router = Router();
 
@@ -90,6 +91,14 @@ router.get('/products', async (req, res, next) => {
     return await runProductQuery(false);
 
     async function runProductQuery(showInactive: boolean) {
+      // P3: cache the plain first page (no filters, no admin view); short TTL + bust on admin writes.
+      const cacheable = !showInactive && !q && !categoryId && !storeId && minPrice === undefined && maxPrice === undefined
+        && minRating === undefined && inStock === undefined && page === 1;
+      const cacheKey = `products:list:${limit}:${sort || 'newest'}`;
+      if (cacheable) {
+        const cached = await cacheGet<unknown>(cacheKey);
+        if (cached) return res.json(cached);
+      }
       const values: any[] = [];
       const where: string[] = [];
       if (!showInactive) where.push('p.is_active = TRUE');
@@ -136,9 +145,9 @@ router.get('/products', async (req, res, next) => {
         }
       }
       const products = result.rows.map((r: any) => ({ ...mapProduct(r), colors: colorMap.get(r.id) || [] }));
-      return res.json({ success: true, products, pagination: {
-        page, limit, total, pages: Math.ceil(total / limit)
-      }});
+      const payload = { success: true, products, pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
+      if (cacheable) await cacheSet(cacheKey, payload, 30_000);
+      return res.json(payload);
     }
   } catch (error) { next(error); }
 });
@@ -193,6 +202,7 @@ router.get('/products/:id/available-variants', async (req, res, next) => {
 });
 
 router.post('/products', requireAuth, requireAdmin, async (req, res, next) => {
+  void cacheInvalidate('products:');
   const parsed = productSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات المنتج غير صحيحة.', errors: parsed.error.flatten() });
   const client = await pool.connect();
@@ -221,6 +231,7 @@ router.post('/products', requireAuth, requireAdmin, async (req, res, next) => {
 });
 
 router.put('/products/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  void cacheInvalidate('products:');
   const id = z.string().uuid().safeParse(req.params.id);
   const parsed = productSchema.safeParse(req.body);
   if (!id.success || !parsed.success) return res.status(400).json({ success: false, message: 'بيانات المنتج غير صحيحة.' });
@@ -253,6 +264,7 @@ router.put('/products/:id', requireAuth, requireAdmin, async (req, res, next) =>
 });
 
 router.delete('/products/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  void cacheInvalidate('products:');
   try {
     const id = z.string().uuid().safeParse(req.params.id);
     if (!id.success) return res.status(400).json({ success: false, message: 'معرف المنتج غير صحيح.' });
@@ -353,6 +365,7 @@ router.get('/products/:id/variants', requireAuth, requireAdmin, async (req, res,
 });
 
 router.post('/products/:id/variants', requireAuth, requireAdmin, async (req, res, next) => {
+  void cacheInvalidate('products:');
   const id=z.string().uuid().safeParse(req.params.id), parsed=variantSchema.safeParse(req.body);
   if(!id.success || !parsed.success) return res.status(400).json({success:false,message:'بيانات المتغير غير صحيحة.'});
   try {
@@ -383,6 +396,7 @@ router.post('/products/:id/variants', requireAuth, requireAdmin, async (req, res
 });
 
 router.put('/products/:id/variants/:variantId', requireAuth, requireAdmin, async (req, res, next) => {
+  void cacheInvalidate('products:');
   const id=z.string().uuid().safeParse(req.params.id), variantId=z.string().uuid().safeParse(req.params.variantId), parsed=variantSchema.safeParse(req.body);
   if(!id.success || !variantId.success || !parsed.success) return res.status(400).json({success:false,message:'بيانات المتغير غير صحيحة.'});
   const v=parsed.data;
@@ -401,6 +415,7 @@ router.put('/products/:id/variants/:variantId', requireAuth, requireAdmin, async
 });
 
 router.delete('/products/:id/variants/:variantId', requireAuth, requireAdmin, async (req, res, next) => {
+  void cacheInvalidate('products:');
   const id=z.string().uuid().safeParse(req.params.id), variantId=z.string().uuid().safeParse(req.params.variantId);
   if(!id.success || !variantId.success) return res.status(400).json({success:false,message:'معرف المتغير غير صحيح.'});
   try {
@@ -411,6 +426,7 @@ router.delete('/products/:id/variants/:variantId', requireAuth, requireAdmin, as
 });
 
 router.post('/products/:id/variants/:variantId/stock', requireAuth, requireAdmin, async (req, res, next) => {
+  void cacheInvalidate('products:');
   const id=z.string().uuid().safeParse(req.params.id), variantId=z.string().uuid().safeParse(req.params.variantId);
   const parsed=z.object({quantity:z.number().finite().min(0).max(100000000),reason:z.string().trim().min(2).max(240)}).safeParse(req.body);
   if(!id.success || !variantId.success || !parsed.success) return res.status(400).json({success:false,message:'بيانات تعديل المخزون غير صحيحة.'});

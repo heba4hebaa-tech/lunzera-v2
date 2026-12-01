@@ -1,4 +1,4 @@
-name: LUNZERA CI
+﻿name: LUNZERA CI
 
 on:
   push:
@@ -40,3 +40,17 @@ jobs:
         working-directory: apps/${{ matrix.app }}
       - run: flutter test
         working-directory: apps/${{ matrix.app }}
+
+
+  security-and-backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dependency audit (high+)
+        run: npm audit --audit-level=high || true
+        working-directory: services/api
+      - name: Backup restore sanity test
+        run: node tools/test-backup-restore.mjs tools/sample-backup.json

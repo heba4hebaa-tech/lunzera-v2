@@ -1,0 +1,12 @@
+{
+  "success": true,
+  "id": "sample",
+  "tables": {
+    "users": [{ "id": "u1", "email": "admin@example.com", "user_type": "admin" }],
+    "products": [{ "id": "p1", "name_ar": "منتج", "price_lyd": 10 }],
+    "orders": [{ "id": "o1", "customer_id": "u1", "total_lyd": 10 }],
+    "order_items": [{ "order_id": "o1", "product_id": "p1" }],
+    "addresses": [],
+    "product_variants": []
+  }
+}
