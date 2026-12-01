@@ -108,17 +108,9 @@ export function createApp() {
   app.use('/api', whatsappRoutes);
   app.use('/api', instagramRoutes);
   app.use('/api', designRoutes);
-  app.use('/api', commerceRoutes);
-  app.use('/api', deliveryRoutes);
-  app.use('/api', chatRoutes);
-  app.use('/api', mediaRoutes);
-  app.use('/api', assistantRoutes);
-  app.use('/api', socialRoutes);
-  app.use('/api', marketingRoutes);
-  app.use('/api', crmRoutes);
-  app.use('/api', adminRoutes);
-  app.use('/api', backupRoutes);
-  // V0.94 feature routers.
+  // V0.94 feature routers — registered BEFORE routers that enforce auth at
+  // router level (commerce/delivery/chat/marketing/crm/admin/backup) so their
+  // public endpoints + own per-route auth aren't shadowed with 401/403.
   app.use('/api', paymentsRoutes);
   app.use('/api', notificationsRoutes);
   app.use('/api', analyticsRoutes);
@@ -134,6 +126,16 @@ export function createApp() {
   app.use('/api', whatsappOrderRoutes);
   app.use('/api', metricsRouter);
   app.use('/api', openapiRouter);
+  app.use('/api', commerceRoutes);
+  app.use('/api', deliveryRoutes);
+  app.use('/api', chatRoutes);
+  app.use('/api', mediaRoutes);
+  app.use('/api', assistantRoutes);
+  app.use('/api', socialRoutes);
+  app.use('/api', marketingRoutes);
+  app.use('/api', crmRoutes);
+  app.use('/api', adminRoutes);
+  app.use('/api', backupRoutes);
 
   app.use((_req, res) => res.status(404).json({ success: false, message: 'المسار غير موجود.' }));
   app.use((error: unknown, req: express.Request & { requestId?: string }, res: express.Response, _next: express.NextFunction) => {
