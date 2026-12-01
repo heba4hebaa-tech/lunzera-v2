@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAdminToken } from '../admin-token';
@@ -16,6 +16,8 @@ const nextStatuses: Record<string, string[]> = {
 };
 const statuses = ['', ...Object.keys(labels)];
 const windows: Record<string, string> = { asap: 'أقرب وقت', within_2h: 'خلال ساعتين', tomorrow_morning: 'غداً صباحاً', tomorrow_evening: 'غداً مساءً' };
+
+async function printInvoice(token:string,id:string){const r=await fetch(API+'/admin/orders/'+id+'/invoice',{headers:{Authorization:'Bearer '+token}});const html=await r.text();const w=window.open('','_blank');if(w){w.document.write(html);w.document.close();w.focus();w.print();}}
 
 export default function OrdersPage() {
   const [token] = useAdminToken();
@@ -98,7 +100,7 @@ export default function OrdersPage() {
             <tbody>
               {rows.map(o => (
                 <tr key={o.id}>
-                  <td><b>#{o.orderNumber}</b></td>
+                  <td><b>#{o.orderNumber}</b> <button title='طباعة الفاتورة' onClick={()=>void printInvoice(token,o.id)} style={{marginInlineStart:6}}>🖨️</button></td>
                   <td>{o.customerName || '—'}</td>
                   <td dir="ltr">{o.phone || '—'}</td>
                   <td>{o.createdAt ? new Date(o.createdAt).toLocaleDateString('ar-LY') : '—'}</td>
