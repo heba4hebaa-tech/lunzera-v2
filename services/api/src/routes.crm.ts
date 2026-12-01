@@ -11,9 +11,10 @@ const uuid=z.string().uuid();
 
 router.get('/admin/crm/customers',async(req,res,next)=>{
  try{
-  const q=z.object({q:z.string().trim().max(100).optional(),tagId:uuid.optional(),page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(25)}).safeParse(req.query);
+  const q=z.object({q:z.string().trim().max(100).optional(),tagId:uuid.optional(),segment:z.string().optional(),page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(25)}).safeParse(req.query);
   if(!q.success)return res.status(400).json({success:false,message:'معايير البحث غير صحيحة.'});
   const v:any[]=[];const w=["u.user_type='customer'"];
+  const seg=buildSegmentFilter(q.data.segment);if(seg)w.push(seg.clause);
   if(q.data.q){v.push(`%${q.data.q}%`);w.push(`(u.full_name ILIKE $${v.length} OR u.phone ILIKE $${v.length} OR u.email ILIKE $${v.length})`)}
   if(q.data.tagId){v.push(q.data.tagId);w.push(`EXISTS(SELECT 1 FROM customer_tag_assignments cta WHERE cta.customer_id=u.id AND cta.tag_id=$${v.length})`)}
   const where=w.join(' AND ');
@@ -106,4 +107,31 @@ router.post('/admin/crm/customers/:id/loyalty/adjust',async(req,res,next)=>{
   res.json({success:true,duplicate:false,balancePoints:after});
  }catch(e){if(client){try{await client.query('ROLLBACK')}catch{/* preserve the original error */}}next(e)}finally{client?.release()}
 });
+// M5: dynamic customer segments -------------------------------------------
+import { SEGMENT_KEYS, buildSegmentFilter, isSegmentKey } from './segments.policy';
+
+router.get('/admin/crm/segments',async(_req,res,next)=>{
+ try{
+  const counts=await Promise.all(SEGMENT_KEYS.map(async(key)=>{
+   const filter=buildSegmentFilter(key)!;
+   const r=await pool.query(`SELECT COUNT(*)::int AS count FROM users u WHERE u.user_type='customer' AND ${filter.clause}`,filter.params);
+   return {segment:key,count:r.rows[0].count};
+  }));
+  res.json({success:true,segments:counts});
+ }catch(e){next(e)}
+});
+
+router.get('/admin/crm/customers/by-segment',async(req,res,next)=>{
+ const key=req.query.segment;if(!isSegmentKey(key))return res.status(400).json({success:false,message:'شريحة غير صحيحة.'});
+ try{
+  const filter=buildSegmentFilter(key)!;
+  const q=z.object({page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(25)}).parse(req.query);
+  const v=[...filter.params];
+  const total=(await pool.query(`SELECT COUNT(*)::int total FROM users u WHERE u.user_type='customer' AND ${filter.clause}`,v)).rows[0].total;
+  v.push(q.limit,q.page);
+  const rows=await pool.query(`SELECT u.id,u.full_name AS "fullName",u.phone,u.email,u.created_at AS "createdAt" FROM users u WHERE u.user_type='customer' AND ${filter.clause} ORDER BY u.created_at DESC LIMIT $${v.length-1} OFFSET (($${v.length}-1)*$${v.length-1})`,v);
+  res.json({success:true,customers:rows.rows,pagination:{page:q.page,limit:q.limit,total}});
+ }catch(e){next(e)}
+});
+
 export default router;

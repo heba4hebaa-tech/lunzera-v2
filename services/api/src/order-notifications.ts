@@ -1,11 +1,17 @@
 import { pool } from './db';
 import { sendPushToUser, sendPushToRoles } from './push';
 
-/** In-app + push notification targeted to one user. */
-export async function notifyUser(userId: string, title: string, body: string): Promise<void> {
+/** In-app + push notification targeted to one user.
+ *  `category` maps to notification_prefs (orders|delivery|payment|promotions); disabled categories are skipped. */
+export async function notifyUser(userId: string, title: string, body: string, category: string = 'orders'): Promise<void> {
   try {
     const u = await pool.query('SELECT user_type FROM users WHERE id=$1 LIMIT 1', [userId]);
     if (!u.rowCount) return;
+    // Respect per-category preference when a row exists (default enabled). Missing table/rows => send.
+    try {
+      const pref = await pool.query('SELECT enabled FROM notification_prefs WHERE user_id=$1 AND category=$2 LIMIT 1', [userId, category]);
+      if (pref.rowCount && pref.rows[0].enabled === false) return;
+    } catch { /* notification_prefs may not exist on older databases; ignore */ }
     await pool.query(
       `INSERT INTO app_notifications(title_ar,body_ar,target_role,user_id,created_by) VALUES($1,$2,$3,$4,$5)`,
       [title, body, u.rows[0].user_type, userId, userId],

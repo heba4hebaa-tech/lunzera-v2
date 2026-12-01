@@ -1,3 +1,4 @@
+import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 
 /**
@@ -83,3 +84,24 @@ export async function initSentry(): Promise<boolean> {
     return false;
   }
 }
+
+/** P5: GET /api/metrics — admin-only snapshot. */
+export const metricsRouter: Router = Router().get(
+  '/metrics',
+  (req: Request, res: Response, next: NextFunction): void => {
+    // Lazy-require auth to avoid a cycle at module load time.
+    Promise.resolve()
+      .then(async () => {
+        const { requireAuth, requireAdmin } = await import('./auth');
+        await new Promise<void>((resolve, reject) => {
+          requireAuth(req, res, (err?: unknown) => (err ? reject(err) : resolve()));
+        });
+        await new Promise<void>((resolve, reject) => {
+          requireAdmin(req, res, (err?: unknown) => (err ? reject(err) : resolve()));
+        });
+        res.json({ success: true, metrics: getMetricsSnapshot() });
+      })
+      .catch(next);
+  },
+);
+

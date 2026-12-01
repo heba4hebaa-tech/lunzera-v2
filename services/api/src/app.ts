@@ -24,9 +24,25 @@ import crmRoutes from './routes.crm';
 import featureRoutes from './routes.features';
 import packRoutes from './routes.pack';
 import pack2Routes from './routes.pack2';
+import paymentsRoutes from './routes.payments';
+import notificationsRoutes from './routes.notifications';
+import analyticsRoutes from './routes.analytics';
+import searchRoutes from './routes.search';
+import otpRoutes from './routes.otp';
+import commerceExtraRoutes from './routes.commerce_extra';
+import deliveryExtraRoutes from './routes.delivery_extra';
+import purchaseRoutes from './routes.purchase';
+import approvalsRoutes from './routes.approvals';
+import reportsRoutes from './routes.reports';
+import landingRoutes from './routes.landing';
+import invoiceRoutes from './routes.invoice';
+import whatsappOrderRoutes from './routes.whatsapp_order';
 import { recordWebhookHit } from './batch3';
 import { config } from './config';
 import { pool } from './db';
+import { metricsMiddleware, metricsRouter } from './metrics';
+import { globalRateLimit } from './ratelimit.policy';
+import { openapiRouter } from './openapi';
 
 export function createApp() {
   const app = express();
@@ -39,10 +55,13 @@ export function createApp() {
   });
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cors({ origin: config.corsOrigin.split(',').map((v) => v.trim()) }));
+  // P7: metrics for every request + global rate limiting (public endpoints exempted inside the factory).
+  app.use(metricsMiddleware);
+  app.use(globalRateLimit());
   app.use(express.json({ limit: '1mb', verify: (req, _res, buffer) => {
     // body-parser types `req` as http.IncomingMessage, which has no originalUrl.
     const originalUrl = (req as express.Request).originalUrl ?? '';
-    if (originalUrl.startsWith('/api/meta/webhook') || originalUrl.startsWith('/api/whatsapp/webhook') || originalUrl.startsWith('/api/instagram/webhook')) {
+    if (originalUrl.startsWith('/api/meta/webhook') || originalUrl.startsWith('/api/whatsapp/webhook') || originalUrl.startsWith('/api/instagram/webhook') || originalUrl.startsWith('/api/payments/webhook')) {
       (req as typeof req & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
     }
   } }));
@@ -99,6 +118,22 @@ export function createApp() {
   app.use('/api', crmRoutes);
   app.use('/api', adminRoutes);
   app.use('/api', backupRoutes);
+  // V0.94 feature routers.
+  app.use('/api', paymentsRoutes);
+  app.use('/api', notificationsRoutes);
+  app.use('/api', analyticsRoutes);
+  app.use('/api', searchRoutes);
+  app.use('/api', otpRoutes);
+  app.use('/api', commerceExtraRoutes);
+  app.use('/api', deliveryExtraRoutes);
+  app.use('/api', purchaseRoutes);
+  app.use('/api', approvalsRoutes);
+  app.use('/api', reportsRoutes);
+  app.use('/api', landingRoutes);
+  app.use('/api', invoiceRoutes);
+  app.use('/api', whatsappOrderRoutes);
+  app.use('/api', metricsRouter);
+  app.use('/api', openapiRouter);
 
   app.use((_req, res) => res.status(404).json({ success: false, message: 'المسار غير موجود.' }));
   app.use((error: unknown, req: express.Request & { requestId?: string }, res: express.Response, _next: express.NextFunction) => {

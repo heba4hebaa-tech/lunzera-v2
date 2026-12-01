@@ -70,6 +70,9 @@ router.get('/products', async (req, res, next) => {
       categoryId: z.string().uuid().optional(),
       minPrice: z.coerce.number().min(0).optional(),
       maxPrice: z.coerce.number().min(0).optional(),
+      minRating: z.coerce.number().min(0).max(5).optional(),
+      inStock: z.enum(['true','false']).optional(),
+      sort: z.enum(['newest','price_asc','price_desc','rating']).optional(),
       page: z.coerce.number().int().min(1).default(1),
       limit: z.coerce.number().int().min(1).max(60).default(20),
       includeInactive: z.enum(['true','false']).optional(),
@@ -77,7 +80,7 @@ router.get('/products', async (req, res, next) => {
     }).safeParse(req.query);
     if (!parsed.success) return res.status(400).json({ success: false, message: 'معايير البحث غير صحيحة.' });
 
-    const { q, categoryId, minPrice, maxPrice, page, limit, includeInactive, storeId } = parsed.data;
+    const { q, categoryId, minPrice, maxPrice, minRating, inStock, sort, page, limit, includeInactive, storeId } = parsed.data;
     const adminView = includeInactive === 'true' && req.header('authorization');
     if (adminView) {
       // Admin-only view is re-authorized below by checking the bearer token.
@@ -91,9 +94,14 @@ router.get('/products', async (req, res, next) => {
       const where: string[] = [];
       if (!showInactive) where.push('p.is_active = TRUE');
       if (q) {
+        // P2 + S10: full-text search (simple config, FTS) with ILIKE fallback.
+        const fts = values.length + 1;
+        values.push(q);
         values.push(`%${q}%`);
-        where.push(`(p.name_ar ILIKE $${values.length} OR p.name_en ILIKE $${values.length} OR p.sku ILIKE $${values.length})`);
+        where.push(`(p.search_vector @@ websearch_to_tsquery('simple', $${fts}) OR p.name_ar ILIKE $${fts + 1} OR p.name_en ILIKE $${fts + 1} OR p.sku ILIKE $${fts + 1})`);
       }
+      if (minRating !== undefined) { where.push(`COALESCE((SELECT AVG(pr.rating)::numeric FROM product_reviews pr WHERE pr.product_id=p.id AND pr.is_approved=TRUE),0) >= ${Number(minRating)}`); }
+      if (inStock === 'true') { where.push(`(NOT EXISTS (SELECT 1 FROM product_variants pv2 WHERE pv2.product_id=p.id) OR EXISTS (SELECT 1 FROM product_variants pv3 WHERE pv3.product_id=p.id AND pv3.is_active=TRUE AND pv3.stock_quantity>0))`); }
       if (categoryId) { values.push(categoryId); where.push(`p.category_id = ${values.length}`); }
       if (storeId) { values.push(storeId); where.push(`(p.store_id = $${values.length} OR p.store_id IS NULL)`); }
       if (minPrice !== undefined) { values.push(minPrice); where.push(`p.price_lyd >= $${values.length}`); }
@@ -103,9 +111,13 @@ router.get('/products', async (req, res, next) => {
       const total = count.rows[0].total as number;
       const offset = (page - 1) * limit;
       const pageValues = [...values, limit, offset];
+      const orderBy = sort === 'price_asc' ? 'p.price_lyd ASC'
+        : sort === 'price_desc' ? 'p.price_lyd DESC'
+        : sort === 'rating' ? 'COALESCE((SELECT AVG(pr.rating)::numeric FROM product_reviews pr WHERE pr.product_id=p.id AND pr.is_approved=TRUE),0) DESC'
+        : 'p.created_at DESC';
       const result = await pool.query(
         `${productSelect} ${clause}
-         GROUP BY p.id ORDER BY p.created_at DESC
+         GROUP BY p.id ORDER BY ${orderBy}
          LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
         pageValues
       );

@@ -13,3 +13,21 @@ export function isRateLimitExempt(originalUrl: string): boolean {
   if (EXEMPT_EXACT.includes(path)) return true;
   return EXEMPT_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
+
+import rateLimit from 'express-rate-limit';
+import type { Request, Response } from 'express';
+
+/** P7: global /api limiter (600 req/15 min per IP); probes + provider webhooks exempt. */
+export function globalRateLimit() {
+  const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 600,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: 'طلبات كثيرة. حاول بعد قليل.' },
+  });
+  return (req: Request, res: Response, next: (err?: unknown) => void): void => {
+    if (isRateLimitExempt(req.originalUrl || req.url)) { next(); return; }
+    limiter(req, res, next);
+  };
+}
