@@ -20,3 +20,20 @@ class LnmFadeIn extends StatelessWidget {
     );
   }
 }
+
+class LnmStaggerFadeIn extends StatelessWidget {
+  const LnmStaggerFadeIn({
+    super.key,
+    required this.index,
+    required this.child,
+  });
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final delay = Duration(milliseconds: index.clamp(0, 8) * 45);
+    return LnmFadeIn(delay: delay, child: child);
+  }
+}

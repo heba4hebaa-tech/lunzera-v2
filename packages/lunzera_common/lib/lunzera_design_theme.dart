@@ -136,6 +136,20 @@ class LunzeraDesignTheme {
     radius: 20,
   );
 
+  /// الاتجاه المعتمد في لوحات «نبض»: عصري بنفسجي داكن.
+  static const pulse = LunzeraDesignTheme(
+    template: 'dark_modern',
+    primary: Color(0xFFB56BFF),
+    secondary: Color(0xFF6C4BD8),
+    background: Color(0xFF171321),
+    surface: Color(0xFF211B2E),
+    text: Color(0xFFF8F5FF),
+    muted: Color(0xFFA79DBB),
+    radius: 18,
+    success: Color(0xFF3ED9BF),
+    danger: Color(0xFFFF6B81),
+  );
+
   factory LunzeraDesignTheme.fromPalette(LunzeraPalette p) => LunzeraDesignTheme(
         template: p.id,
         mode: p.mode,
@@ -234,6 +248,13 @@ class LunzeraDesignTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       scaffoldBackgroundColor: background,
       canvasColor: background,
       extensions: <ThemeExtension<dynamic>>[tokens],
@@ -253,6 +274,7 @@ class LunzeraDesignTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
+        shadowColor: primary.withValues(alpha: isLight ? .12 : .28),
         shape: RoundedRectangleBorder(borderRadius: r, side: BorderSide(color: primary.withValues(alpha: isLight ? .16 : .20))),
       ),
       dividerTheme: DividerThemeData(color: outline, thickness: 1, space: 1),
@@ -305,15 +327,28 @@ class LunzeraDesignTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: isLight ? surface : Color.alphaBlend(primary.withValues(alpha: .04), surface),
-        indicatorColor: primary.withValues(alpha: .18),
+        backgroundColor: isLight ? surface.withValues(alpha: .97) : Color.alphaBlend(primary.withValues(alpha: .06), surface).withValues(alpha: .97),
+        indicatorColor: primary.withValues(alpha: .16),
+        indicatorShape: const StadiumBorder(),
         elevation: 0,
-        height: 68,
-        labelTextStyle: WidgetStatePropertyAll(TextStyle(color: text, fontSize: 11, fontWeight: FontWeight.w600)),
-        iconTheme: WidgetStatePropertyAll(IconThemeData(color: text.withValues(alpha: .72))),
+        height: 72,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            color: states.contains(WidgetState.selected) ? text : muted,
+            fontSize: 11,
+            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
+          ),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected) ? primary : text.withValues(alpha: .66),
+            size: 23,
+          ),
+        ),
       ),
-      dialogTheme: DialogThemeData(backgroundColor: surface, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius))),
-      bottomSheetTheme: BottomSheetThemeData(backgroundColor: surface, modalBackgroundColor: surface, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(radius + 4)))),
+      dialogTheme: DialogThemeData(backgroundColor: surface, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius + 2))),
+      bottomSheetTheme: BottomSheetThemeData(backgroundColor: surface, modalBackgroundColor: surface, surfaceTintColor: Colors.transparent, showDragHandle: true, dragHandleColor: muted.withValues(alpha: .35), shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(radius + 8)))),
       snackBarTheme: SnackBarThemeData(backgroundColor: isLight ? text : surface, contentTextStyle: TextStyle(color: isLight ? surface : text), behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius - 4))),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: primary),
       checkboxTheme: CheckboxThemeData(fillColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? primary : null)),

@@ -19,7 +19,19 @@ import 'package:lunzera_common/lnm_brand.dart';
 import 'package:lunzera_common/lnm_launcher_icon.dart';
 
 const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api-v2.onrender.com/api');
-const brand = Color(0xFFC21868);
+const brand = Color(0xFFB56BFF);
+
+/// يعالج النصوص العربية القديمة المخزّنة بترميز UTF-8 مقروءاً كـ Latin-1.
+String fixArabicText(String value) {
+  if (!value.contains('Ø') && !value.contains('Ù') && !value.contains('Ã')) {
+    return value;
+  }
+  try {
+    return utf8.decode(latin1.encode(value), allowMalformed: true);
+  } catch (_) {
+    return value;
+  }
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +49,7 @@ class LunzeraDeliveryApp extends StatefulWidget {
   @override State<LunzeraDeliveryApp> createState() => _LunzeraDeliveryAppState();
 }
 class _LunzeraDeliveryAppState extends State<LunzeraDeliveryApp> with WidgetsBindingObserver {
-  LunzeraDesignTheme design = LunzeraDesignTheme.gold;
+  LunzeraDesignTheme design = LunzeraDesignTheme.pulse;
   Timer? _designRefreshTimer;
   bool _designRequestInFlight = false;
 
@@ -58,9 +70,10 @@ class _LunzeraDeliveryAppState extends State<LunzeraDeliveryApp> with WidgetsBin
     _designRequestInFlight = true;
     try {
       final loaded = await LunzeraDesignTheme.load(apiBaseUrl: apiBaseUrl, scope: 'courier');
+      final resolved = loaded.template == 'dark_modern' ? loaded : LunzeraDesignTheme.pulse;
       if (!mounted) return;
-      if (loaded.template != design.template || loaded.primary != design.primary || loaded.secondary != design.secondary || loaded.background != design.background || loaded.text != design.text) {
-        setState(() => design = loaded);
+      if (resolved.template != design.template || resolved.primary != design.primary || resolved.secondary != design.secondary || resolved.background != design.background || resolved.text != design.text) {
+        setState(() => design = resolved);
       }
     } finally {
       _designRequestInFlight = false;
@@ -94,7 +107,7 @@ class Api {
       :method=='PATCH'
         ?http.patch(uri,headers:headers,body:jsonEncode(body??{}))
         :http.get(uri,headers:headers)).timeout(const Duration(seconds:15));
-    final data=jsonDecode(response.body) as Map<String,dynamic>;
+    final data=jsonDecode(utf8.decode(response.bodyBytes)) as Map<String,dynamic>;
     if(response.statusCode<200||response.statusCode>=300) throw Exception(data['message']??'حدث خطأ في الاتصال');
     return data;
   }
@@ -191,19 +204,18 @@ class _CourierHomeState extends State<CourierHome> {
   Widget _statCard(BuildContext context,String label,int value,Color color)=>Expanded(child:Container(margin:const EdgeInsets.symmetric(horizontal:4),padding:const EdgeInsets.symmetric(vertical:10,horizontal:6),decoration:BoxDecoration(color:color.withOpacity(.10),border:Border.all(color:color.withOpacity(.32)),borderRadius:BorderRadius.circular(14)),child:Column(children:[Text('$value',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900,color:color)),const SizedBox(height:2),Text(label,style:TextStyle(fontSize:9.5,color:Theme.of(context).colorScheme.onSurface.withOpacity(.65)))])));
   Widget _bottomNav(BuildContext context,ColorScheme pc){
     Widget item(IconData icon,String label,VoidCallback tap)=>Expanded(child:InkWell(onTap:tap,child:Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(icon,size:21,color:pc.onSurface.withOpacity(.6)),Text(label,style:TextStyle(fontSize:9,color:pc.onSurface.withOpacity(.6),fontWeight:FontWeight.w600))]))));
-    return Container(margin:const EdgeInsets.fromLTRB(12,0,12,12),height:60,decoration:BoxDecoration(color:pc.surface,borderRadius:BorderRadius.circular(20),border:Border.all(color:pc.primary.withOpacity(.18)),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.14),blurRadius:20,offset:const Offset(0,10))]),child:Row(mainAxisAlignment:MainAxisAlignment.spaceAround,children:[
+    return SafeArea(top:false,minimum:const EdgeInsets.only(bottom:8),child:Container(margin:const EdgeInsets.fromLTRB(12,0,12,0),height:60,decoration:BoxDecoration(color:pc.surface,borderRadius:BorderRadius.circular(20),border:Border.all(color:pc.primary.withOpacity(.18)),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.14),blurRadius:20,offset:const Offset(0,10))]),child:Row(mainAxisAlignment:MainAxisAlignment.spaceAround,children:[
       item(Icons.local_shipping_outlined,'المهام',(){}),
       item(Icons.map_outlined,'الخريطة',_openMap),
-      InkWell(onTap:loadJobs,child:Container(width:46,height:46,margin:const EdgeInsets.only(top:-16),decoration:BoxDecoration(shape:BoxShape.circle,gradient:LunzeraTokens.of(context).gradient,boxShadow:[BoxShadow(color:pc.primary.withOpacity(.4),blurRadius:14,offset:const Offset(0,6))]),child:const Icon(Icons.refresh,color:Colors.white,size:22))),
+      InkWell(onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>EarningsPage(token:widget.token,apiBaseUrl:apiBaseUrl))),child:Transform.translate(offset:const Offset(0,-14),child:Container(width:46,height:46,decoration:BoxDecoration(shape:BoxShape.circle,gradient:LunzeraTokens.of(context).gradient,boxShadow:[BoxShadow(color:pc.primary.withOpacity(.4),blurRadius:14,offset:const Offset(0,6))]),child:const Icon(Icons.account_balance_wallet_rounded,color:Colors.white,size:22)))),
       item(Icons.account_balance_wallet_outlined,'الأرباح',()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>EarningsPage(token:widget.token,apiBaseUrl:apiBaseUrl)))),
       item(Icons.person_outline,'حسابي',()=>_accountSheet(context)),
-    ]));
+    ])));
   }
   Future<void> accept(String orderId) async {try{await Api.request('/courier/jobs/$orderId/accept',method:'PATCH',token:widget.token);await loadJobs();}catch(e){_message(e.toString());}}
   void _message(String m){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(m.replaceFirst('Exception: ',''))));}
   Future<void> logout() async {locationTimer?.cancel();await CourierSession.clear();Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const LoginPage()),(_)=>false);}
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const BrandTitle(suffix: ' DELIVERY', apiBaseUrl: apiBaseUrl),backgroundColor:Theme.of(context).colorScheme.primary,foregroundColor:Theme.of(context).colorScheme.onPrimary,actions:[LnmNotificationsButton(apiBaseUrl:apiBaseUrl,token:widget.token,color:Theme.of(context).colorScheme.onPrimary),IconButton(tooltip:'الوضع الليلي',onPressed:()=>AppThemePrefs.toggle(),icon:const Icon(Icons.brightness_4)),IconButton(tooltip:'كلمة المرور',onPressed:()=>changePasswordDialog(context,widget.token),icon:const Icon(Icons.lock_outline)),IconButton(onPressed:loadJobs,icon:const Icon(Icons.refresh)),IconButton(onPressed:logout,icon:const Icon(Icons.logout))]),body:RefreshIndicator(onRefresh:loadJobs,child:ListView(padding:const EdgeInsets.all(16),children:[
-    LnmBanner(apiBaseUrl:apiBaseUrl,placement:'delivery'),
+  @override Widget build(BuildContext context)=>Scaffold(extendBody:true,appBar:AppBar(title:const Text('المهام'),backgroundColor:Theme.of(context).scaffoldBackgroundColor,surfaceTintColor:Colors.transparent,foregroundColor:Theme.of(context).colorScheme.onSurface,actions:[LnmNotificationsButton(apiBaseUrl:apiBaseUrl,token:widget.token,color:Theme.of(context).colorScheme.onSurface),IconButton(tooltip:'تحديث',onPressed:loadJobs,icon:const Icon(Icons.refresh)),IconButton(tooltip:'تسجيل الخروج',onPressed:logout,icon:const Icon(Icons.logout))]),bottomNavigationBar:_bottomNav(context,Theme.of(context).colorScheme),body:RefreshIndicator(onRefresh:loadJobs,child:ListView(padding:const EdgeInsets.fromLTRB(16,8,16,110),children:[
     Text('مرحباً ${widget.name}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('مهام التوصيل الخاصة بك',style:TextStyle(color:Theme.of(context).colorScheme.onSurface.withOpacity(.6))),const SizedBox(height:12),
     Card(child:ListTile(leading:CircleAvatar(backgroundColor:Theme.of(context).colorScheme.primary.withOpacity(.16),child:Icon(Icons.account_balance_wallet_outlined,color:Theme.of(context).colorScheme.primary)),title:const Text('سجل التحصيل والأرباح'),subtitle:const Text('ملخص مهامك المكتملة وقيمة الطلبات'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>EarningsPage(token:widget.token,apiBaseUrl:apiBaseUrl))) )),
     const SizedBox(height:12),
@@ -258,7 +270,7 @@ class JobCard extends StatelessWidget {
     final address=Map<String,dynamic>.from(job['address']??{});final customer=Map<String,dynamic>.from(job['customer']??{});final status=job['assignmentStatus']?.toString()??'assigned';
     return Card(margin:const EdgeInsets.only(bottom:14),elevation:1,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text('طلب #${job['orderNumber']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:17)),Chip(label:Text(statusLabel(status)),backgroundColor:Theme.of(context).colorScheme.primary.withOpacity(.16))]),
-      Text('العميل: ${customer['name']??'—'}'),if(customer['phone']!=null)Text('الهاتف: ${customer['phone']}'),const SizedBox(height:8),Text('العنوان: ${address['addressText']??'لم يتم تحديد العنوان'}'),Text('الإجمالي: ${(job['totalLyd'] as num? ?? 0).toStringAsFixed(3)} د.ل',style:TextStyle(color:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+      Text('العميل: ${customer['name']??'—'}'),if(customer['phone']!=null)Text('الهاتف: ${customer['phone']}'),const SizedBox(height:8),Text('العنوان: ${fixArabicText((address['addressText']??'لم يتم تحديد العنوان').toString())}'),Text('الإجمالي: ${(job['totalLyd'] as num? ?? 0).toStringAsFixed(3)} د.ل',style:TextStyle(color:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(status=='assigned')FilledButton(onPressed:()async{if(!await _confirm(context,'قبول المهمة','هل تريد قبول مهمة التوصيل رقم ${job['orderNumber']}؟'))return;try{await Api.request('/courier/jobs/${job['orderId']}/accept',method:'PATCH',token:token);onChanged();}catch(e){onMessage(e.toString());}},child:const Text('قبول مهمة التوصيل')),
       if(status=='delivered'||status=='failed_delivery')Row(children:[Icon(status=='delivered'?Icons.check_circle_outline:Icons.cancel_outlined,color:status=='delivered'?Colors.green:Colors.red,size:18),const SizedBox(width:6),Text(status=='delivered'?'تم التسليم ✓':'فشل التسليم',style:const TextStyle(fontWeight:FontWeight.bold))]),
       if(!['assigned','delivered','failed_delivery'].contains(status))Wrap(spacing:8,runSpacing:8,children:[IconButton(tooltip:'محادثة العميل',icon:const Icon(Icons.chat_bubble_outline),onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>LnmOrderChatPage(apiBaseUrl:apiBaseUrl,token:token,orderId:job['orderId'].toString())))),OutlinedButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DeliveryMapPage(job:job,token:token))),icon:const Icon(Icons.map_outlined),label: const Text('الخريطة والاتجاهات')),if(status=='out_for_delivery'||status=='arrived')SizedBox(width:260,child:CompleteDeliveryButton(apiBaseUrl:apiBaseUrl,job:job,token:token,onChanged:onChanged,onMessage:onMessage)) else FilledButton(onPressed:()async{final next=status=='accepted'?'picked_up':status=='picked_up'?'out_for_delivery':'arrived';final label=status=='accepted'?'استلام الطلب من المتجر':status=='picked_up'?'بدء التوصيل':'وصلت لموقع العميل';if(!await _confirm(context,'تأكيد الإجراء',label+' — مؤكد؟'))return;try{await Api.request('/courier/jobs/${job['orderId']}/status',method:'PATCH',token:token,body:{'status':next});onChanged();}catch(e){onMessage(e.toString());}},child:Text(status=='accepted'?'استلام الطلب من المتجر':status=='picked_up'?'بدء التوصيل':'وصلت لموقع العميل'))])
@@ -282,5 +294,5 @@ class _DeliveryMapPageState extends State<DeliveryMapPage>{LatLng? current;Timer
  }
   Future<void> _directions() async {final d=destination;if(d==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('لا توجد إحداثيات للعنوان.')));return;}final origin=current;final uri=Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${d.latitude},${d.longitude}${origin==null?'':'&origin=${origin.latitude},${origin.longitude}'}&travelmode=driving');if(!await launchUrl(uri,mode:LaunchMode.externalApplication)&&mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر فتح تطبيق الخرائط.')));}
   Future<void> _changePassword() => changePasswordDialog(context, widget.token);
-  @override Widget build(BuildContext context){final d=destination;final center=current??d??const LatLng(32.8872,13.1913);return Scaffold(appBar:AppBar(title:Text('طلب #${widget.job['orderNumber']}'),backgroundColor:Theme.of(context).colorScheme.primary,foregroundColor:Theme.of(context).colorScheme.onPrimary,actions:[IconButton(onPressed:_updateLocation,icon:const Icon(Icons.my_location)),IconButton(tooltip:'كلمة المرور',onPressed:_changePassword,icon:const Icon(Icons.lock_outline))]),body:Column(children:[Expanded(child:d==null?Center(child:Padding(padding:const EdgeInsets.all(24),child:Text('عنوان العميل محفوظ كنص فقط ولا يحتوي على إحداثيات خريطة.\n${address['addressText']??''}',textAlign:TextAlign.center))):FlutterMap(options:MapOptions(initialCenter:center,initialZoom:14),children:[TileLayer(urlTemplate:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',userAgentPackageName:'com.lunzera.delivery'),RichAttributionWidget(attributions:[TextSourceAttribution('© OpenStreetMap contributors',onTap:()=>launchUrl(Uri.parse('https://www.openstreetmap.org/copyright')))]),MarkerLayer(markers:[Marker(point:d,width:48,height:48,child:const Icon(Icons.location_pin,color:Colors.red,size:44)),if(current!=null)Marker(point:current!,width:48,height:48,child:Icon(Icons.delivery_dining,color:Theme.of(context).colorScheme.primary,size:42))])])),if(widget.job['assignmentStatus']=='out_for_delivery')Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:10),color:Theme.of(context).colorScheme.primary.withOpacity(.18),child:Row(children:[const Icon(Icons.place,color:Colors.orange),const SizedBox(width:8),const Expanded(child:Text('وصلت لموقع العميل؟ أبلغه فوراً',style:TextStyle(fontWeight:FontWeight.bold))),FilledButton(onPressed:()async{if(!await _confirm(context,'الوصول إلى العميل','هل وصلت فعلاً إلى موقع العميل؟'))return;await _arrived();},child:const Text('وصلت ✓'))])),Container(width:double.infinity,padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surface,boxShadow:const [BoxShadow(color:Color(0x11000000),blurRadius:8)]),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('مشاركة الموقع: ${sharing?'نشطة أثناء المهمة':'بانتظار تحديد الموقع'}'),if(error!=null)Text(error!,style:const TextStyle(color:Colors.red,fontSize:12)),const SizedBox(height:10),FilledButton.icon(onPressed:_directions,style:FilledButton.styleFrom(backgroundColor:brand),icon:const Icon(Icons.navigation),label:const Text('فتح الاتجاهات في خرائط Google'))]))]));}
+  @override Widget build(BuildContext context){final d=destination;final center=current??d??const LatLng(32.8872,13.1913);return Scaffold(appBar:AppBar(title:Text('طلب #${widget.job['orderNumber']}'),backgroundColor:Theme.of(context).colorScheme.primary,foregroundColor:Theme.of(context).colorScheme.onPrimary,actions:[IconButton(onPressed:_updateLocation,icon:const Icon(Icons.my_location)),IconButton(tooltip:'كلمة المرور',onPressed:_changePassword,icon:const Icon(Icons.lock_outline))]),body:Column(children:[Expanded(child:d==null?Center(child:Padding(padding:const EdgeInsets.all(24),child:Text('عنوان العميل محفوظ كنص فقط ولا يحتوي على إحداثيات خريطة.\n${fixArabicText((address['addressText']??'').toString())}',textAlign:TextAlign.center))):FlutterMap(options:MapOptions(initialCenter:center,initialZoom:14),children:[TileLayer(urlTemplate:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',userAgentPackageName:'com.lunzera.delivery'),RichAttributionWidget(attributions:[TextSourceAttribution('© OpenStreetMap contributors',onTap:()=>launchUrl(Uri.parse('https://www.openstreetmap.org/copyright')))]),MarkerLayer(markers:[Marker(point:d,width:48,height:48,child:const Icon(Icons.location_pin,color:Colors.red,size:44)),if(current!=null)Marker(point:current!,width:48,height:48,child:Icon(Icons.delivery_dining,color:Theme.of(context).colorScheme.primary,size:42))])])),if(widget.job['assignmentStatus']=='out_for_delivery')Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:10),color:Theme.of(context).colorScheme.primary.withOpacity(.18),child:Row(children:[const Icon(Icons.place,color:Colors.orange),const SizedBox(width:8),const Expanded(child:Text('وصلت لموقع العميل؟ أبلغه فوراً',style:TextStyle(fontWeight:FontWeight.bold))),FilledButton(onPressed:()async{if(!await _confirm(context,'الوصول إلى العميل','هل وصلت فعلاً إلى موقع العميل؟'))return;await _arrived();},child:const Text('وصلت ✓'))])),Container(width:double.infinity,padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surface,boxShadow:const [BoxShadow(color:Color(0x11000000),blurRadius:8)]),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('مشاركة الموقع: ${sharing?'نشطة أثناء المهمة':'بانتظار تحديد الموقع'}'),if(error!=null)Text(error!,style:const TextStyle(color:Colors.red,fontSize:12)),const SizedBox(height:10),FilledButton.icon(onPressed:_directions,style:FilledButton.styleFrom(backgroundColor:brand),icon:const Icon(Icons.navigation),label:const Text('فتح الاتجاهات في خرائط Google'))]))]));}
 }

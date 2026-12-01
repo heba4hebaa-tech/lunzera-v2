@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
+import 'lunzera_design_theme.dart';
 
 /// Banner shown inside the app, loaded from /api/banners?placement=...
 class LnmBanner extends StatefulWidget {
@@ -67,22 +68,61 @@ class _LnmBannerState extends State<LnmBanner> {
     }
   }
 
-  Widget _slide(Map<String, dynamic> b, int index) {
+  Widget _slide(BuildContext context, Map<String, dynamic> b, int index) {
+    final tokens = LunzeraTokens.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final image = (b['image_url'] ?? '').toString();
+    final title = (b['title_ar'] ?? '').toString();
+    final subtitle = (b['subtitle_ar'] ?? '').toString();
+    final target = (b['target_url'] ?? '').toString();
     final card = Container(
-      margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0xFF1C1A17)),
+      margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        color: scheme.surface,
+        border: Border.all(color: scheme.outline),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: .38), blurRadius: 30, offset: const Offset(0, 16), spreadRadius: -18),
+        ],
+      ),
       clipBehavior: Clip.antiAlias,
       child: Stack(fit: StackFit.expand, children: [
         if (image.isNotEmpty)
-          Image.network(image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF2A2020))),
-        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xAA000000), Colors.transparent], begin: Alignment.bottomCenter, end: Alignment.topCenter))),
+          Image.network(image, fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(color: scheme.surface)),
+        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xCC000000), Color(0x10000000)], begin: Alignment.bottomCenter, end: Alignment.topCenter))),
         Positioned(
-          bottom: 14, right: 16, left: 16,
+          top: 12,
+          left: 14,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(
+              color: tokens.primary.withValues(alpha: .92),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: const Text('عرض', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w900)),
+          ),
+        ),
+        Positioned(
+          bottom: 14,
+          right: 16,
+          left: 16,
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text((b['title_ar'] ?? '').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17), textAlign: TextAlign.right),
-            if ((b['subtitle_ar'] ?? '').toString().isNotEmpty)
-              Text(b['subtitle_ar'].toString(), style: const TextStyle(color: Colors.white70, fontSize: 12), textAlign: TextAlign.right),
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17),
+                textAlign: TextAlign.right),
+            if (subtitle.isNotEmpty)
+              Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  textAlign: TextAlign.right),
+            if (target.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                Icon(Icons.arrow_back_rounded, size: 14, color: tokens.primary),
+                const SizedBox(width: 4),
+                Text('اضغطي للتفاصيل', style: TextStyle(color: tokens.primary, fontSize: 10.5, fontWeight: FontWeight.w800)),
+              ]),
+            ],
           ]),
         ),
         Positioned.fill(child: Material(color: Colors.transparent, child: InkWell(onTap: () => _open(b)))),
@@ -109,7 +149,7 @@ class _LnmBannerState extends State<LnmBanner> {
           controller: _controller,
           itemCount: _items.length,
           onPageChanged: (i) => setState(() => _current = i),
-          itemBuilder: (_, i) => _slide(_items[i], i),
+          itemBuilder: (context, i) => _slide(context, _items[i], i),
         ),
       ),
       if (_items.length > 1)

@@ -16,7 +16,7 @@ import 'package:lunzera_common/lnm_animations.dart';
 
 const apiBaseUrl = String.fromEnvironment('LUNZERA_API_URL', defaultValue: 'https://lunzera-api-v2.onrender.com/api');
 const _tokenKey = 'lunzera_admin_access_token';
-const _brand = Color(0xFFC21868);
+const _brand = Color(0xFFB56BFF);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,7 +33,7 @@ class LunzeraAdminApp extends StatefulWidget {
   @override State<LunzeraAdminApp> createState() => _LunzeraAdminAppState();
 }
 class _LunzeraAdminAppState extends State<LunzeraAdminApp> with WidgetsBindingObserver {
-  LunzeraDesignTheme design = LunzeraDesignTheme.gold;
+  LunzeraDesignTheme design = LunzeraDesignTheme.pulse;
   Timer? _designRefreshTimer;
   bool _designRequestInFlight = false;
 
@@ -54,9 +54,10 @@ class _LunzeraAdminAppState extends State<LunzeraAdminApp> with WidgetsBindingOb
     _designRequestInFlight = true;
     try {
       final loaded = await LunzeraDesignTheme.load(apiBaseUrl: apiBaseUrl, scope: 'admin');
+      final resolved = loaded.template == 'dark_modern' ? loaded : LunzeraDesignTheme.pulse;
       if (!mounted) return;
-      if (loaded.template != design.template || loaded.primary != design.primary || loaded.secondary != design.secondary || loaded.background != design.background || loaded.text != design.text) {
-        setState(() => design = loaded);
+      if (resolved.template != design.template || resolved.primary != design.primary || resolved.secondary != design.secondary || resolved.background != design.background || resolved.text != design.text) {
+        setState(() => design = resolved);
       }
     } finally {
       _designRequestInFlight = false;
@@ -265,7 +266,7 @@ class AdminShell extends StatefulWidget {
   State<AdminShell> createState() => _AdminShellState();
 }
 class _AdminShellState extends State<AdminShell> {
-  int _index = 0; int _nav = 0; bool _sessionExpired = false;
+  int _index = 0; bool _sessionExpired = false;
   void _handleUnauthorized() {
     if (_sessionExpired || !mounted) return;
     _sessionExpired = true;
@@ -306,18 +307,161 @@ class _AdminShellState extends State<AdminShell> {
         leading: CircleAvatar(backgroundColor: const Color(0xFFFCE7F0), foregroundColor: const Color(0xFFC21868), child: Icon(it.$2)),
         title: Text(it.$3), subtitle: Text(it.$4, style: const TextStyle(fontSize: 12)),
         trailing: const Icon(Icons.chevron_left),
-        onTap: () { Navigator.pop(ctx); setState(() { _nav = 3; _index = it.$1; }); },
+        onTap: () { Navigator.pop(ctx); setState(() { _index = it.$1; }); },
       )),
     ]))));
   }
+  void _openQuickActions() {
+    showModalBottomSheet(
+        context: context,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (ctx) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: SafeArea(
+                child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Container(
+                          width: 38,
+                          height: 4,
+                          decoration: BoxDecoration(
+                              color: Theme.of(ctx)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: .18),
+                              borderRadius: BorderRadius.circular(4))),
+                      const SizedBox(height: 16),
+                      const Align(
+                          alignment: Alignment.centerRight,
+                          child: Text('إجراء سريع',
+                              style: TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.w900))),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        _quickTile(ctx, Icons.add_box_outlined, 'إضافة منتج', 3),
+                        _quickTile(ctx, Icons.category_outlined, 'التصنيفات', 4),
+                        _quickTile(ctx, Icons.local_offer_outlined, 'العروض', 4),
+                        _quickTile(ctx, Icons.chat_bubble_outline, 'المسنجر', 7),
+                      ]),
+                    ])))));
+  }
+
+  Widget _quickTile(
+          BuildContext ctx, IconData icon, String label, int destination) =>
+      Expanded(
+          child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          Navigator.pop(ctx);
+          setState(() => _index = destination);
+        },
+        child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(children: [
+              Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                      color: Theme.of(ctx)
+                          .colorScheme
+                          .primary
+                          .withValues(alpha: .14),
+                      borderRadius: BorderRadius.circular(14)),
+                  child: Icon(icon,
+                      color: Theme.of(ctx).colorScheme.primary, size: 21)),
+              const SizedBox(height: 6),
+              Text(label,
+                  style: const TextStyle(
+                      fontSize: 10, fontWeight: FontWeight.w700)),
+            ])),
+      ));
+
+  Widget _pulseNav(BuildContext context) {
+    final tokens = LunzeraTokens.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    Widget item(int index, IconData icon, String label, VoidCallback onTap) {
+      final active = index == 0
+          ? _index == 0
+          : index == 1
+              ? _index == 1
+              : index == 3
+                  ? _index == 2
+                  : _index >= 3;
+      final color = active ? scheme.primary : tokens.muted;
+      return Expanded(
+          child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(14),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 19, color: color),
+                const SizedBox(height: 3),
+                Text(label,
+                    maxLines: 1,
+                    style: TextStyle(
+                        color: color,
+                        fontSize: 8.5,
+                        fontWeight:
+                            active ? FontWeight.w900 : FontWeight.w600)),
+              ])));
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Container(
+        height: 64,
+        decoration: BoxDecoration(
+          color: const Color(0xF2211B2E),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.white.withValues(alpha: .09)),
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withValues(alpha: .45),
+                blurRadius: 26,
+                offset: const Offset(0, 12),
+                spreadRadius: -12),
+          ],
+        ),
+        child: Row(children: [
+          item(0, Icons.grid_view_rounded, 'نظرة عامة',
+              () => setState(() => _index = 0)),
+          item(1, Icons.receipt_long_outlined, 'الطلبات',
+              () => setState(() => _index = 1)),
+          Expanded(
+              child: Center(
+                  child: GestureDetector(
+            onTap: _openQuickActions,
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: tokens.gradient,
+                  boxShadow: [
+                    BoxShadow(
+                        color: scheme.primary.withValues(alpha: .45),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6)),
+                  ]),
+              child: const Icon(Icons.add_rounded,
+                  color: Colors.white, size: 24),
+            ),
+          ))),
+          item(3, Icons.inventory_2_outlined, 'المخزون',
+              () => setState(() => _index = 2)),
+          item(4, Icons.menu_rounded, 'المزيد', _openMore),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
-    appBar: AppBar(title: _index == 0 ? const BrandTitle(apiBaseUrl: apiBaseUrl) : Text(['لوحة التحكم', 'الطلبات', 'المخزون', 'المنتجات', 'التصنيفات', 'العملاء', 'الموظفون', 'المسنجر'][_index]), actions: [LnmNotificationsButton(apiBaseUrl: apiBaseUrl, token: widget.token), IconButton(tooltip:'الوضع الليلي',onPressed:()=>AppThemePrefs.toggle(),icon:const Icon(Icons.brightness_4)), IconButton(tooltip: 'كلمة المرور', onPressed: _changePassword, icon: const Icon(Icons.lock_outline)), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
-    body: _index == 0 ? DashboardPage(api: widget.api, token: widget.token, userName: widget.userName, onUnauthorized: _handleUnauthorized) : _index == 1 ? OrdersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 2 ? InventoryPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 3 ? ProductsPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 4 ? CategoriesPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 5 ? CustomersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 6 ? StaffPage(api: widget.api, token: widget.token, userType: widget.userType, onUnauthorized: _handleUnauthorized) : MetaInboxPage(api: widget.api, token: widget.token),
-    bottomNavigationBar: NavigationBar(selectedIndex: _nav, onDestinationSelected: (value) {
-      if (value < 3) { setState(() { _nav = value; _index = value; }); return; }
-      _openMore();
-    }, destinations: const [NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'الرئيسية'), NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'الطلبات'), NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: 'المخزون'), NavigationDestination(icon: Icon(Icons.menu_outlined), selectedIcon: Icon(Icons.menu), label: 'المزيد')]),
+    extendBody: true,
+    appBar: _index == 0 ? null : AppBar(title: Text(['لوحة التحكم', 'الطلبات', 'المخزون', 'المنتجات', 'التصنيفات', 'العملاء', 'الموظفون', 'المسنجر'][_index]), backgroundColor: Theme.of(context).scaffoldBackgroundColor, surfaceTintColor: Colors.transparent, actions: [LnmNotificationsButton(apiBaseUrl: apiBaseUrl, token: widget.token, color: Theme.of(context).colorScheme.onSurface), IconButton(tooltip:'الوضع الليلي',onPressed:()=>AppThemePrefs.toggle(),icon:const Icon(Icons.brightness_4)), IconButton(tooltip: 'كلمة المرور', onPressed: _changePassword, icon: const Icon(Icons.lock_outline)), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
+    body: _index == 0 ? SafeArea(bottom: false, child: DashboardPage(api: widget.api, token: widget.token, userName: widget.userName, onUnauthorized: _handleUnauthorized)) : _index == 1 ? OrdersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 2 ? InventoryPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 3 ? ProductsPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 4 ? CategoriesPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 5 ? CustomersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 6 ? StaffPage(api: widget.api, token: widget.token, userType: widget.userType, onUnauthorized: _handleUnauthorized) : MetaInboxPage(api: widget.api, token: widget.token),
+    bottomNavigationBar: SafeArea(top: false, minimum: const EdgeInsets.only(bottom: 8), child: _pulseNav(context)),
   ));
 }
 
@@ -377,21 +521,476 @@ class _DashboardPageState extends State<DashboardPage> {
       ]),
     ]);
   }
-  Widget _metric(String title, String value, IconData icon, Color color) => Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [CircleAvatar(backgroundColor: color.withOpacity(.10), foregroundColor: color, child: Icon(icon)), const SizedBox(height: 13), Text(value, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold)), const SizedBox(height: 3), Text(title, style: const TextStyle(fontSize: 12, color: Colors.black54))])));
+  Widget _metric(String title, String value, IconData icon, Color color) => Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircleAvatar(
+                radius: 16,
+                backgroundColor: color.withValues(alpha: .14),
+                foregroundColor: color,
+                child: Icon(icon, size: 17)),
+            const SizedBox(height: 7),
+            Text(value,
+                maxLines: 1,
+                style: const TextStyle(
+                    fontSize: 21, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 1),
+            Text(title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: .58))),
+          ],
+        ),
+      ));
+  String get _arabicDate {
+    final now = DateTime.now();
+    const days = [
+      '',
+      'الاثنين',
+      'الثلاثاء',
+      'الأربعاء',
+      'الخميس',
+      'الجمعة',
+      'السبت',
+      'الأحد'
+    ];
+    const months = [
+      '',
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر'
+    ];
+    return '${days[now.weekday]} · ${now.day} ${months[now.month]}';
+  }
+
+  Widget _livePill() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+            color: const Color(0xFF3ED9BF).withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+                color: const Color(0xFF3ED9BF).withValues(alpha: .28))),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+              width: 5,
+              height: 5,
+              decoration: const BoxDecoration(
+                  color: Color(0xFF3ED9BF), shape: BoxShape.circle)),
+          const SizedBox(width: 5),
+          const Text('مباشر',
+              style: TextStyle(
+                  color: Color(0xFF3ED9BF),
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800)),
+        ]),
+      );
+
+  Widget _kpi(String label, String value, String note, IconData icon,
+          Color color) =>
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .045),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+                color: Theme.of(context).colorScheme.outline)),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(children: [
+                Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                        color: color.withValues(alpha: .13),
+                        borderRadius: BorderRadius.circular(10)),
+                    child: Icon(icon, size: 16, color: color)),
+                const Spacer(),
+                if (note.isNotEmpty)
+                  Text(note,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: color.withValues(alpha: .9),
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w700)),
+              ]),
+              const Spacer(),
+              Text(value,
+                  style: const TextStyle(
+                      fontSize: 21, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 1),
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 10.5,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: .58))),
+            ]),
+      );
+
+  Color _statusColor(String status) {
+    if (status == 'delivered') return const Color(0xFF3ED9BF);
+    if (status == 'cancelled') return const Color(0xFFFF6B81);
+    if (status == 'pending') return const Color(0xFFE0A03A);
+    return Theme.of(context).colorScheme.primary;
+  }
+
+  Widget _orderRow(Map order) {
+    final name = (order['customerName'] ?? 'عميل').toString();
+    final status = (order['status'] ?? '').toString();
+    final color = _statusColor(status);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .035),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Theme.of(context).colorScheme.outline)),
+      child: Row(children: [
+        CircleAvatar(
+            radius: 15,
+            backgroundColor: color.withValues(alpha: .15),
+            foregroundColor: color,
+            child: Text(name.isEmpty ? 'ع' : name.substring(0, 1),
+                style: const TextStyle(
+                    fontSize: 11, fontWeight: FontWeight.w800))),
+        const SizedBox(width: 9),
+        Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+              Text(name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 11.5, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 1),
+              Text('#${order['orderNumber'] ?? '—'} · ${_money(order['totalLyd']).toStringAsFixed(0)} د.ل',
+                  style: TextStyle(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: .5),
+                      fontSize: 9.5)),
+            ])),
+        Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+                color: color.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(10)),
+            child: Text(_statusLabel(status),
+                style: TextStyle(
+                    color: color,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w800))),
+      ]),
+    );
+  }
+
+  Widget _pulseDashboard(ColorScheme scheme, LunzeraTokens tokens) {
+    final orders = _data?['orders'] is Map
+        ? _data!['orders'] as Map
+        : <String, dynamic>{};
+    final sales = _data?['sales'] is Map
+        ? _data!['sales'] as Map
+        : <String, dynamic>{};
+    final recent = _data?['recentOrders'] is List
+        ? _data!['recentOrders'] as List
+        : <dynamic>[];
+    final series = _data?['salesSeries'] is List
+        ? _data!['salesSeries'] as List
+        : <dynamic>[];
+    final revenues = [
+      for (final r in series)
+        double.tryParse('${(r is Map ? r['revenue'] : 0)}') ?? 0
+    ];
+    while (revenues.length < 7) {
+      revenues.insert(0, 0);
+    }
+    final today = revenues.isEmpty ? 0.0 : revenues.last;
+    final yesterday = revenues.length > 1 ? revenues[revenues.length - 2] : 0.0;
+    final delta = today - yesterday;
+    final pctColor = delta >= 0
+        ? const Color(0xFF3ED9BF)
+        : const Color(0xFFFF6B81);
+    final maxV = revenues.fold<double>(0, (a, b) => a > b ? a : b);
+    final processing = _number(orders['processing']);
+    final lowStock = _number(_data?['lowStockVariants']);
+    return RefreshIndicator(
+      onRefresh: _load,
+      color: scheme.primary,
+      backgroundColor: scheme.surface,
+      child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+          physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics()),
+          children: [
+            Row(children: [
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(_arabicDate,
+                        style: TextStyle(color: tokens.muted, fontSize: 10)),
+                    const SizedBox(height: 2),
+                    Text('لوحة التحكم',
+                        style: TextStyle(
+                            color: scheme.onSurface,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900)),
+                  ])),
+              _livePill(),
+              const SizedBox(width: 7),
+              Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .05),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: scheme.outline)),
+                  child: LnmNotificationsButton(
+                      apiBaseUrl: apiBaseUrl,
+                      token: widget.token,
+                      color: scheme.onSurface)),
+            ]),
+            const SizedBox(height: 14),
+            if (_loading && _data == null)
+              const SizedBox(
+                  height: 260,
+                  child: Center(child: CircularProgressIndicator()))
+            else if (_error != null && _data == null)
+              LnmErrorState(message: _error!, onRetry: _load)
+            else if (_data != null) ...[
+              Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                      colors: [
+                        scheme.surface,
+                        scheme.primary.withValues(alpha: .12)
+                      ],
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                      color: scheme.primary.withValues(alpha: .24)),
+                ),
+                child: Column(children: [
+                  Row(children: [
+                    Expanded(
+                        child: Text('إيرادات اليوم',
+                            style: TextStyle(
+                                color: tokens.muted, fontSize: 10.5))),
+                    Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                            color: pctColor.withValues(alpha: .12),
+                            borderRadius: BorderRadius.circular(10)),
+                        child: Text(
+                            delta == 0
+                                ? '—'
+                                : '${delta > 0 ? '+' : ''}${(yesterday == 0 ? 100 : (delta / yesterday * 100)).toStringAsFixed(1)}%',
+                            style: TextStyle(
+                                color: pctColor,
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w800))),
+                  ]),
+                  const SizedBox(height: 2),
+                  Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text('${today.toStringAsFixed(0)} د.ل',
+                            style: const TextStyle(
+                                fontSize: 23,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -.6)),
+                        const Spacer(),
+                        SizedBox(
+                            width: 104,
+                            height: 34,
+                            child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  for (var i = 0; i < revenues.length; i++)
+                                    Expanded(
+                                        child: Container(
+                                      margin: const EdgeInsets.symmetric(
+                                          horizontal: 2),
+                                      height: maxV <= 0
+                                          ? 3
+                                          : 4 + (revenues[i] / maxV) * 30,
+                                      decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                              colors: [
+                                                scheme.primary,
+                                                scheme.secondary
+                                              ],
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter),
+                                          borderRadius:
+                                              const BorderRadius.vertical(
+                                                  top: Radius.circular(3))),
+                                      child: i == revenues.length - 1
+                                          ? null
+                                          : null,
+                                    )),
+                                ])),
+                      ]),
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    Expanded(
+                        child: Text('المقارنة بالأمس',
+                            style: TextStyle(
+                                color: tokens.muted, fontSize: 9.5))),
+                    Text(
+                        delta == 0
+                            ? 'لا تغيير'
+                            : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(0)} د.ل',
+                        style: TextStyle(
+                            color: delta >= 0
+                                ? const Color(0xFF3ED9BF)
+                                : const Color(0xFFFF6B81),
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800)),
+                  ]),
+                ]),
+              ),
+              const SizedBox(height: 10),
+              GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 9,
+                  crossAxisSpacing: 9,
+                  childAspectRatio: 2.05,
+                  children: [
+                    _kpi('إجمالي الطلبات', '${_number(orders['total'])}',
+                        '${_number(sales['todayOrders'])} اليوم', Icons.receipt_long_outlined, scheme.primary),
+                    _kpi('قيد التجهيز', '$processing', '$processing تحتاج متابعة', Icons.local_shipping_outlined, const Color(0xFFE0A03A)),
+                    _kpi('مخزون منخفض', '$lowStock', 'يحتاج إعادة طلب', Icons.warning_amber_rounded, const Color(0xFFFF6B81)),
+                    _kpi('عملاء نشطون', '${_number(_data?['customers'])}', '${_number(_data?['activeProducts'])} منتجاً', Icons.people_outline_rounded, const Color(0xFF3ED9BF)),
+                  ]),
+              const SizedBox(height: 16),
+              Row(children: [
+                Expanded(
+                    child: Text('آخر الطلبات',
+                        style: TextStyle(
+                            color: scheme.onSurface,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900))),
+                TextButton(
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => OrdersPage(
+                                api: widget.api,
+                                token: widget.token,
+                                onUnauthorized: widget.onUnauthorized))),
+                    style: TextButton.styleFrom(
+                        foregroundColor: tokens.muted,
+                        visualDensity: VisualDensity.compact),
+                    child: const Text('الكل ←', style: TextStyle(fontSize: 10.5))),
+              ]),
+              const SizedBox(height: 4),
+              if (recent.isEmpty)
+                Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .03),
+                        borderRadius: BorderRadius.circular(14)),
+                    child: Text('لا توجد طلبات حتى الآن.',
+                        style: TextStyle(color: tokens.muted, fontSize: 11)))
+              else
+                ...recent
+                    .take(3)
+                    .whereType<Map>()
+                    .map((o) => _orderRow(o)),
+              const SizedBox(height: 8),
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => InventoryPage(
+                            api: widget.api,
+                            token: widget.token,
+                            onUnauthorized: widget.onUnauthorized))),
+                child: Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                      color: const Color(0xFFE0A03A).withValues(alpha: .08),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                          color: const Color(0xFFE0A03A).withValues(alpha: .2))),
+                  child: Row(children: [
+                    const Icon(Icons.shield_outlined,
+                        size: 16, color: Color(0xFFE0A03A)),
+                    const SizedBox(width: 7),
+                    Expanded(
+                        child: Text(
+                            '$lowStock منتجاً تحت حد الأمان — راجعي المخزون قبل عرضه.',
+                            style: const TextStyle(
+                                fontSize: 10,
+                                color: Color(0xFFE0A03A)))),
+                    const Icon(Icons.chevron_left_rounded,
+                        size: 16, color: Color(0xFFE0A03A)),
+                  ]),
+                ),
+              ),
+            ],
+          ]),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _pulseDashboard(
+      Theme.of(context).colorScheme, LunzeraTokens.of(context));
+
+  // ignore: unused_element
+  Widget _legacyBuild(BuildContext context) {
     final orders = _data?['orders'] is Map ? _data!['orders'] as Map : <String, dynamic>{};
     final sales = _data?['sales'] is Map ? _data!['sales'] as Map : <String, dynamic>{};
     final recent = _data?['recentOrders'] is List ? _data!['recentOrders'] as List : <dynamic>[];
-    return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
-      LnmBanner(apiBaseUrl: apiBaseUrl, placement: 'admin'),
+    return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
       LnmFadeIn(child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFF241A22), Color(0xFF3B2733)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+          gradient: LunzeraTokens.of(context).surfaceGradient,
           borderRadius: BorderRadius.all(Radius.circular(20)),
-          border: Border.all(color: Color(0x33D4AF37)),
+          border: Border.all(color: LunzeraTokens.of(context).primary.withValues(alpha: .28)),
+          boxShadow: [
+            BoxShadow(
+              color: LunzeraTokens.of(context).primary.withValues(alpha: .18),
+              blurRadius: 32,
+              offset: const Offset(0, 16),
+              spreadRadius: -20,
+            ),
+          ],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [const Icon(Icons.auto_awesome, color: Color(0xFFD4AF37)), const SizedBox(width: 8), Text('مرحباً${widget.userName == null ? '' : '، ${widget.userName}'}', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold))]),
@@ -402,10 +1001,10 @@ class _DashboardPageState extends State<DashboardPage> {
       )),
       const SizedBox(height: 14),
       if (_data != null) ...[
-        const SizedBox(height: 18), GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.45, children: [
+        const SizedBox(height: 18), GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.3, children: [
           _metric('إجمالي الطلبات', '${_number(orders['total'])}', Icons.receipt_long, _brand), _metric('طلبات اليوم', '${_number(sales['todayOrders'])}', Icons.today, Colors.deepPurple), _metric('قيد المعالجة', '${_number(orders['processing'])}', Icons.local_shipping_outlined, Colors.orange.shade800), _metric('عملاء نشطون', '${_number(_data!['customers'])}', Icons.people_outline, Colors.teal), _metric('منتجات نشطة', '${_number(_data!['activeProducts'])}', Icons.checkroom_outlined, Colors.indigo), _metric('متغيرات منخفضة المخزون', '${_number(_data!['lowStockVariants'])}', Icons.warning_amber, Colors.red),
         ]),
-        const SizedBox(height: 14), Card(child: Padding(padding: const EdgeInsets.all(17), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('المبيعات', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8), Text('${_money(sales['deliveredRevenueLyd']).toStringAsFixed(2)} د.ل', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: _brand)), const Text('إيرادات الطلبات المسلّمة', style: TextStyle(color: Colors.black54, fontSize: 12)), const Divider(height: 24), Text('قيمة طلبات الشهر: ${_money(sales['monthOrderValueLyd']).toStringAsFixed(2)} د.ل')]))),
+        const SizedBox(height: 14), Card(child: Padding(padding: const EdgeInsets.all(17), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('المبيعات', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8), Text('${_money(sales['deliveredRevenueLyd']).toStringAsFixed(2)} د.ل', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: _brand)), Text('إيرادات الطلبات المسلّمة', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .55), fontSize: 12)), const Divider(height: 24), Text('قيمة طلبات الشهر: ${_money(sales['monthOrderValueLyd']).toStringAsFixed(2)} د.ل')]))),
         const SizedBox(height: 18), const Text('أحدث الطلبات', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), const SizedBox(height: 8),
         if (recent.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('لا توجد طلبات حتى الآن.'))),
         ...recent.take(8).whereType<Map>().map((order) => Card(child: ListTile(leading: const CircleAvatar(backgroundColor: Color(0xFFFCE7F0), foregroundColor: _brand, child: Icon(Icons.receipt_long)), title: Text('طلب #${order['orderNumber'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text('${order['customerName'] ?? 'عميل'} · ${_statusLabel('${order['status'] ?? ''}')}'), trailing: Text('${_money(order['totalLyd']).toStringAsFixed(0)} د.ل', style: const TextStyle(fontWeight: FontWeight.bold))))),

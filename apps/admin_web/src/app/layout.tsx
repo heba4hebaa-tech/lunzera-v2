@@ -1,5 +1,6 @@
 import './globals.css';
 import './design-system.css';
+import './pulse.css';
 import type { ReactNode } from 'react';
 import AuthGuard from './auth-guard';
 import { DialogHost } from '../components/dialogs';

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'lunzera_design_theme.dart';
 
 /// Limited-time offers strip loaded from the public /offers endpoint.
 class LnmOffersSection extends StatefulWidget {
@@ -82,20 +83,24 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = LunzeraTokens.of(context);
+    final scheme = Theme.of(context).colorScheme;
     if (_offers.isEmpty) return const SizedBox.shrink();
-    final c = Theme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         child: Row(children: [
-          const Icon(Icons.local_offer, size: 17, color: Color(0xFFC21868)),
+          Icon(Icons.local_offer, size: 17, color: tokens.primary),
           const SizedBox(width: 6),
           const Text('العروض المحدودة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
           const Spacer(),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(20)),
-            child: Text('ينتهي قريباً', style: TextStyle(fontSize: 10, color: c.onErrorContainer)),
+            decoration: BoxDecoration(
+              color: scheme.errorContainer,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text('ينتهي قريباً', style: TextStyle(fontSize: 10, color: scheme.onErrorContainer)),
           ),
         ]),
       ),
@@ -112,11 +117,13 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
               return _animated(i, Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(20),
                   child: Stack(fit: StackFit.expand, children: [
-                    Image.network(bannerUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: c.primary.withOpacity(.2), child: Icon(Icons.local_offer, color: c.primary, size: 40))),
-                    const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x99000000), Colors.transparent], begin: Alignment.bottomCenter, end: Alignment.topCenter))),
-                    Positioned(bottom: 12, right: 14, child: Text((o['titleAr'] ?? '').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14))),
+                    if (bannerUrl.isNotEmpty)
+                      Image.network(bannerUrl, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(color: scheme.surface)),
+                    const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xCC000000), Color(0x20000000)], begin: Alignment.bottomCenter, end: Alignment.topCenter))),
+                    Positioned(bottom: 12, right: 14, child: Text((o['titleAr'] ?? '').toString(), style: TextStyle(color: scheme.onSurface, fontWeight: FontWeight.bold, fontSize: 14))),
                   ]),
                 ),
               ));
@@ -131,32 +138,62 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
               child: Container(
                 width: 230,
                 decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(colors: [c.primary.withOpacity(.14), c.surface], begin: Alignment.topRight, end: Alignment.bottomLeft),
-                border: Border.all(color: c.primary.withOpacity(.3)),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Row(children: [
-                SizedBox(
-                  width: 92,
-                  height: 148,
-                  child: image.isNotEmpty
-                      ? Image.network(image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFFFF0F6)))
-                      : const ColoredBox(color: Color(0xFFFFF0F6), child: Icon(Icons.local_offer, color: Color(0xFFC21868))),
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: LinearGradient(colors: [tokens.primary.withOpacity(.13), scheme.surface], begin: Alignment.topRight, end: Alignment.bottomLeft),
+                  border: Border.all(color: tokens.primary.withOpacity(.3)),
                 ),
-                Expanded(child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text((p['nameAr'] ?? 'منتج').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                    const SizedBox(height: 4),
-                    Text('خصم $discount$unit', style: TextStyle(color: c.primary, fontWeight: FontWeight.bold, fontSize: 12)),
-                    const SizedBox(height: 4),
-                    Text('${p['priceLyd'] ?? 0} د.ل', style: const TextStyle(fontSize: 11)),
-                    const SizedBox(height: 8),
-                    Row(children: [Icon(Icons.access_time, size: 12, color: c.error), const SizedBox(width: 3), Expanded(child: Text(_remaining(o), style: TextStyle(fontSize: 9, color: c.error)))]),
-                  ]),
-                )),
-              ]),
+                clipBehavior: Clip.antiAlias,
+                child: Row(children: [
+                  SizedBox(
+                    width: 92,
+                    height: 148,
+                    child: image.isNotEmpty
+                        ? Image.network(image, fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(color: scheme.surface))
+                        : Container(
+                            color: scheme.surface,
+                            child: Icon(Icons.local_offer, color: tokens.primary, size: 28),
+                          ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text((p['nameAr'] ?? 'منتج').toString(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  color: scheme.onSurface)),
+                          const SizedBox(height: 4),
+                          Text('خصم $discount$unit',
+                              style: TextStyle(
+                                  color: tokens.primary,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12)),
+                          const SizedBox(height: 4),
+                          Text('${p['priceLyd'] ?? 0} د.ل',
+                              style: TextStyle(
+                                  fontSize: 11, color: scheme.onSurface)),
+                          const SizedBox(height: 8),
+                          Row(children: [
+                            Icon(Icons.access_time, size: 12, color: scheme.error),
+                            const SizedBox(width: 3),
+                            Expanded(
+                                child: Text(_remaining(o),
+                                    style: TextStyle(
+                                        fontSize: 9,
+                                        color: scheme.error))),
+                          ]),
+                        ],
+                      ),
+                    ),
+                  ),
+                ]),
               ),
             );
           },
@@ -167,7 +204,7 @@ class _LnmOffersSectionState extends State<LnmOffersSection> {
           duration: const Duration(milliseconds: 220),
           margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
           width: i == _current ? 14 : 5, height: 5,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), color: i == _current ? c.primary : c.onSurface.withOpacity(.25)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), color: i == _current ? tokens.primary : scheme.onSurface.withOpacity(.25)),
         ))),
     ]);
   }

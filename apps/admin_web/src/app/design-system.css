@@ -31,6 +31,86 @@ body {
 }
 button { transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease; }
 button:active { transform: translateY(1px); }
+button:hover { filter: brightness(1.04); }
+.contentCard, .statCard, .welcome, .loginPanel {
+  box-shadow: 0 18px 44px -34px color-mix(in srgb, var(--ln-primary) 58%, #000);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.contentCard:hover, .statCard:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ln-primary) 38%, var(--ln-border));
+  box-shadow: 0 22px 48px -32px color-mix(in srgb, var(--ln-primary) 62%, #000);
+}
+.primaryButton, .searchBox button {
+  background: linear-gradient(135deg, var(--ln-primary), var(--ln-secondary));
+  box-shadow: 0 14px 26px -18px var(--ln-primary);
+}
+.navItem { border-radius: 12px; }
+.navItem.active { box-shadow: inset 3px 0 0 var(--ln-primary); }
+tbody tr { transition: background-color .16s ease, transform .16s ease; }
+tbody tr:hover { background: color-mix(in srgb, var(--ln-primary) 5%, transparent); }
+.sidebar {
+  margin: 12px;
+  height: calc(100vh - 24px);
+  bottom: 12px;
+  top: 12px;
+  border: 1px solid var(--ln-border);
+  border-radius: 22px;
+  box-shadow: 0 26px 60px -42px color-mix(in srgb, var(--ln-primary) 58%, #000);
+}
+.mainArea {
+  border-radius: 22px;
+}
+.navItem {
+  min-height: 46px;
+  margin-inline: 2px;
+}
+.navIcon {
+  border-radius: 10px;
+  transition: transform .18s ease, background-color .18s ease;
+}
+.navItem:hover .navIcon { transform: rotate(-4deg) scale(1.06); }
+.welcome {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.welcome::after {
+  content: '';
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  left: -70px;
+  bottom: -120px;
+  background: var(--ln-primary);
+  opacity: .10;
+  filter: blur(24px);
+  z-index: -1;
+}
+.statusPill, .mutedPill, .stockLow {
+  border-radius: 999px;
+  padding-inline: 12px;
+}
+.tableWrap {
+  border: 1px solid var(--ln-border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--ln-surface) 88%, var(--ln-primary));
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ln-primary) 26%, transparent); border-radius: 99px; }
 ::-webkit-scrollbar-track { background: transparent; }
