@@ -53,7 +53,7 @@ export const openApiSpec = {
   },
 } as const;
 
-const DOCS_HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>LUNZERA API</title>
+export const DOCS_HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>LUNZERA API</title>
 <style>body{font-family:sans-serif;margin:24px;background:#111;color:#eee}pre{background:#1c1c22;padding:16px;border-radius:8px;overflow:auto}</style></head>
 <body><h1>LUNZERA API — OpenAPI</h1><p>المواصفة متاحة في <a href="/api/openapi.json">/api/openapi.json</a></p>
 <pre id="s"></pre><script>fetch('/api/openapi.json').then(r=>r.json()).then(j=>{document.getElementById('s').textContent=JSON.stringify(j,null,2)})</script>

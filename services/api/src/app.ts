@@ -42,11 +42,14 @@ import { config } from './config';
 import { pool } from './db';
 import { metricsMiddleware, metricsRouter } from './metrics';
 import { globalRateLimit } from './ratelimit.policy';
-import { openapiRouter } from './openapi';
+import { openApiSpec, DOCS_HTML } from './openapi';
 
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  // P4 OpenAPI registered FIRST (app-level) so no auth-enforcing router can shadow it.
+  app.get('/api/openapi.json', (_req, res) => res.json(openApiSpec));
+  app.get('/api/docs', (_req, res) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.send(DOCS_HTML); });
   app.use((req, res, next) => {
     const requestId = randomUUID();
     res.setHeader('X-Request-Id', requestId);
@@ -108,6 +111,8 @@ export function createApp() {
   app.use('/api', whatsappRoutes);
   app.use('/api', instagramRoutes);
   app.use('/api', designRoutes);
+  // Public infrastructure routers FIRST so no auth-enforcing router shadows them.
+  app.use('/api', metricsRouter);
   // V0.94 feature routers — registered BEFORE routers that enforce auth at
   // router level (commerce/delivery/chat/marketing/crm/admin/backup) so their
   // public endpoints + own per-route auth aren't shadowed with 401/403.
@@ -124,8 +129,6 @@ export function createApp() {
   app.use('/api', landingRoutes);
   app.use('/api', invoiceRoutes);
   app.use('/api', whatsappOrderRoutes);
-  app.use('/api', metricsRouter);
-  app.use('/api', openapiRouter);
   app.use('/api', commerceRoutes);
   app.use('/api', deliveryRoutes);
   app.use('/api', chatRoutes);
