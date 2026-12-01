@@ -128,7 +128,7 @@ class _OrderInvoicePageState extends State<OrderInvoicePage> {
       '&hellip;': '…',
     };
     entities.forEach((k, v) => s = s.replaceAll(k, v));
-    s = s.replaceAll(RegExp(r'&#(\d+);'), (m) {
+    s = s.replaceAllMapped(RegExp(r'&#(\d+);'), (m) {
       final code = int.tryParse(m.group(1) ?? '');
       return code != null && code >= 32 && code < 0x110000
           ? String.fromCharCode(code)

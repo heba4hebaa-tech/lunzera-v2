@@ -26,7 +26,7 @@ class OnlinePaymentPage extends StatefulWidget {
   State<OnlinePaymentPage> createState() => _OnlinePaymentPageState();
 }
 
-class _PaymentPhase { _(); static const creating='creating'; static const waiting='waiting'; static const paid='paid'; static const failed='failed'; static const timeout='timeout'; static const error='error'; }
+class _PaymentPhase { _PaymentPhase._(); static const creating='creating'; static const waiting='waiting'; static const paid='paid'; static const failed='failed'; static const timeout='timeout'; static const error='error'; }
 
 class _OnlinePaymentPageState extends State<OnlinePaymentPage> {
   String _phase = _PaymentPhase.creating;
@@ -268,7 +268,7 @@ class _OnlinePaymentPageState extends State<OnlinePaymentPage> {
                 ),
               _PaymentPhase.failed => _statusBlock(
                   scheme,
-                  icon: Icons.cancel_outline,
+                  icon: Icons.cancel,
                   color: scheme.error,
                   title: 'فشلت عملية الدفع',
                   body: _message ?? 'حاولي مرة أخرى أو اختاري الدفع عند الاستلام.',

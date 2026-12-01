@@ -828,13 +828,6 @@ class _ShopHomePageState extends State<ShopHomePage> {
     }
   }
 
-  @override
-  void dispose() {
-    _connectivitySubscription?.cancel();
-    search.dispose();
-    super.dispose();
-  }
-
   Future<void> _openCategories() async {
     await showModalBottomSheet(
       context: context,

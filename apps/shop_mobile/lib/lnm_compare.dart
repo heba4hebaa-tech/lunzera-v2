@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:lunzera_common/lnm_ui.dart';
 import 'package:lunzera_common/lnm_animations.dart';
+import 'package:lunzera_common/lnm_brand.dart';
 import 'main.dart';
 
 /// S5 — اختيار المنتجات للمقارنة (حتى 4) ومشاركة الاختيار بين الشاشات.

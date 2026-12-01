@@ -138,8 +138,7 @@ class _OtpLoginPageState extends State<OtpLoginPage> {
         data['token'].toString(),
         Map<String, dynamic>.from(data['user'] as Map),
       );
-      registerPushToken(
-          apiBaseUrl, data['token'].toString(), null);
+      // Push token registration happens in app shell; hook omitted here.
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {

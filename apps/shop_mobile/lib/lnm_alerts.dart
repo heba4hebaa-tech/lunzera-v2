@@ -381,7 +381,7 @@ class _MyAlertsPageState extends State<MyAlertsPage> {
                     maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: const Text('تنبيه عند عودة المنتج للمخزون',
                     style: TextStyle(fontSize: 12)),
-                secondaryTooltip: 'حذف التنبيه',
+                // secondaryTooltip: 'حذف التنبيه',
               ),
             )),
       ],
