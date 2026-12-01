@@ -2952,6 +2952,17 @@ class AccountPage extends StatelessWidget {
       child: Scaffold(
           appBar: AppBar(title: const Text('حسابي')),
           body: ListView(padding: const EdgeInsets.all(18), children: [
+            if (CustomerSession.token != null && CustomerSession.token!.isNotEmpty)
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.notifications_active_outlined),
+                  title: const Text('تنبيهاتي (S4)'),
+                  subtitle: const Text('تنبيهات السعر وعودة المخزون'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => MyAlertsPage(apiBaseUrl: apiBaseUrl, token: CustomerSession.token ?? ''))),
+                ),
+              ),
             Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(

@@ -1,8 +1,10 @@
 # LUNZERA — مشروع التجارة وإدارة التوصيل
 
-**الإصدار الحالي: V0.92.0**
+**الإصدار الحالي: V0.94.0**
 
-الإصدار الحالي V0.92.0 يضيف حزمة تشغيل إنتاجي أولية للوحة الإدارة وAPI وقاعدة PostgreSQL خلف HTTPS باستخدام Docker Compose وCaddy. راجع `deploy/PRODUCTION_SETUP_AR.md` قبل أي نشر.
+الإصدار V0.94 ينفّذ جميع الاقتراحات (S/A/D/W/B/P/U/M). راجع docs/V0.94_RELEASE_AR.md وdocs/V0.94_API_CONTRACT_AR.md.
+
+الإصدار الحالي V0.94.0 يضيف حزمة تشغيل إنتاجي أولية للوحة الإدارة وAPI وقاعدة PostgreSQL خلف HTTPS باستخدام Docker Compose وCaddy. راجع `deploy/PRODUCTION_SETUP_AR.md` قبل أي نشر.
 
 راجع `docs/V0.83_RELEASE_AR.md` و`docs/V0.81_RELEASE_AR.md` و`docs/PROJECT_AUDIT_AR.md` للتفاصيل وحدود التحقق.
 
