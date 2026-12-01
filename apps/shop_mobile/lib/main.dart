@@ -1,4 +1,4 @@
-import 'package:lunzera_common/lnm_brand.dart';
+﻿import 'package:lunzera_common/lnm_brand.dart';
 import 'package:lunzera_common/lnm_launcher_icon.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -6379,6 +6379,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final coupon = TextEditingController();
   final notes = TextEditingController();
   String deliveryWindow = 'asap';
+  bool _payOnline = false; // V0.94 S1: online payment option
   bool busy = true, submitting = false;
   String? error;
   final checkoutRequestKey = createCheckoutRequestKey();
@@ -6563,7 +6564,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       }
       final checkoutPayload = {
         'addressId': addressId,
-        'paymentMethod': 'cash_on_delivery',
+        'paymentMethod': _payOnline ? 'online' : 'cash_on_delivery',
         'notes': notes.text.trim().isEmpty ? null : notes.text.trim(),
         'couponCode': coupon.text.trim().isEmpty ? null : coupon.text.trim(),
         'deliveryWindow': deliveryWindow,
@@ -6585,9 +6586,23 @@ class _CheckoutPageState extends State<CheckoutPage> {
       }
       final order = Map<String, dynamic>.from(data['order'] as Map);
       await LocalCart.clear();
-      if (mounted)
-        Navigator.pushReplacement(context,
-            MaterialPageRoute(builder: (_) => OrderSuccessPage(order: order)));
+      if (!mounted) return;
+      // V0.94 S1: online payment flow after order creation.
+      if (_payOnline && order['id'] != null) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => OnlinePaymentPage(
+              orderId: order['id'].toString(),
+              apiBaseUrl: apiBaseUrl,
+              token: CustomerSession.token ?? '',
+            ),
+          ),
+        );
+        return;
+      }
+      Navigator.pushReplacement(context,
+          MaterialPageRoute(builder: (_) => OrderSuccessPage(order: order)));
     } catch (e) {
       if (mounted)
         setState(() => error = e.toString().replaceFirst('Exception: ', ''));
@@ -6721,6 +6736,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                   ],
                                   onChanged: (v) => setState(
                                       () => deliveryWindow = v ?? 'asap'),
+                                ),
+                                SwitchListTile(
+                                  title: const Text('دفع إلكتروني (S1)'),
+                                  value: _payOnline,
+                                  onChanged: (v) => setState(() => _payOnline = v),
                                 ),
                                 const SizedBox(height: 16),
                                 const Row(children: [
