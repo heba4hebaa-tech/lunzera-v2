@@ -1,11 +1,10 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'package:lunzera_common/lnm_brand.dart';
 import 'package:lunzera_common/lnm_launcher_icon.dart';
 
 import 'package:flutter/material.dart';
 import 'lnm_mfa.dart';
-import 'lnm_v094_admin.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -460,7 +459,7 @@ class _AdminShellState extends State<AdminShell> {
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
     extendBody: true,
-    appBar: _index == 0 ? null : AppBar(title: Text(['لوحة التحكم', 'الطلبات', 'المخزون', 'المنتجات', 'التصنيفات', 'العملاء', 'الموظفون', 'المسنجر'][_index]), backgroundColor: Theme.of(context).scaffoldBackgroundColor, surfaceTintColor: Colors.transparent, actions: [IconButton(tooltip:'V0.94',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>V094HubPage(api:widget.api,token:widget.token))),icon:const Icon(Icons.auto_awesome)),LnmNotificationsButton(apiBaseUrl: apiBaseUrl, token: widget.token, color: Theme.of(context).colorScheme.onSurface), IconButton(tooltip:'الوضع الليلي',onPressed:()=>AppThemePrefs.toggle(),icon:const Icon(Icons.brightness_4)), IconButton(tooltip: 'كلمة المرور', onPressed: _changePassword, icon: const Icon(Icons.lock_outline)), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
+    appBar: _index == 0 ? null : AppBar(title: Text(['لوحة التحكم', 'الطلبات', 'المخزون', 'المنتجات', 'التصنيفات', 'العملاء', 'الموظفون', 'المسنجر'][_index]), backgroundColor: Theme.of(context).scaffoldBackgroundColor, surfaceTintColor: Colors.transparent, actions: [LnmNotificationsButton(apiBaseUrl: apiBaseUrl, token: widget.token, color: Theme.of(context).colorScheme.onSurface), IconButton(tooltip:'الوضع الليلي',onPressed:()=>AppThemePrefs.toggle(),icon:const Icon(Icons.brightness_4)), IconButton(tooltip: 'كلمة المرور', onPressed: _changePassword, icon: const Icon(Icons.lock_outline)), IconButton(tooltip: 'تسجيل الخروج', onPressed: widget.onLogout, icon: const Icon(Icons.logout))]),
     body: _index == 0 ? SafeArea(bottom: false, child: DashboardPage(api: widget.api, token: widget.token, userName: widget.userName, onUnauthorized: _handleUnauthorized)) : _index == 1 ? OrdersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 2 ? InventoryPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 3 ? ProductsPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 4 ? CategoriesPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 5 ? CustomersPage(api: widget.api, token: widget.token, onUnauthorized: _handleUnauthorized) : _index == 6 ? StaffPage(api: widget.api, token: widget.token, userType: widget.userType, onUnauthorized: _handleUnauthorized) : MetaInboxPage(api: widget.api, token: widget.token),
     bottomNavigationBar: SafeArea(top: false, minimum: const EdgeInsets.only(bottom: 8), child: _pulseNav(context)),
   ));

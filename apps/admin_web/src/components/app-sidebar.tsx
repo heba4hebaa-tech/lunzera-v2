@@ -1,108 +1,116 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import NavIcon from './nav-icon';
-import { navGroups } from '../lib/nav';
-import { useI18n } from '../lib/i18n';
-import { api, listOf } from '../lib/api';
 
-/** شارة عدد الموافقات المعلّقة في القائمة الجانبية (W6). */
-function ApprovalsBadge({ active }: { active: boolean }) {
-  const [count, setCount] = useState(0);
-  const pathname = usePathname() || '/';
+type Item = { href: string; label: string; glyph: string };
+type Group = { title: string; items: Item[] };
 
-  useEffect(() => {
-    let alive = true;
-    const token = (() => { try { return sessionStorage.getItem('lunzera-admin-token') ?? ''; } catch { return ''; } })();
-    if (!token) return;
-    api<{ total?: number }>(`/admin/approvals?status=pending&limit=50`, { token })
-      .then((d) => {
-        if (!alive) return;
-        const rows = listOf<any>(d, 'approvals', 'requests', 'items');
-        setCount(rows.length || Number(d.total) || 0);
-      })
-      .catch(() => { if (alive) setCount(0); });
-    return () => { alive = false; };
-  }, [pathname]);
-
-  if (!count) return null;
-  return (
-    <span className={active ? 'navBadge on' : 'navBadge'} aria-label={`${count} موافقة معلّقة`}>
-      {count > 99 ? '99+' : count}
-    </span>
-  );
-}
-
-/** مبدّل اللغة في أعلى الشريط الجانبي (W8) — محفوظ في localStorage. */
-function LangToggle() {
-  const { lang, toggle } = useI18n();
-  return (
-    <button
-      className="langToggle"
-      onClick={toggle}
-      aria-label="تغيير اللغة / Change language"
-      title="تغيير اللغة / Change language"
-      dir="ltr"
-    >
-      {lang === 'ar' ? 'EN' : 'ع'}
-    </button>
-  );
-}
+const groups: Group[] = [
+  {
+    title: 'العمليات',
+    items: [
+      { href: '/', label: 'لوحة التحكم', glyph: '⌂' },
+      { href: '/orders', label: 'الطلبات', glyph: '▤' },
+      { href: '/staff', label: 'الموظفون والمندوبون', glyph: '♧' },
+      { href: '/stores', label: 'الفروع والمتاجر', glyph: '▧' },
+      { href: '/reports', label: 'التقارير', glyph: '◷' },
+    ],
+  },
+  {
+    title: 'المبيعات',
+    items: [
+      { href: '/crm', label: 'العملاء CRM', glyph: '♙' },
+      { href: '/offers', label: 'العروض المحدودة', glyph: '★' },
+      { href: '/marketing', label: 'التسويق والحملات', glyph: '♬' },
+      { href: '/returns', label: 'المرتجعات', glyph: '↩' },
+    ],
+  },
+  {
+    title: 'الكتالوج',
+    items: [
+      { href: '/products', label: 'المنتجات', glyph: '◇' },
+      { href: '/catalog', label: 'التصنيفات والكوبونات', glyph: '✧' },
+      { href: '/colors', label: 'الألوان الجاهزة', glyph: '♥' },
+      { href: '/media', label: 'مكتبة الوسائط', glyph: '▧' },
+    ],
+  },
+  {
+    title: 'التواصل',
+    items: [
+      { href: '/social/inbox', label: 'الصندوق الموحد', glyph: '✉' },
+      { href: '/social/center', label: 'مركز السوشيال ميديا', glyph: '◎' },
+      { href: '/assistant', label: 'مساعد الذكاء الاصطناعي', glyph: '✧' },
+    ],
+  },
+  {
+    title: 'التجربة',
+    items: [
+      { href: '/appearance', label: 'إعدادات المظهر', glyph: '✦' },
+      { href: '/banners', label: 'البانرات والإعلانات', glyph: '▣' },
+      { href: '/reviews', label: 'المراجعات', glyph: '★' },
+      { href: '/abandoned', label: 'السلات المهجورة', glyph: '『' },
+      { href: '/price-alerts', label: 'تنبيهات الأسعار', glyph: '◷' },
+      { href: '/notifications', label: 'الإشعارات', glyph: '✉' },
+    ],
+  },
+  {
+    title: 'النظام',
+    items: [
+      { href: '/settings', label: 'الإعدادات', glyph: '⚙' },
+      { href: '/roles', label: 'الأدوار والصلاحيات', glyph: '▣' },
+      { href: '/support', label: 'تذاكر الدعم', glyph: '☎' },
+      { href: '/health', label: 'صحة النظام', glyph: '◷' },
+      { href: '/backups', label: 'النسخ الاحتياطي', glyph: '▤' },
+      { href: '/audit', label: 'سجل التدقيق', glyph: '☰' },
+    ],
+  },
+];
 
 export default function AppSidebar() {
   const pathname = usePathname() || '/';
-  const { t } = useI18n();
-
   return (
     <aside className="sidebar">
       <div className="sideBrand">
         <div className="logoMark" id="brandLogo">L<span>✦</span>NZERA</div>
         <div className="sideBrandMeta">
           <div className="sideCaption">ADMIN CONSOLE</div>
-          <div className="sideLive"><i /> {t('side.live')}</div>
+          <div className="sideLive"><i /> متصل · مباشر</div>
         </div>
-        <LangToggle />
       </div>
 
       <nav>
-        {groupsFor(pathname, t)}
+        {groups.map((g) => (
+          <div key={g.title} className="navSection">
+            <div className="navGroup">{g.title}</div>
+            {g.items.map((it) => {
+              const active = it.href === '/' ? pathname === '/' : pathname === it.href || pathname.startsWith(it.href + '/');
+              return (
+                <Link key={it.href} href={it.href} className={active ? 'navItem active' : 'navItem'}>
+                  <span className="navIcon"><NavIcon glyph={it.glyph} /></span>
+                  <span className="navLabel">{it.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <div className="sideFoot">
-        <div className="cpHint"><kbd>Ctrl</kbd><kbd>K</kbd> {t('side.searchHint')}</div>
         <div className="sideFootUser">
           <span className="sideAvatar">L</span>
           <div className="sideFootText">
-            <b>{t('side.team')}</b>
-            <small>{t('side.console')}</small>
+            <b>فريق LUNZERA</b>
+            <small>لوحة الإدارة · LYD</small>
           </div>
           <span className="sideFootDot" />
         </div>
         <div className="sideFootMeta">
-          <span>{t('side.version')}</span>
-          <a href="/settings">{t('side.settings')}</a>
+          <span>الإصدار 2.0</span>
+          <a href="/settings">الإعدادات</a>
         </div>
       </div>
     </aside>
   );
-
-  function groupsFor(path: string, translate: (k: string) => string) {
-    return navGroups.map((g) => (
-      <div key={g.titleKey} className="navSection">
-        <div className="navGroup">{translate(g.titleKey)}</div>
-        {g.items.map((it) => {
-          const active = it.href === '/' ? path === '/' : path === it.href || path.startsWith(it.href + '/');
-          return (
-            <Link key={it.href} href={it.href} className={active ? 'navItem active' : 'navItem'} aria-current={active ? 'page' : undefined}>
-              <span className="navIcon" aria-hidden="true"><NavIcon glyph={it.glyph} /></span>
-              <span className="navLabel">{translate(it.labelKey)}</span>
-              {it.href === '/approvals' ? <ApprovalsBadge active={active} /> : null}
-            </Link>
-          );
-        })}
-      </div>
-    ));
-  }
 }

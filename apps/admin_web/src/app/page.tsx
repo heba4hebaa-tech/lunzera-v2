@@ -1,12 +1,10 @@
 'use client';
 
 import { lnmPrompt } from '../components/dialogs';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAdminToken } from './admin-token';
 import NavIcon from '../components/nav-icon';
 import AppSidebar from '../components/app-sidebar';
-import { LoadingState, EmptyState } from '../components/states';
-import { useI18n } from '../lib/i18n';
 
 type Tab = 'dashboard' | 'orders' | 'customers' | 'inventory' | 'staff';
 const API = process.env.NEXT_PUBLIC_LUNZERA_API_URL || (process.env.NODE_ENV === 'production' ? 'https://lunzera-api-v2.onrender.com/api' : 'http://localhost:4000/api');
@@ -40,47 +38,6 @@ const quickLinks = [
   { href: '/support', label: 'الدعم', hint: 'تذاكر مفتوحة', glyph: '☎' },
 ];
 
-/* ————— تخصيص اللوحة (W1) —————
-   إظهار/إخفاء وترتيب الأقسام وبطاقات المؤشرات، محفوظة في
-   localStorage['lunzera_dash_widgets']. */
-const WIDGET_KEY = 'lunzera_dash_widgets';
-const SECTION_IDS = ['hero', 'kpis', 'sales', 'quick', 'recent'];
-const KPI_IDS = ['total', 'pending', 'customers', 'products', 'monthRevenue', 'deliveredRevenue', 'today', 'lowStock'];
-const SECTION_KEYS: Record<string, string> = {
-  hero: 'dash.secHero', kpis: 'dash.secKpis', sales: 'dash.secSales', quick: 'dash.secQuick', recent: 'dash.secRecent',
-};
-const KPI_KEYS: Record<string, string> = {
-  total: 'kpi.totalOrders', pending: 'kpi.pendingOrders', customers: 'kpi.customers', products: 'kpi.activeProducts',
-  monthRevenue: 'kpi.monthRevenue', deliveredRevenue: 'kpi.deliveredRevenue', today: 'kpi.todayOrders', lowStock: 'kpi.lowStock',
-};
-type WidgetPref = { sections: string[]; hiddenSections: string[]; kpis: string[]; hiddenKpis: string[] };
-const defaultPref = (): WidgetPref => ({ sections: [...SECTION_IDS], hiddenSections: [], kpis: [...KPI_IDS], hiddenKpis: [] });
-
-function loadPref(): WidgetPref {
-  try {
-    const raw = localStorage.getItem(WIDGET_KEY);
-    if (!raw) return defaultPref();
-    const p = JSON.parse(raw) || {};
-    const base = defaultPref();
-    return {
-      sections: Array.isArray(p.sections) ? p.sections.filter((x: string) => SECTION_IDS.includes(x)) : base.sections,
-      hiddenSections: Array.isArray(p.hiddenSections) ? p.hiddenSections.filter((x: string) => SECTION_IDS.includes(x)) : [],
-      kpis: Array.isArray(p.kpis) ? p.kpis.filter((x: string) => KPI_IDS.includes(x)) : base.kpis,
-      hiddenKpis: Array.isArray(p.hiddenKpis) ? p.hiddenKpis.filter((x: string) => KPI_IDS.includes(x)) : [],
-    };
-  } catch {
-    return defaultPref();
-  }
-}
-
-function moveBy(arr: string[], index: number, dir: number): string[] {
-  const j = index + dir;
-  if (j < 0 || j >= arr.length) return arr;
-  const next = [...arr];
-  [next[index], next[j]] = [next[j], next[index]];
-  return next;
-}
-
 export default function Home() {
   const [token, setToken] = useAdminToken();
   const [identifier, setIdentifier] = useState('');
@@ -99,19 +56,6 @@ export default function Home() {
   const [staff, setStaff] = useState<any[]>([]);
   const [query, setQuery] = useState('');
   const [showFilter, setShowFilter] = useState(false);
-  const { t } = useI18n();
-  const [pref, setPref] = useState<WidgetPref>(defaultPref);
-  const [customize, setCustomize] = useState(false);
-
-  useEffect(() => { setPref(loadPref()); }, []);
-  const savePref = (p: WidgetPref) => {
-    setPref(p);
-    try { localStorage.setItem(WIDGET_KEY, JSON.stringify(p)); } catch { /* ignore */ }
-  };
-  const toggleSection = (id: string) => savePref({ ...pref, hiddenSections: pref.hiddenSections.includes(id) ? pref.hiddenSections.filter((x) => x !== id) : [...pref.hiddenSections, id] });
-  const toggleKpi = (id: string) => savePref({ ...pref, hiddenKpis: pref.hiddenKpis.includes(id) ? pref.hiddenKpis.filter((x) => x !== id) : [...pref.hiddenKpis, id] });
-  const moveSection = (i: number, d: number) => savePref({ ...pref, sections: moveBy(pref.sections, i, d) });
-  const moveKpi = (i: number, d: number) => savePref({ ...pref, kpis: moveBy(pref.kpis, i, d) });
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     const response = await fetch(`${API}${path}`, {
@@ -231,124 +175,7 @@ export default function Home() {
   }
 
   const money = (v: number) => `${Number(v || 0).toFixed(0)} د.ل`;
-  const currentTab = tabs.find((t2) => t2.id === tab) || tabs[0];
-
-  /* ————— بناء كتل اللوحة حسب التخصيص (W1) ————— */
-  const kpiById: Record<string, { id: string; icon: string; label: string; meta: string; tone: string; value: any }> = {
-    total: { id: 'total', icon: '▤', label: t('kpi.totalOrders'), meta: 'منذ بداية التشغيل', tone: 'primary', value: format(dashboard?.orders?.total) },
-    pending: { id: 'pending', icon: '◷', label: t('kpi.pendingOrders'), meta: 'تحتاج تأكيداً', tone: 'warning', value: format(dashboard?.orders?.pending) },
-    customers: { id: 'customers', icon: '♙', label: t('kpi.customers'), meta: 'حساب مسجّل', tone: 'success', value: format(dashboard?.customers) },
-    products: { id: 'products', icon: '◇', label: t('kpi.activeProducts'), meta: 'معروضة في المتجر', tone: 'primary', value: format(dashboard?.activeProducts) },
-    monthRevenue: { id: 'monthRevenue', icon: '✦', label: t('kpi.monthRevenue'), meta: 'قيمة الطلبات', tone: 'success', value: money(dashboard?.sales?.monthOrderValueLyd) },
-    deliveredRevenue: { id: 'deliveredRevenue', icon: '✓', label: t('kpi.deliveredRevenue'), meta: 'مكتمل', tone: 'success', value: money(dashboard?.sales?.deliveredRevenueLyd) },
-    today: { id: 'today', icon: '▦', label: t('kpi.todayOrders'), meta: 'محدّثة الآن', tone: 'primary', value: format(dashboard?.sales?.todayOrders) },
-    lowStock: { id: 'lowStock', icon: '!', label: t('kpi.lowStock'), meta: 'راجعي قبل النشر', tone: 'danger', value: format(dashboard?.lowStockVariants) },
-  };
-  const visibleKpis = pref.kpis.filter((id) => !pref.hiddenKpis.includes(id)).map((id) => kpiById[id]).filter(Boolean);
-  const visibleSections = pref.sections.filter((id) => !pref.hiddenSections.includes(id));
-
-  function renderSection(id: string) {
-    if (id === 'hero') {
-      return (
-        <section className="heroPulse" key="hero">
-          <div className="heroGlow" />
-          <div className="heroCopy">
-            <span className="heroKicker"><i /> لوحة تشغيل حيّة</span>
-            <h2>صباحك تشغيل، فريق LUNZERA</h2>
-            <p>أرقام اليوم جاهزة. ابدأي بالطلبات الجديدة ثم راجعي المخزون قبل عرضه في المتجر.</p>
-            <div className="heroActions">
-              <button className="primaryButton" onClick={() => setTab('orders')}>مراجعة الطلبات</button>
-              <a className="softButton light" href="/appearance">استوديو المظهر</a>
-            </div>
-          </div>
-          <div className="heroMini">
-            <div className="heroMiniCard">
-              <span>طلبات اليوم</span>
-              <b>{format(dashboard?.sales?.todayOrders)}</b>
-              <small>قيد الانتظار {format(dashboard?.orders?.pending)}</small>
-            </div>
-            <div className="heroMiniCard">
-              <span>إيراد الشهر</span>
-              <b>{money(dashboard?.sales?.monthOrderValueLyd)}</b>
-              <small>المسلَّم {money(dashboard?.sales?.deliveredRevenueLyd)}</small>
-            </div>
-          </div>
-        </section>
-      );
-    }
-    if (id === 'kpis') {
-      return (
-        <section className="kpiGrid" key="kpis">
-          {visibleKpis.map((k) => <Stat key={k.id} icon={k.icon} label={k.label} value={k.value} meta={k.meta} tone={k.tone} />)}
-        </section>
-      );
-    }
-    if (id === 'sales') {
-      return (
-        <div className="contentCard chartCard" key="sales">
-          <div className="sectionHead">
-            <div><h3>نشاط المبيعات</h3><p>آخر 7 أيام · قيمة الطلبات اليومية</p></div>
-            <span className="softPill">أعلى يوم {maxSales(dashboard?.salesSeries)} د.ل</span>
-          </div>
-          <div className="barsPulse">
-            {(dashboard?.salesSeries || []).map((row: any, i: number) => (
-              <div key={i} className="barWrap" title={`${row.day || ''} — ${row.revenue || 0} د.ل`}>
-                <div className="barValue">{Number(row.revenue) > 0 ? short(Number(row.revenue)) : ''}</div>
-                <div className="barTrack"><div className="barFill" style={{ height: `${barHeight(row.revenue, dashboard?.salesSeries)}%` }} /></div>
-                <div className="barLabel">{String(row.day || '').slice(5)}</div>
-              </div>
-            ))}
-            {(!dashboard?.salesSeries || !dashboard.salesSeries.length) && <EmptyState />}
-          </div>
-        </div>
-      );
-    }
-    if (id === 'quick') {
-      return (
-        <aside className="contentCard quickCard" key="quick">
-          <div className="sectionHead"><div><h3>وصول سريع</h3><p>أكثر الشاشات استخداماً</p></div></div>
-          <div className="quickGrid">
-            {quickLinks.map((q) => (
-              <a key={q.href} className="quickTile" href={q.href}>
-                <span className="quickIcon"><NavIcon glyph={q.glyph} /></span>
-                <span className="quickText"><b>{q.label}</b><small>{q.hint}</small></span>
-                <span className="quickArrow">←</span>
-              </a>
-            ))}
-          </div>
-        </aside>
-      );
-    }
-    if (id === 'recent') {
-      return (
-        <section className="contentCard recentCard" key="recent">
-          <div className="sectionHead">
-            <div><h3>أحدث الطلبات</h3><p>آخر الطلبات المسجلة في المتجر</p></div>
-            <button className="softButton" onClick={() => setTab('orders')}>كل الطلبات ←</button>
-          </div>
-          <OrdersTable orders={dashboard?.recentOrders || []} money={money} onStatus={changeStatus} />
-        </section>
-      );
-    }
-    return null;
-  }
-
-  function renderSections(): ReactNode[] {
-    const out: ReactNode[] = [];
-    const done = new Set<string>();
-    for (const id of visibleSections) {
-      if (done.has(id)) continue;
-      if ((id === 'sales' || id === 'quick') && visibleSections.includes('sales') && visibleSections.includes('quick')) {
-        out.push(<section className="dashTwo" key="dashTwo">{renderSection('sales')}{renderSection('quick')}</section>);
-        done.add('sales');
-        done.add('quick');
-        continue;
-      }
-      out.push(renderSection(id));
-      done.add(id);
-    }
-    return out;
-  }
+  const currentTab = tabs.find((t) => t.id === tab) || tabs[0];
 
   if (!connected) {
     return (
@@ -426,16 +253,6 @@ export default function Home() {
           <div className="topActions">
             <span className="livePill"><i /> متصل</span>
             <button className="softButton" onClick={load} disabled={busy}>{busy ? 'جارٍ…' : '↻ تحديث'}</button>
-            {tab === 'dashboard' && (
-              <button
-                className={customize ? 'softButton on' : 'softButton'}
-                onClick={() => setCustomize((v) => !v)}
-                aria-expanded={customize}
-                aria-controls="dashWidgetPanel"
-              >
-                {customize ? t('common.close') : t('dash.customize')}
-              </button>
-            )}
             <button className="softButton" onClick={() => { setToken(''); setConnected(false); setDashboard(null); }}>خروج</button>
           </div>
         </header>

@@ -1,8 +1,7 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from './db';
 import { requireAuth, requireAdmin } from './auth';
-import { cacheGet, cacheSet, cacheInvalidate } from './cache';
 
 const router = Router();
 
@@ -71,9 +70,6 @@ router.get('/products', async (req, res, next) => {
       categoryId: z.string().uuid().optional(),
       minPrice: z.coerce.number().min(0).optional(),
       maxPrice: z.coerce.number().min(0).optional(),
-      minRating: z.coerce.number().min(0).max(5).optional(),
-      inStock: z.enum(['true','false']).optional(),
-      sort: z.enum(['newest','price_asc','price_desc','rating']).optional(),
       page: z.coerce.number().int().min(1).default(1),
       limit: z.coerce.number().int().min(1).max(60).default(20),
       includeInactive: z.enum(['true','false']).optional(),
@@ -81,7 +77,7 @@ router.get('/products', async (req, res, next) => {
     }).safeParse(req.query);
     if (!parsed.success) return res.status(400).json({ success: false, message: 'معايير البحث غير صحيحة.' });
 
-    const { q, categoryId, minPrice, maxPrice, minRating, inStock, sort, page, limit, includeInactive, storeId } = parsed.data;
+    const { q, categoryId, minPrice, maxPrice, page, limit, includeInactive, storeId } = parsed.data;
     const adminView = includeInactive === 'true' && req.header('authorization');
     if (adminView) {
       // Admin-only view is re-authorized below by checking the bearer token.
@@ -91,26 +87,13 @@ router.get('/products', async (req, res, next) => {
     return await runProductQuery(false);
 
     async function runProductQuery(showInactive: boolean) {
-      // P3: cache the plain first page (no filters, no admin view); short TTL + bust on admin writes.
-      const cacheable = !showInactive && !q && !categoryId && !storeId && minPrice === undefined && maxPrice === undefined
-        && minRating === undefined && inStock === undefined && page === 1;
-      const cacheKey = `products:list:${limit}:${sort || 'newest'}`;
-      if (cacheable) {
-        const cached = await cacheGet<unknown>(cacheKey);
-        if (cached) return res.json(cached);
-      }
       const values: any[] = [];
       const where: string[] = [];
       if (!showInactive) where.push('p.is_active = TRUE');
       if (q) {
-        // P2 + S10: full-text search (simple config, FTS) with ILIKE fallback.
-        const fts = values.length + 1;
-        values.push(q);
         values.push(`%${q}%`);
-        where.push(`(p.search_vector @@ websearch_to_tsquery('simple', $${fts}) OR p.name_ar ILIKE $${fts + 1} OR p.name_en ILIKE $${fts + 1} OR p.sku ILIKE $${fts + 1})`);
+        where.push(`(p.name_ar ILIKE $${values.length} OR p.name_en ILIKE $${values.length} OR p.sku ILIKE $${values.length})`);
       }
-      if (minRating !== undefined) { where.push(`COALESCE((SELECT AVG(pr.rating)::numeric FROM product_reviews pr WHERE pr.product_id=p.id AND pr.is_approved=TRUE),0) >= ${Number(minRating)}`); }
-      if (inStock === 'true') { where.push(`(NOT EXISTS (SELECT 1 FROM product_variants pv2 WHERE pv2.product_id=p.id) OR EXISTS (SELECT 1 FROM product_variants pv3 WHERE pv3.product_id=p.id AND pv3.is_active=TRUE AND pv3.stock_quantity>0))`); }
       if (categoryId) { values.push(categoryId); where.push(`p.category_id = ${values.length}`); }
       if (storeId) { values.push(storeId); where.push(`(p.store_id = $${values.length} OR p.store_id IS NULL)`); }
       if (minPrice !== undefined) { values.push(minPrice); where.push(`p.price_lyd >= $${values.length}`); }
@@ -120,13 +103,9 @@ router.get('/products', async (req, res, next) => {
       const total = count.rows[0].total as number;
       const offset = (page - 1) * limit;
       const pageValues = [...values, limit, offset];
-      const orderBy = sort === 'price_asc' ? 'p.price_lyd ASC'
-        : sort === 'price_desc' ? 'p.price_lyd DESC'
-        : sort === 'rating' ? 'COALESCE((SELECT AVG(pr.rating)::numeric FROM product_reviews pr WHERE pr.product_id=p.id AND pr.is_approved=TRUE),0) DESC'
-        : 'p.created_at DESC';
       const result = await pool.query(
         `${productSelect} ${clause}
-         GROUP BY p.id ORDER BY ${orderBy}
+         GROUP BY p.id ORDER BY p.created_at DESC
          LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
         pageValues
       );
@@ -145,9 +124,9 @@ router.get('/products', async (req, res, next) => {
         }
       }
       const products = result.rows.map((r: any) => ({ ...mapProduct(r), colors: colorMap.get(r.id) || [] }));
-      const payload = { success: true, products, pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
-      if (cacheable) await cacheSet(cacheKey, payload, 30_000);
-      return res.json(payload);
+      return res.json({ success: true, products, pagination: {
+        page, limit, total, pages: Math.ceil(total / limit)
+      }});
     }
   } catch (error) { next(error); }
 });
@@ -202,7 +181,6 @@ router.get('/products/:id/available-variants', async (req, res, next) => {
 });
 
 router.post('/products', requireAuth, requireAdmin, async (req, res, next) => {
-  void cacheInvalidate('products:');
   const parsed = productSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, message: 'بيانات المنتج غير صحيحة.', errors: parsed.error.flatten() });
   const client = await pool.connect();
@@ -231,7 +209,6 @@ router.post('/products', requireAuth, requireAdmin, async (req, res, next) => {
 });
 
 router.put('/products/:id', requireAuth, requireAdmin, async (req, res, next) => {
-  void cacheInvalidate('products:');
   const id = z.string().uuid().safeParse(req.params.id);
   const parsed = productSchema.safeParse(req.body);
   if (!id.success || !parsed.success) return res.status(400).json({ success: false, message: 'بيانات المنتج غير صحيحة.' });
@@ -264,7 +241,6 @@ router.put('/products/:id', requireAuth, requireAdmin, async (req, res, next) =>
 });
 
 router.delete('/products/:id', requireAuth, requireAdmin, async (req, res, next) => {
-  void cacheInvalidate('products:');
   try {
     const id = z.string().uuid().safeParse(req.params.id);
     if (!id.success) return res.status(400).json({ success: false, message: 'معرف المنتج غير صحيح.' });
@@ -365,7 +341,6 @@ router.get('/products/:id/variants', requireAuth, requireAdmin, async (req, res,
 });
 
 router.post('/products/:id/variants', requireAuth, requireAdmin, async (req, res, next) => {
-  void cacheInvalidate('products:');
   const id=z.string().uuid().safeParse(req.params.id), parsed=variantSchema.safeParse(req.body);
   if(!id.success || !parsed.success) return res.status(400).json({success:false,message:'بيانات المتغير غير صحيحة.'});
   try {
@@ -396,7 +371,6 @@ router.post('/products/:id/variants', requireAuth, requireAdmin, async (req, res
 });
 
 router.put('/products/:id/variants/:variantId', requireAuth, requireAdmin, async (req, res, next) => {
-  void cacheInvalidate('products:');
   const id=z.string().uuid().safeParse(req.params.id), variantId=z.string().uuid().safeParse(req.params.variantId), parsed=variantSchema.safeParse(req.body);
   if(!id.success || !variantId.success || !parsed.success) return res.status(400).json({success:false,message:'بيانات المتغير غير صحيحة.'});
   const v=parsed.data;
@@ -415,7 +389,6 @@ router.put('/products/:id/variants/:variantId', requireAuth, requireAdmin, async
 });
 
 router.delete('/products/:id/variants/:variantId', requireAuth, requireAdmin, async (req, res, next) => {
-  void cacheInvalidate('products:');
   const id=z.string().uuid().safeParse(req.params.id), variantId=z.string().uuid().safeParse(req.params.variantId);
   if(!id.success || !variantId.success) return res.status(400).json({success:false,message:'معرف المتغير غير صحيح.'});
   try {
@@ -426,7 +399,6 @@ router.delete('/products/:id/variants/:variantId', requireAuth, requireAdmin, as
 });
 
 router.post('/products/:id/variants/:variantId/stock', requireAuth, requireAdmin, async (req, res, next) => {
-  void cacheInvalidate('products:');
   const id=z.string().uuid().safeParse(req.params.id), variantId=z.string().uuid().safeParse(req.params.variantId);
   const parsed=z.object({quantity:z.number().finite().min(0).max(100000000),reason:z.string().trim().min(2).max(240)}).safeParse(req.body);
   if(!id.success || !variantId.success || !parsed.success) return res.status(400).json({success:false,message:'بيانات تعديل المخزون غير صحيحة.'});

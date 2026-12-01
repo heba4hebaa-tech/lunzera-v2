@@ -1,4 +1,4 @@
-﻿import 'package:lunzera_common/lnm_brand.dart';
+import 'package:lunzera_common/lnm_brand.dart';
 import 'package:lunzera_common/lnm_launcher_icon.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -38,16 +38,6 @@ import 'lnm_reset_password.dart';
 import 'lnm_loyalty.dart';
 import 'lnm_returns.dart';
 import 'lnm_tracking.dart';
-import 'lnm_analytics.dart';
-import 'lnm_payments.dart';
-import 'lnm_notify_prefs.dart';
-import 'lnm_alerts.dart';
-import 'lnm_compare.dart';
-import 'lnm_app_lock.dart';
-import 'lnm_search.dart';
-import 'lnm_otp_login.dart';
-import 'lnm_onboarding.dart';
-import 'lnm_invoice.dart';
 import 'package:geolocator/geolocator.dart';
 
 const apiBaseUrl = String.fromEnvironment(
@@ -75,7 +65,6 @@ void main() async {
   await AppBrand.load(apiBaseUrl, app: 'shop');
   await applyLauncherIcon(AppBrand.launcherIcon);
   configurePush(apiBaseUrl: apiBaseUrl);
-  LnmAnalytics.configure(apiBaseUrl);
   await initFirebase();
   runApp(const LunzeraShopApp());
 }
@@ -91,38 +80,20 @@ class _LunzeraShopAppState extends State<LunzeraShopApp>
   LunzeraDesignTheme design = LunzeraDesignTheme.pulse;
   Timer? _designRefreshTimer;
   bool _designRequestInFlight = false;
-  // S6: قفل التطبيق عند الفتح وعند العودة إلى المقدمة.
-  bool _lockEnabled = false;
-  bool _locked = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadDesign();
-    _initAppLock();
     // Pick up an administrator's published changes while the app is open.
     _designRefreshTimer =
         Timer.periodic(const Duration(minutes: 1), (_) => _loadDesign());
   }
 
-  Future<void> _initAppLock() async {
-    final enabled = await AppLock.isEnabled();
-    if (mounted) {
-      setState(() {
-        _lockEnabled = enabled;
-        _locked = enabled;
-      });
-    }
-  }
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _loadDesign();
-      // S6: إعادة القفل عند العودة إلى التطبيق.
-      if (_lockEnabled && mounted) setState(() => _locked = true);
-    }
+    if (state == AppLifecycleState.resumed) _loadDesign();
   }
 
   Future<void> _loadDesign() async {
@@ -164,17 +135,7 @@ class _LunzeraShopAppState extends State<LunzeraShopApp>
           darkTheme: AppThemePrefs.darkTheme(design.toThemeData(),
               primary: design.primary, secondary: design.secondary),
           themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-          home: Stack(
-            children: [
-              const ShopHomePage(),
-              if (_locked)
-                Positioned.fill(
-                  child: AppLockScreen(
-                    onUnlocked: () => setState(() => _locked = false),
-                  ),
-                ),
-            ],
-          ),
+          home: const ShopHomePage(),
         ),
       );
 }
@@ -407,49 +368,6 @@ class _ShopHomePageState extends State<ShopHomePage> {
   String _sort = 'default';
   List<Product> _bestsellers = [];
   List<Product> _catalog = [];
-  // S8: مراقبة الاتصال لإعادة المحاولة تلقائياً عند العودة إلى الإنترنت.
-  final Connectivity _connectivity = Connectivity();
-  final NetworkRecoveryGate _networkRecoveryGate = NetworkRecoveryGate();
-  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
-  bool _onboardingChecked = false;
-
-  Future<void> _initConnectivityRecovery() async {
-    _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
-      (results) {
-        final online =
-            results.any((result) => result != ConnectivityResult.none);
-        final recovered =
-            _networkRecoveryGate.update(hasNetwork: online);
-        if (recovered) {
-          // إعادة المحاولة تلقائياً فور عودة الاتصال.
-          loadProducts(search.text, false);
-          loadCategories();
-          _loadBestsellers();
-        }
-      },
-      onError: (_) => _networkRecoveryGate.markUnavailable(),
-    );
-    try {
-      final current = await _connectivity.checkConnectivity();
-      if (!current.any((result) => result != ConnectivityResult.none)) {
-        _networkRecoveryGate.markUnavailable();
-      }
-    } catch (_) {}
-  }
-
-  // S15/U7: شاشات التعريف تُعرض مرة واحدة فقط عند أول تشغيل.
-  Future<void> _maybeShowOnboarding() async {
-    if (_onboardingChecked) return;
-    _onboardingChecked = true;
-    final show = await OnboardingPage.shouldShow();
-    if (!show || !mounted) return;
-    await Navigator.of(context).push(PageRouteBuilder(
-      opaque: false,
-      pageBuilder: (_, __, ___) => const OnboardingPage(),
-      transitionsBuilder: (_, animation, __, child) =>
-          FadeTransition(opacity: animation, child: child),
-    ));
-  }
   Future<void> _loadBestsellers() async {
     try {
       final r = await http
@@ -457,25 +375,12 @@ class _ShopHomePageState extends State<ShopHomePage> {
           .timeout(const Duration(seconds: 45));
       final d = jsonDecode(r.body) as Map<String, dynamic>;
       if (r.statusCode == 200 && mounted) {
-        // S8: حفظ قائمة الأكثر مبيعاً للعرض دون إنترنت.
-        await OfflineStore.save('bestsellers', r.body);
         setState(() => _bestsellers = (d['products'] as List? ?? [])
             .whereType<Map>()
             .map((m) => Product.fromJson(Map<String, dynamic>.from(m)))
             .toList());
       }
-    } catch (_) {
-      final cached = await OfflineStore.load('bestsellers');
-      if (cached != null && mounted) {
-        try {
-          final d = jsonDecode(cached) as Map<String, dynamic>;
-          setState(() => _bestsellers = (d['products'] as List? ?? [])
-              .whereType<Map>()
-              .map((m) => Product.fromJson(Map<String, dynamic>.from(m)))
-              .toList());
-        } catch (_) {}
-      }
-    }
+    } catch (_) {}
   }
 
   List<Product> _productsFor(String? categoryId) => _catalog
@@ -714,17 +619,6 @@ class _ShopHomePageState extends State<ShopHomePage> {
     loadCategories();
     loadProducts();
     _loadBestsellers();
-    _initConnectivityRecovery();
-    _maybeShowOnboarding();
-    // M1: حدث تحليلات فتح الصفحة الرئيسية (إهمال الأخطاء).
-    LnmAnalytics.track('view', path: '/home');
-  }
-
-  @override
-  void dispose() {
-    _connectivitySubscription?.cancel();
-    search.dispose();
-    super.dispose();
   }
 
   Future<void> loadCategories() async {
@@ -734,25 +628,13 @@ class _ShopHomePageState extends State<ShopHomePage> {
           .timeout(const Duration(seconds: 45));
       if (r.statusCode == 200 && mounted) {
         final d = jsonDecode(r.body) as Map<String, dynamic>;
-        // S8: حفظ آخر الأقسام لعرضها بدون إنترنت.
-        await OfflineStore.save('categories', r.body);
         setState(() {
           categories =
               (d['categories'] as List? ?? []).cast<Map<String, dynamic>>();
         });
       }
     } catch (_) {
-      // Offline: نعرض آخر أقسام محفوظة إن وُجدت.
-      final cached = await OfflineStore.load('categories');
-      if (cached != null && mounted) {
-        try {
-          final d = jsonDecode(cached) as Map<String, dynamic>;
-          setState(() {
-            categories =
-                (d['categories'] as List? ?? []).cast<Map<String, dynamic>>();
-          });
-        } catch (_) {/* تجاهل كاش تالف */}
-      }
+      /* Categories are optional; product browsing remains available. */
     }
   }
 
@@ -771,19 +653,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
       );
       final response = await http.get(uri).timeout(const Duration(seconds: 45));
       if (response.statusCode != 200) throw Exception('offline');
-      // S8: حفظ آخر 20 منتجاً فقط لتفادي كبر الكاش.
-      try {
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-        final items = (decoded['products'] as List? ?? []);
-        if (items.length > 20) {
-          decoded['products'] = items.sublist(0, 20);
-          await OfflineStore.save(cacheKey, jsonEncode(decoded));
-        } else {
-          await OfflineStore.save(cacheKey, response.body);
-        }
-      } catch (_) {
-        await OfflineStore.save(cacheKey, response.body);
-      }
+      await OfflineStore.save(cacheKey, response.body);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final items = (data['products'] as List? ?? [])
           .map((e) => Product.fromJson(e as Map<String, dynamic>))
@@ -826,6 +696,12 @@ class _ShopHomePageState extends State<ShopHomePage> {
           error = 'تعذر الاتصال بالمتجر. تحقق من تشغيل الخادم.';
         });
     }
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
   }
 
   Future<void> _openCategories() async {
@@ -1063,7 +939,14 @@ class _ShopHomePageState extends State<ShopHomePage> {
                       ..._pulseCategorySections(tokens, scheme),
                       const SizedBox(height: 14),
                       _pulseLoyalty(tokens, scheme),
-                      if (offline) _offlineBanner(tokens, scheme),
+                      if (offline) ...[
+                        const SizedBox(height: 10),
+                        Text('وضع عدم الاتصال — تُعرض آخر منتجات محفوظة.',
+                            style: TextStyle(
+                                color: tokens.warning,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700)),
+                      ],
                     ]),
                   ),
                 ),
@@ -1071,56 +954,19 @@ class _ShopHomePageState extends State<ShopHomePage> {
             ),
           ),
         ),
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // S5: شريط المقارنة يظهر عند اختيار منتجين فأكثر.
-            CompareBar(onOpen: () => openProductCompare(context,
-                apiBaseUrl: apiBaseUrl)),
-            SafeArea(
-              top: false,
-              minimum: const EdgeInsets.only(bottom: 8),
-              child: PulseBottomNav(
-                currentIndex: 0,
-                onHome: () {},
-                onCategories: _openCategories,
-                onCart: _openCart,
-                onWishlist: _openPulseWishlist,
-                onAccount: _openAccount,
-              ),
-            ),
-          ],
+        bottomNavigationBar: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.only(bottom: 8),
+          child: PulseBottomNav(
+            currentIndex: 0,
+            onHome: () {},
+            onCategories: _openCategories,
+            onCart: _openCart,
+            onWishlist: _openPulseWishlist,
+            onAccount: _openAccount,
+          ),
         ),
       ),
-    );
-  }
-
-  // S8: شريط «غير متصل» مع بيانات محفوظة وزر إعادة المحاولة.
-  Widget _offlineBanner(LunzeraTokens tokens, ColorScheme scheme) {
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: tokens.warning.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: tokens.warning.withValues(alpha: .55)),
-      ),
-      child: Row(children: [
-        Icon(Icons.cloud_off_outlined, size: 20, color: tokens.warning),
-        const SizedBox(width: 10),
-        const Expanded(
-          child: Text('غير متصل — عرض بيانات محفوظة',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
-        ),
-        TextButton(
-          onPressed: () {
-            loadProducts(search.text, false);
-            loadCategories();
-            _loadBestsellers();
-          },
-          child: const Text('إعادة المحاولة', style: TextStyle(fontSize: 12)),
-        ),
-      ]),
     );
   }
 
@@ -1614,19 +1460,8 @@ class _ShopHomePageState extends State<ShopHomePage> {
   void _openCategoryProducts(String label, String id) =>
       _openProductsPage(title: label, categoryId: id);
 
-  // S10: شاشة بحث مخصصة باقتراحات وفلاتر (تحل محل البحث داخل صفحة المنتجات).
-  void _openSearchProducts() {
-    lnmPush(
-      context,
-      SearchProductsPage(
-        apiBaseUrl: apiBaseUrl,
-        isFavorite: (id) => favoriteIds.contains(id),
-        onToggle: toggleFavorite,
-        onAdd: _quickAddPulse,
-        onOpen: _openProduct,
-      ),
-    );
-  }
+  void _openSearchProducts() =>
+      _openProductsPage(title: 'البحث', searchable: true);
 
   Widget _pulseSection(LunzeraTokens tokens, ColorScheme scheme) {
     return Row(
@@ -1698,21 +1533,9 @@ class _ShopHomePageState extends State<ShopHomePage> {
           onFavorite: () => toggleFavorite(p.id),
           onAdd: () => _quickAddPulse(p),
           onOpen: () => _openProduct(p),
-          compareSelected: ProductCompareSelection.contains(p.id),
-          onCompareToggle: () => _toggleCompare(p),
         );
       },
     );
-  }
-
-  // S5: إضافة/إزالة منتج من المقارنة (حتى 4) مع تنبيه عند الامتلاء.
-  void _toggleCompare(Product p) {
-    final ok = ProductCompareSelection.toggle(p);
-    if (!ok) {
-      LnmTopToast.show(context, 'يمكن مقارنة 4 منتجات كحد أقصى',
-          icon: Icons.compare_arrows);
-    }
-    setState(() {});
   }
 
   Future<void> _quickAddPulse(Product p) async {
@@ -2952,17 +2775,6 @@ class AccountPage extends StatelessWidget {
       child: Scaffold(
           appBar: AppBar(title: const Text('حسابي')),
           body: ListView(padding: const EdgeInsets.all(18), children: [
-            if (CustomerSession.token != null && CustomerSession.token!.isNotEmpty)
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.notifications_active_outlined),
-                  title: const Text('تنبيهاتي (S4)'),
-                  subtitle: const Text('تنبيهات السعر وعودة المخزون'),
-                  trailing: const Icon(Icons.chevron_left),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => MyAlertsPage(apiBaseUrl: apiBaseUrl, token: CustomerSession.token ?? ''))),
-                ),
-              ),
             Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -5804,9 +5616,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     super.initState();
     favorite = widget.isFavorite;
     loadVariants();
-    // M1: حدث عرض منتج.
-    LnmAnalytics.track('view',
-        path: '/product', productId: widget.product.id);
   }
 
   Future<void> _setPriceAlert({bool restockOnly = false}) async {
@@ -5968,11 +5777,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           added
               ? 'تمت إضافة $selectedQuantity إلى السلة ✓'
               : 'الحد الأقصى 99 قطعة لكل خيار في السلة');
-      if (added) {
-        // M1: حدث إضافة منتج إلى السلة.
-        LnmAnalytics.track('product_add', productId: widget.product.id,
-            meta: {'quantity': selectedQuantity});
-      }
     }
   }
 
@@ -5995,18 +5799,15 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 widget.onFavorite();
                 setState(() => favorite = !favorite);
               },
-              icon: LnmAnimatedFavoriteButton(
-                  active: favorite, onPressed: () {})),
+              icon: Icon(favorite ? Icons.favorite : Icons.favorite_border))
         ]),
         body: ListView(padding: const EdgeInsets.only(bottom: 20), children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(24),
-              child: Hero(
-                tag: lnmProductHeroTag(widget.product.id),
-                child: SizedBox(
-                  height: 360,
+              child: SizedBox(
+                height: 360,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -6084,7 +5885,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 ),
               ),
             ),
-          ),
           ),
           Padding(
               padding: const EdgeInsets.all(20),
@@ -6390,7 +6190,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final coupon = TextEditingController();
   final notes = TextEditingController();
   String deliveryWindow = 'asap';
-  bool _payOnline = false; // V0.94 S1: online payment option
   bool busy = true, submitting = false;
   String? error;
   final checkoutRequestKey = createCheckoutRequestKey();
@@ -6575,7 +6374,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       }
       final checkoutPayload = {
         'addressId': addressId,
-        'paymentMethod': _payOnline ? 'online' : 'cash_on_delivery',
+        'paymentMethod': 'cash_on_delivery',
         'notes': notes.text.trim().isEmpty ? null : notes.text.trim(),
         'couponCode': coupon.text.trim().isEmpty ? null : coupon.text.trim(),
         'deliveryWindow': deliveryWindow,
@@ -6597,23 +6396,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
       }
       final order = Map<String, dynamic>.from(data['order'] as Map);
       await LocalCart.clear();
-      if (!mounted) return;
-      // V0.94 S1: online payment flow after order creation.
-      if (_payOnline && order['id'] != null) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => OnlinePaymentPage(
-              orderId: order['id'].toString(),
-              apiBaseUrl: apiBaseUrl,
-              token: CustomerSession.token ?? '',
-            ),
-          ),
-        );
-        return;
-      }
-      Navigator.pushReplacement(context,
-          MaterialPageRoute(builder: (_) => OrderSuccessPage(order: order)));
+      if (mounted)
+        Navigator.pushReplacement(context,
+            MaterialPageRoute(builder: (_) => OrderSuccessPage(order: order)));
     } catch (e) {
       if (mounted)
         setState(() => error = e.toString().replaceFirst('Exception: ', ''));
@@ -6747,11 +6532,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                   ],
                                   onChanged: (v) => setState(
                                       () => deliveryWindow = v ?? 'asap'),
-                                ),
-                                SwitchListTile(
-                                  title: const Text('دفع إلكتروني (S1)'),
-                                  value: _payOnline,
-                                  onChanged: (v) => setState(() => _payOnline = v),
                                 ),
                                 const SizedBox(height: 16),
                                 const Row(children: [
@@ -7936,8 +7716,6 @@ class PulseProductCard extends StatelessWidget {
     required this.onFavorite,
     required this.onAdd,
     required this.onOpen,
-    this.compareSelected,
-    this.onCompareToggle,
   });
 
   final Product product;
@@ -7945,9 +7723,6 @@ class PulseProductCard extends StatelessWidget {
   final VoidCallback onFavorite;
   final VoidCallback onAdd;
   final VoidCallback onOpen;
-  // S5: اختيار المقارنة (اختياري حتى لا تتأثر بقية مستدعيات البطاقة).
-  final bool? compareSelected;
-  final VoidCallback? onCompareToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -7960,16 +7735,10 @@ class PulseProductCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: .045),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: compareSelected == true
-              ? scheme.primary
-              : Theme.of(context).colorScheme.outline,
-          width: compareSelected == true ? 2 : 1,
-        ),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: InkWell(
         onTap: onOpen,
-        onLongPress: onCompareToggle,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -7977,26 +7746,22 @@ class PulseProductCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // U3: انتقال hero لطيف من القائمة إلى صفحة التفاصيل.
-                  Hero(
-                    tag: lnmProductHeroTag(product.id),
-                    child: image == null
-                        ? Container(
-                            decoration:
-                                BoxDecoration(gradient: tokens.surfaceGradient),
-                            child: Icon(Icons.shopping_bag_outlined,
-                                size: 34, color: tokens.muted),
-                          )
-                        : Image.network(
-                            mediaUrlOf(image),
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              color: tokens.primary.withValues(alpha: .10),
-                              child: Icon(Icons.image_not_supported_outlined,
-                                  color: tokens.muted),
-                            ),
-                          ),
-                  ),
+                  if (image == null)
+                    Container(
+                      decoration: BoxDecoration(gradient: tokens.surfaceGradient),
+                      child: Icon(Icons.shopping_bag_outlined,
+                          size: 34, color: tokens.muted),
+                    )
+                  else
+                    Image.network(
+                      mediaUrlOf(image),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: tokens.primary.withValues(alpha: .10),
+                        child: Icon(Icons.image_not_supported_outlined,
+                            color: tokens.muted),
+                      ),
+                    ),
                   const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -8021,52 +7786,16 @@ class PulseProductCard extends StatelessWidget {
                           border: Border.all(
                               color: Colors.white.withValues(alpha: .22)),
                         ),
-                        // U3: أيقونة مفضلة متحركة.
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 240),
-                          transitionBuilder: (child, animation) =>
-                              ScaleTransition(scale: animation, child: child),
-                          child: Icon(
-                            key: ValueKey<bool>(favorite),
-                            favorite
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                            size: 16,
-                            color: favorite
-                                ? const Color(0xFFFF7AA8)
-                                : Colors.white,
-                          ),
+                        child: Icon(
+                          favorite
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          size: 16,
+                          color: favorite ? const Color(0xFFFF7AA8) : Colors.white,
                         ),
                       ),
                     ),
                   ),
-                  if (onCompareToggle != null)
-                    Positioned(
-                      top: 7,
-                      right: 7,
-                      child: GestureDetector(
-                        onTap: onCompareToggle,
-                        child: Container(
-                          width: 31,
-                          height: 31,
-                          decoration: BoxDecoration(
-                            color: compareSelected == true
-                                ? scheme.primary
-                                : Colors.black.withValues(alpha: .38),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                                color: Colors.white.withValues(alpha: .22)),
-                          ),
-                          child: Icon(
-                            compareSelected == true
-                                ? Icons.check_rounded
-                                : Icons.compare_arrows,
-                            size: 16,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -8720,17 +8449,6 @@ class _PulseProductsPageState extends State<PulseProductsPage> {
                           return PulseProductCard(
                             product: p,
                             favorite: widget.isFavorite(p.id),
-                            compareSelected:
-                                ProductCompareSelection.contains(p.id),
-                            onCompareToggle: () {
-                              final ok = ProductCompareSelection.toggle(p);
-                              if (!ok && context.mounted) {
-                                LnmTopToast.show(context,
-                                    'يمكن مقارنة 4 منتجات كحد أقصى',
-                                    icon: Icons.compare_arrows);
-                              }
-                              if (mounted) setState(() {});
-                            },
                             onFavorite: () async {
                               await widget.onToggle(p.id);
                               if (mounted) setState(() {});
@@ -8741,9 +8459,6 @@ class _PulseProductsPageState extends State<PulseProductsPage> {
                         },
                       ),
               ),
-              // S5: شريط المقارنة في صفحة المنتجات أيضاً.
-              CompareBar(onOpen: () => openProductCompare(context,
-                  apiBaseUrl: apiBaseUrl)),
             ],
           ),
         ),

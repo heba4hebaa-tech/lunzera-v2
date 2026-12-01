@@ -43,7 +43,7 @@ router.get('/admin/export/:kind', requireAuth, requireAdmin, async (req, res, ne
 router.get('/products/:id/reviews', async (req, res, next) => {
   try {
     const r = await pool.query(
-      `SELECT r.id,r.rating,r.body_ar,r.created_at,r.image_urls AS "imageUrls",r.reply_text AS "replyText",r.replied_at AS "repliedAt",u.full_name FROM product_reviews r
+      `SELECT r.id,r.rating,r.body_ar,r.created_at,r.image_urls AS "imageUrls",u.full_name FROM product_reviews r
        JOIN users u ON u.id=r.user_id WHERE r.product_id=$1 AND r.is_approved=TRUE ORDER BY r.created_at DESC LIMIT 50`,
       [req.params.id],
     );
@@ -61,14 +61,13 @@ router.post('/products/:id/reviews', requireAuth, async (req, res, next) => {
     const b = z.object({
       rating: z.number().int().min(1).max(5),
       bodyAr: z.string().trim().min(3).max(2000),
-      imageUrls: z.array(reviewImage).max(5).optional(),
-      photoUrls: z.array(reviewImage).max(5).optional(),
+      imageUrls: z.array(reviewImage).max(3).optional(),
     }).safeParse(req.body);
     if (!b.success) return res.status(400).json({ success: false, message: 'بيانات المراجعة غير صحيحة.' });
     await pool.query(
       `INSERT INTO product_reviews(product_id,user_id,rating,body_ar,is_approved,image_urls) VALUES($1,$2,$3,$4,FALSE,$5)
        ON CONFLICT(product_id,user_id) DO UPDATE SET rating=EXCLUDED.rating,body_ar=EXCLUDED.body_ar,image_urls=EXCLUDED.image_urls,is_approved=FALSE,created_at=NOW()`,
-      [req.params.id, req.authUser!.id, b.data.rating, b.data.bodyAr, JSON.stringify((b.data.imageUrls || b.data.photoUrls || []).slice(0, 5))],
+      [req.params.id, req.authUser!.id, b.data.rating, b.data.bodyAr, JSON.stringify(b.data.imageUrls || [])],
     );
     return res.json({ success: true, message: 'تم إرسال المراجعة للمراجعة.' });
   } catch (e) { return next(e); }
@@ -83,10 +82,9 @@ router.get('/admin/reviews', requireAuth, requireAdmin, async (_req, res, next) 
 
 router.put('/admin/reviews/:id', requireAuth, requireAdmin, async (req, res, next) => {
   try {
-    const b = z.object({ approved: z.boolean().optional(), replyText: z.string().trim().max(2000).optional().nullable() }).safeParse(req.body);
+    const b = z.object({ approved: z.boolean() }).safeParse(req.body);
     if (!b.success) return res.status(400).json({ success: false, message: 'بيانات غير صحيحة.' });
-    if (b.data.approved !== undefined) await pool.query('UPDATE product_reviews SET is_approved=$2 WHERE id=$1', [req.params.id, b.data.approved]);
-    if (b.data.replyText !== undefined) await pool.query('UPDATE product_reviews SET reply_text=$2,replied_at=NOW() WHERE id=$1', [req.params.id, b.data.replyText]).catch(() => undefined);
+    await pool.query('UPDATE product_reviews SET is_approved=$2 WHERE id=$1', [req.params.id, b.data.approved]);
     return res.json({ success: true });
   } catch (e) { return next(e); }
 });

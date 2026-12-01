@@ -275,14 +275,11 @@ router.post('/cart/validate', async (req, res, next) => {
 
 const checkoutSchema=z.object({
   addressId:z.string().uuid(),
-  paymentMethod:z.enum(['cash_on_delivery','card_on_delivery','online']).default('cash_on_delivery'),
+  paymentMethod:z.enum(['cash_on_delivery','card_on_delivery']).default('cash_on_delivery'),
   notes:z.string().trim().max(1000).optional().nullable(),
   couponCode:z.string().trim().max(48).optional().nullable(),
   deliveryWindow:z.enum(['asap','within_2h','tomorrow_morning','tomorrow_evening']).optional().default('asap'),
-  idempotencyKey:z.string().uuid().optional(),
-  // V0.94 S12: gift options
-  giftMessage:z.string().trim().max(500).optional().nullable(),
-  giftWrap:z.boolean().optional().default(false)
+  idempotencyKey:z.string().uuid().optional()
 });
 
 router.post('/orders/checkout', async(req,res,next)=>{
@@ -371,23 +368,15 @@ router.post('/orders/checkout', async(req,res,next)=>{
       if(couponRow.max_discount_lyd!==null)discount=Math.min(discount,Number(couponRow.max_discount_lyd));
       discount=Math.min(subtotal,Math.max(0,Number(discount.toFixed(3))));
     }
-    // V0.94 S12: optional gift wrapping fee (app_settings key `gift_wrap_fee_lyd`, default 0).
-    let giftWrapFee=0;
-    if(parsed.data.giftWrap){
-      const gw=await client.query("SELECT value FROM app_settings WHERE key='gift_wrap_fee_lyd' LIMIT 1");
-      const raw=gw.rows[0]?.value;
-      const parsedFee=Number(typeof raw==='object'&&raw!==null?(raw as Record<string,unknown>).value??0:raw??0);
-      giftWrapFee=Number.isFinite(parsedFee)&&parsedFee>0?Number(parsedFee.toFixed(3)):0;
-    }
-    const total=Number((subtotal-discount-offerDiscount+chargeableFee+giftWrapFee).toFixed(3));
+    const total=Number((subtotal-discount-offerDiscount+chargeableFee).toFixed(3));
     const addr=addressResult.rows[0];
     const snapshot={label:addr.label,addressText:addr.address_text,latitude:addr.latitude==null?null:Number(addr.latitude),longitude:addr.longitude==null?null:Number(addr.longitude),buildingDetails:addr.building_details};
     const storeSel=await client.query(`SELECT DISTINCT p.store_id FROM cart_items ci JOIN products p ON p.id=ci.product_id WHERE ci.user_id=$1`,[req.authUser!.id]);
     const orderStoreId=(storeSel.rows.find((r:{store_id:string|null})=>r.store_id)?.store_id)||null;
     const order=await client.query(
-      `INSERT INTO orders(customer_id,address_id,address_snapshot,status,subtotal_lyd,delivery_fee_lyd,discount_lyd,total_lyd,payment_method,payment_status,notes,coupon_code,checkout_idempotency_key,store_id,delivery_window,courier_fee_lyd,delivery_zone,offer_discount_lyd,gift_message,gift_wrap,gift_wrap_fee_lyd)
-       VALUES($1,$2,$3,'pending',$4,$5,$6,$7,$8,'unpaid',$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id,order_number`,
-      [req.authUser!.id,addr.id,JSON.stringify(snapshot),subtotal,chargeableFee,discount,total,parsed.data.paymentMethod,parsed.data.notes||null,couponCode,parsed.data.idempotencyKey||null,orderStoreId,parsed.data.deliveryWindow||'asap',chargeableFee,deliveryZone,offerDiscount,parsed.data.giftMessage||null,parsed.data.giftWrap===true,giftWrapFee]
+      `INSERT INTO orders(customer_id,address_id,address_snapshot,status,subtotal_lyd,delivery_fee_lyd,discount_lyd,total_lyd,payment_method,payment_status,notes,coupon_code,checkout_idempotency_key,store_id,delivery_window,courier_fee_lyd,delivery_zone,offer_discount_lyd)
+       VALUES($1,$2,$3,'pending',$4,$5,$6,$7,$8,'unpaid',$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id,order_number`,
+      [req.authUser!.id,addr.id,JSON.stringify(snapshot),subtotal,chargeableFee,discount,total,parsed.data.paymentMethod,parsed.data.notes||null,couponCode,parsed.data.idempotencyKey||null,orderStoreId,parsed.data.deliveryWindow||'asap',chargeableFee,deliveryZone,offerDiscount]
     );
     if(couponRow) await client.query(`INSERT INTO coupon_redemptions(coupon_id,user_id,order_id,discount_lyd) VALUES($1,$2,$3,$4)`,[couponRow.id,req.authUser!.id,order.rows[0].id,discount]);
     await client.query(`INSERT INTO order_status_events(order_id,from_status,to_status,actor_user_id,note) VALUES($1,NULL,'pending',$2,'تم إنشاء الطلب')`,[order.rows[0].id,req.authUser!.id]);
@@ -414,7 +403,7 @@ router.post('/orders/checkout', async(req,res,next)=>{
     }
     await client.query('DELETE FROM cart_items WHERE user_id=$1',[req.authUser!.id]);
     await client.query('COMMIT');
-    res.status(201).json({success:true,replayed:false,order:{id:order.rows[0].id,orderNumber:order.rows[0].order_number,subtotalLyd:subtotal,deliveryFeeLyd:deliveryFee,discountLyd:discount,couponCode,totalLyd:total,status:'pending',paymentStatus:'unpaid',giftWrapFeeLyd:giftWrapFee}});
+    res.status(201).json({success:true,replayed:false,order:{id:order.rows[0].id,orderNumber:order.rows[0].order_number,subtotalLyd:subtotal,deliveryFeeLyd:deliveryFee,discountLyd:discount,couponCode,totalLyd:total,status:'pending',paymentStatus:'unpaid'}});
     void scanLowStock().catch(()=>undefined);
   }catch(error:any){
     await client.query('ROLLBACK');

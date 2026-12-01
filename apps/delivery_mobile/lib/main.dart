@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -15,7 +15,6 @@ import 'package:lunzera_common/lnm_features.dart';
 import 'package:lunzera_common/lnm_push.dart';
 import 'lnm_delivery_proof.dart';
 import 'lnm_mfa.dart';
-import 'lnm_v094_delivery.dart';
 import 'package:lunzera_common/lnm_brand.dart';
 import 'package:lunzera_common/lnm_launcher_icon.dart';
 
@@ -216,7 +215,7 @@ class _CourierHomeState extends State<CourierHome> {
   Future<void> accept(String orderId) async {try{await Api.request('/courier/jobs/$orderId/accept',method:'PATCH',token:widget.token);await loadJobs();}catch(e){_message(e.toString());}}
   void _message(String m){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(m.replaceFirst('Exception: ',''))));}
   Future<void> logout() async {locationTimer?.cancel();await CourierSession.clear();Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const LoginPage()),(_)=>false);}
-  @override Widget build(BuildContext context)=>Scaffold(extendBody:true,appBar:AppBar(title:const Text('المهام'),backgroundColor:Theme.of(context).scaffoldBackgroundColor,surfaceTintColor:Colors.transparent,foregroundColor:Theme.of(context).colorScheme.onSurface,actions:[IconButton(tooltip:'V0.94',onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>V094DeliveryHub(token:widget.token,apiBaseUrl:apiBaseUrl))),icon:const Icon(Icons.auto_awesome)),LnmNotificationsButton(apiBaseUrl:apiBaseUrl,token:widget.token,color:Theme.of(context).colorScheme.onSurface),IconButton(tooltip:'تحديث',onPressed:loadJobs,icon:const Icon(Icons.refresh)),IconButton(tooltip:'تسجيل الخروج',onPressed:logout,icon:const Icon(Icons.logout))]),bottomNavigationBar:_bottomNav(context,Theme.of(context).colorScheme),body:RefreshIndicator(onRefresh:loadJobs,child:ListView(padding:const EdgeInsets.fromLTRB(16,8,16,110),children:[
+  @override Widget build(BuildContext context)=>Scaffold(extendBody:true,appBar:AppBar(title:const Text('المهام'),backgroundColor:Theme.of(context).scaffoldBackgroundColor,surfaceTintColor:Colors.transparent,foregroundColor:Theme.of(context).colorScheme.onSurface,actions:[LnmNotificationsButton(apiBaseUrl:apiBaseUrl,token:widget.token,color:Theme.of(context).colorScheme.onSurface),IconButton(tooltip:'تحديث',onPressed:loadJobs,icon:const Icon(Icons.refresh)),IconButton(tooltip:'تسجيل الخروج',onPressed:logout,icon:const Icon(Icons.logout))]),bottomNavigationBar:_bottomNav(context,Theme.of(context).colorScheme),body:RefreshIndicator(onRefresh:loadJobs,child:ListView(padding:const EdgeInsets.fromLTRB(16,8,16,110),children:[
     Text('مرحباً ${widget.name}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('مهام التوصيل الخاصة بك',style:TextStyle(color:Theme.of(context).colorScheme.onSurface.withOpacity(.6))),const SizedBox(height:12),
     Card(child:ListTile(leading:CircleAvatar(backgroundColor:Theme.of(context).colorScheme.primary.withOpacity(.16),child:Icon(Icons.account_balance_wallet_outlined,color:Theme.of(context).colorScheme.primary)),title:const Text('سجل التحصيل والأرباح'),subtitle:const Text('ملخص مهامك المكتملة وقيمة الطلبات'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>EarningsPage(token:widget.token,apiBaseUrl:apiBaseUrl))) )),
     const SizedBox(height:12),

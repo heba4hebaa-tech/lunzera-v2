@@ -192,11 +192,6 @@ export default function AppearancePage() {
             <div>
               <div className="ap-eyebrow">LUNZERA · APPEARANCE STUDIO</div>
               <h1>استوديو التصميم</h1>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
-          <button className="ap-btn" onClick={async () => { const r = await fetch(API + '/admin/design-settings/export', { headers: { Authorization: 'Bearer ' + token } }); const j = await r.json(); const blob = new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lunzera-theme.json'; a.click(); }}>⬇️ تصدير الثيم (W11)</button>
-          <button className="ap-btn" onClick={async () => { const r = await fetch(API + '/design-settings/tokens'); const j = await r.json(); const blob = new Blob([JSON.stringify(j.tokens || j, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lunzera-design-tokens.json'; a.click(); }}>🎨 تصدير Figma Tokens (U6)</button>
-          <label className="ap-btn" style={{ cursor: 'pointer' }}>⬆️ استيراد الثيم (W11)<input type="file" accept="application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; const text = await f.text(); try { const payload = JSON.parse(text); await fetch(API + '/admin/design-settings/import', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(payload.scopes ? payload : { scopes: payload }) }); window.location.reload(); } catch { /* invalid file */ } }} /></label>
-        </div>
               <p>اختر قالباً جاهزاً أو خصّص الألوان لكل تطبيق، ثم احفظ مسودة وانشر عند الاعتماد.</p>
             </div>
           </div>
