@@ -292,3 +292,543 @@ th {
   .ap-head h1 { font-size: 20px; }
   .ap-tab { min-width: 128px; }
 }
+
+/* ==================================================================
+   U1 — تطوير أسلوب Pulse 2026: أسطح أعمق، تدرّجات أهدأ، حركات أنعم
+   (أسماء متغيّرات CSS لا تتغيّر — الثيمات المنشورة تبقى سليمة.)
+   ================================================================== */
+
+.contentCard,
+.statCard,
+.loginPanel,
+.ap-card,
+.kpiCard {
+  background-image:
+    linear-gradient(
+      158deg,
+      color-mix(in srgb, var(--ln-surface, #fff) 97%, var(--ln-primary, #b51d61)) 0%,
+      var(--ln-surface, #fff) 46%,
+      color-mix(in srgb, var(--ln-surface, #fff) 97%, var(--ln-secondary, #d9a35e)) 100%
+    );
+}
+
+.contentCard,
+.statCard,
+.kpiCard,
+.ap-card {
+  border-radius: 18px;
+  transition:
+    transform .28s cubic-bezier(.2, .75, .3, 1),
+    box-shadow .28s cubic-bezier(.2, .75, .3, 1),
+    border-color .28s ease;
+}
+
+.contentCard:hover,
+.statCard:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 26px 52px -34px color-mix(in srgb, var(--ln-primary, #b51d61) 66%, #000),
+    inset 0 1px 0 color-mix(in srgb, var(--ln-surface, #fff) 70%, #fff);
+}
+
+.sectionHead h3 {
+  letter-spacing: -.2px;
+  position: relative;
+}
+
+/* شريط سفلي متدرّج (Pulse glow) لبطاقات المؤشرات. */
+.kpiCard::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--ln-primary, #b51d61), var(--ln-secondary, #d9a35e), transparent);
+  opacity: .38;
+  transition: opacity .28s ease;
+}
+.kpiCard:hover::after { opacity: .8; }
+
+/* أزرار ناعمة بحواف ملوّنة. */
+.softButton,
+.miniButton,
+.textButton {
+  transition:
+    transform .18s cubic-bezier(.2, .75, .3, 1),
+    box-shadow .18s ease,
+    background-color .18s ease,
+    border-color .18s ease;
+}
+.softButton:hover,
+.miniButton:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px -14px color-mix(in srgb, var(--ln-primary, #b51d61) 70%, #000);
+}
+.primaryButton {
+  transition: transform .18s cubic-bezier(.2, .75, .3, 1), box-shadow .18s ease, filter .18s ease;
+}
+.primaryButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 18px 32px -18px var(--ln-primary, #b51d61);
+}
+
+/* أقراص الحالة بتدرّج خفيف. */
+.statusPill {
+  background-image: linear-gradient(140deg, color-mix(in srgb, var(--ln-primary, #b51d61) 10%, transparent), transparent);
+  border: 1px solid color-mix(in srgb, var(--ln-primary, #b51d61) 22%, transparent);
+  font-weight: 700;
+}
+
+/* رؤوس الجداول بتدرّج سطحي. */
+th {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--ln-surface, #fff) 94%, var(--ln-primary, #b51d61)), color-mix(in srgb, var(--ln-surface, #fff) 90%, var(--ln-primary, #b51d61)));
+}
+
+/* ==================================================================
+   مكوّنات مشتركة للصفحات الجديدة (U2 + W2..W12)
+   ================================================================== */
+
+/* — حالات التحميل/الفارغ/الخطأ — */
+.lnState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 38px 16px;
+  text-align: center;
+  color: var(--ln-muted, #987e8e);
+  font-size: 13px;
+}
+.lnSpinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--ln-primary, #b51d61) 24%, transparent);
+  border-top-color: var(--ln-primary, #b51d61);
+  animation: lnSpin .8s linear infinite;
+}
+@keyframes lnSpin { to { transform: rotate(360deg); } }
+.lnStateIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--ln-primary, #b51d61) 10%, transparent);
+  color: var(--ln-primary, #b51d61);
+}
+.lnError .lnStateIcon {
+  background: color-mix(in srgb, var(--ln-danger, #e5484d) 12%, transparent);
+  color: var(--ln-danger, #e5484d);
+}
+.lnStateAction { display: flex; gap: 8px; margin-top: 4px; }
+
+/* — مبدّل اللغة في الشريط الجانبي — */
+.langToggle {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  border: 1px solid var(--ln-border, #f3e1eb);
+  background: color-mix(in srgb, var(--ln-primary, #b51d61) 8%, transparent);
+  color: var(--ln-primary, #b51d61);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.langToggle:hover { background: color-mix(in srgb, var(--ln-primary, #b51d61) 16%, transparent); }
+
+/* — شارة الموافقات + تلميح Ctrl+K — */
+.navBadge {
+  margin-inline-start: auto;
+  min-width: 19px;
+  height: 19px;
+  padding-inline: 5px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--ln-danger, #e5484d) 14%, transparent);
+  color: var(--ln-danger, #e5484d);
+  border: 1px solid color-mix(in srgb, var(--ln-danger, #e5484d) 32%, transparent);
+}
+.navBadge.on { background: var(--ln-danger, #e5484d); color: #fff; }
+.cpHint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9.5px;
+  color: var(--ln-muted, #987e8e);
+  padding: 6px 8px;
+  border: 1px solid var(--ln-border, #f3e1eb);
+  border-radius: 10px;
+  margin-bottom: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.cpHint kbd, .cpFoot kbd {
+  font-family: inherit;
+  font-size: 9px;
+  background: color-mix(in srgb, var(--ln-text, #382333) 8%, transparent);
+  border: 1px solid var(--ln-border, #f3e1eb);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+
+/* — لوحة الأوامر Ctrl+K — */
+.cpFab {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--ln-border, #f3e1eb);
+  background: color-mix(in srgb, var(--ln-surface, #fff) 92%, transparent);
+  backdrop-filter: blur(12px);
+  color: var(--ln-muted, #987e8e);
+  border-radius: 999px;
+  padding: 8px 13px;
+  font-size: 11.5px;
+  cursor: pointer;
+  box-shadow: 0 16px 34px -22px color-mix(in srgb, var(--ln-primary, #b51d61) 70%, #000);
+  transition: transform .2s cubic-bezier(.2, .75, .3, 1), box-shadow .2s ease;
+}
+.cpFab:hover { transform: translateY(-2px); color: var(--ln-primary, #b51d61); }
+.cpFab kbd {
+  font-family: inherit;
+  font-size: 9.5px;
+  border: 1px solid var(--ln-border, #f3e1eb);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.cpOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(10, 6, 12, .5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10vh 16px 16px;
+  animation: lnFade .16s ease both;
+}
+@keyframes lnFade { from { opacity: 0; } to { opacity: 1; } }
+.cpModal {
+  width: 100%;
+  max-width: 560px;
+  background: var(--ln-surface, #fff);
+  color: var(--ln-text, #382333);
+  border: 1px solid var(--ln-border, #f3e1eb);
+  border-radius: 18px;
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .55);
+  overflow: hidden;
+  animation: lnRise .2s cubic-bezier(.2, .75, .3, 1) both;
+}
+@keyframes lnRise { from { opacity: 0; transform: translateY(-10px) scale(.985); } to { opacity: 1; transform: none; } }
+.cpInputRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--ln-border, #f3e1eb);
+}
+.cpMag { color: var(--ln-primary, #b51d61); font-size: 17px; }
+.cpInputRow input {
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-size: 14.5px;
+  min-width: 0;
+}
+.cpClose {
+  border: 0;
+  background: color-mix(in srgb, var(--ln-text, #382333) 7%, transparent);
+  color: inherit;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+.cpList { max-height: 46vh; overflow-y: auto; padding: 7px; }
+.cpItem {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  padding: 10px 11px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.cpItem.active {
+  background: color-mix(in srgb, var(--ln-primary, #b51d61) 12%, transparent);
+}
+.cpIcon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ln-primary, #b51d61) 10%, transparent);
+  color: var(--ln-primary, #b51d61);
+  font-size: 13px;
+}
+.cpMain { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.cpMain b { font-size: 13px; }
+.cpMain small { font-size: 10.5px; color: var(--ln-muted, #987e8e); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cpKind {
+  font-size: 9.5px;
+  color: var(--ln-muted, #987e8e);
+  border: 1px solid var(--ln-border, #f3e1eb);
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+.cpBusy { padding: 18px; text-align: center; font-size: 12px; color: var(--ln-muted, #987e8e); }
+.cpFoot {
+  display: flex;
+  gap: 14px;
+  padding: 9px 15px;
+  border-top: 1px solid var(--ln-border, #f3e1eb);
+  font-size: 10px;
+  color: var(--ln-muted, #987e8e);
+}
+.cpFoot span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* — خطوات الحالة (W5) — */
+.lnStepper { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lnStep {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ln-muted, #987e8e);
+  background: color-mix(in srgb, var(--ln-text, #382333) 5%, transparent);
+  border: 1px solid var(--ln-border, #f3e1eb);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.lnStep i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .5;
+}
+.lnStep.done { color: var(--ln-success, #16a34a); border-color: color-mix(in srgb, var(--ln-success, #16a34a) 34%, transparent); background: color-mix(in srgb, var(--ln-success, #16a34a) 9%, transparent); }
+.lnStep.done i { opacity: 1; }
+.lnStep.on { color: var(--ln-primary, #b51d61); border-color: color-mix(in srgb, var(--ln-primary, #b51d61) 40%, transparent); background: color-mix(in srgb, var(--ln-primary, #b51d61) 10%, transparent); }
+.lnStep.on i { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ln-primary, #b51d61) 24%, transparent); }
+.lnStep.bad { color: var(--ln-danger, #e5484d); border-color: color-mix(in srgb, var(--ln-danger, #e5484d) 34%, transparent); background: color-mix(in srgb, var(--ln-danger, #e5484d) 9%, transparent); }
+.lnStepArrow { color: var(--ln-muted, #987e8e); font-size: 11px; opacity: .6; }
+
+/* — نوافذ منبثقة مشتركة — */
+.lnOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(10, 6, 12, .55);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  animation: lnFade .15s ease both;
+}
+.lnSheet {
+  width: 100%;
+  max-width: 540px;
+  max-height: 88vh;
+  overflow: auto;
+  background: var(--ln-surface, #fff);
+  color: var(--ln-text, #382333);
+  border: 1px solid var(--ln-border, #f3e1eb);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .55);
+  animation: lnRise .2s cubic-bezier(.2, .75, .3, 1) both;
+}
+.lnSheet h3 { margin: 0 0 4px; }
+.lnSheet .lnSheetSub { margin: 0 0 14px; font-size: 12px; color: var(--ln-muted, #987e8e); }
+.lnSheetActions { display: flex; gap: 9px; justify-content: flex-start; margin-top: 16px; flex-wrap: wrap; }
+
+/* — حقول نماذج مشتركة — */
+.lnForm { display: grid; gap: 12px; }
+.lnField { display: grid; gap: 6px; font-size: 12.5px; }
+.lnField > span { font-weight: 700; }
+.lnField input,
+.lnField select,
+.lnField textarea {
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--ln-border, #e6dbe3);
+  background: color-mix(in srgb, var(--ln-surface, #fff) 94%, transparent);
+  color: var(--ln-text, #382333);
+  font: inherit;
+}
+.lnField textarea { min-height: 84px; resize: vertical; }
+.lnGrid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+
+/* — أزرار تبويبات مشتركة — */
+.lnTabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.lnTab {
+  border: 1px solid var(--ln-border, #f3e1eb);
+  background: color-mix(in srgb, var(--ln-surface, #fff) 88%, transparent);
+  color: var(--ln-muted, #987e8e);
+  border-radius: 12px;
+  padding: 9px 15px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+}
+.lnTab.on {
+  border-color: var(--ln-primary, #b51d61);
+  background: color-mix(in srgb, var(--ln-primary, #b51d61) 12%, transparent);
+  color: var(--ln-primary, #b51d61);
+}
+.lnTabCount {
+  font-size: 10px;
+  background: color-mix(in srgb, var(--ln-primary, #b51d61) 16%, transparent);
+  color: var(--ln-primary, #b51d61);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+/* — أزرار أيقونية صغيرة (W1، W12) — */
+.lnIconBtn {
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--ln-border, #f3e1eb);
+  background: color-mix(in srgb, var(--ln-surface, #fff) 92%, transparent);
+  color: var(--ln-text, #382333);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+}
+.lnIconBtn:hover { border-color: var(--ln-primary, #b51d61); color: var(--ln-primary, #b51d61); }
+.lnIconBtn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* — تصفية/أزرار صغيرة داخل الجداول — */
+.lnActions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.lnMuted { color: var(--ln-muted, #987e8e); font-size: 12px; }
+.lnNum { font-variant-numeric: tabular-nums; }
+
+/* — تقويم التوصيل (W12) — */
+.lnCal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
+.lnCalHead {
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ln-muted, #987e8e);
+  padding: 5px 0;
+}
+.lnCalDay {
+  min-height: 92px;
+  border: 1px solid var(--ln-border, #f3e1eb);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--ln-surface, #fff) 94%, transparent);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.lnCalDay:hover { border-color: color-mix(in srgb, var(--ln-primary, #b51d61) 40%, transparent); transform: translateY(-1px); }
+.lnCalDay.empty { background: transparent; border-style: dashed; opacity: .45; }
+.lnCalDay.today { border-color: var(--ln-primary, #b51d61); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ln-primary, #b51d61) 16%, transparent); }
+.lnCalDay.selected { background: color-mix(in srgb, var(--ln-primary, #b51d61) 9%, transparent); }
+.lnCalNum { font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+.lnCalCount {
+  font-size: 9.5px;
+  border-radius: 999px;
+  padding: 1px 7px;
+  background: color-mix(in srgb, var(--ln-primary, #b51d61) 14%, transparent);
+  color: var(--ln-primary, #b51d61);
+}
+.lnCalChips { display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+.lnChip {
+  font-size: 9px;
+  border-radius: 999px;
+  padding: 2px 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--ln-secondary, #d9a35e) 16%, transparent);
+  color: var(--ln-secondary, #b8860b);
+  border: 1px solid color-mix(in srgb, var(--ln-secondary, #d9a35e) 34%, transparent);
+}
+.lnChip.c2 { background: color-mix(in srgb, var(--ln-success, #16a34a) 14%, transparent); color: var(--ln-success, #16a34a); border-color: color-mix(in srgb, var(--ln-success, #16a34a) 32%, transparent); }
+.lnChip.c3 { background: color-mix(in srgb, var(--ln-warning, #e0a03a) 16%, transparent); color: var(--ln-warning, #e0a03a); border-color: color-mix(in srgb, var(--ln-warning, #e0a03a) 34%, transparent); }
+
+/* — بطاقات المؤشرات المخصّصة (W1) — */
+.lnWidgetBar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.lnWidgetPanel {
+  border: 1px dashed color-mix(in srgb, var(--ln-primary, #b51d61) 42%, transparent);
+  background: color-mix(in srgb, var(--ln-primary, #b51d61) 5%, transparent);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 16px;
+  animation: lnRise .18s ease both;
+}
+.lnWidgetRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--ln-surface, #fff) 92%, transparent);
+  border: 1px solid var(--ln-border, #f3e1eb);
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+.lnWidgetRow span { flex: 1; }
+.lnWidgetRow.off { opacity: .55; }
+
+/* — مخططات SVG مشتركة (W3) — */
+.lnChartCard { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lnChartHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.lnChartHead h3 { margin: 0; font-size: 15px; }
+.lnChartHead p { margin: 3px 0 0; font-size: 11.5px; color: var(--ln-muted, #987e8e); }
+.lnChartSvg { width: 100%; height: auto; display: block; }
+.lnLegend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 10.5px; color: var(--ln-muted, #987e8e); }
+.lnLegend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-inline-end: 5px; }
+.lnDelta { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 3px 9px; display: inline-flex; gap: 4px; align-items: center; }
+.lnDelta.up { background: color-mix(in srgb, var(--ln-success, #16a34a) 12%, transparent); color: var(--ln-success, #16a34a); }
+.lnDelta.down { background: color-mix(in srgb, var(--ln-danger, #e5484d) 12%, transparent); color: var(--ln-danger, #e5484d); }
+.lnDelta.flat { background: color-mix(in srgb, var(--ln-muted, #987e8e) 14%, transparent); color: var(--ln-muted, #987e8e); }
+
+@media (max-width: 700px) {
+  .cpFabText, .cpFab kbd { display: none; }
+  .cpFab { padding: 10px; }
+  .lnCalDay { min-height: 66px; font-size: 10px; }
+  .lnCalChips { display: none; }
+}

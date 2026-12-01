@@ -1,0 +1,20 @@
+{
+  "name": "LUNZERA — متجر LUNZERA",
+  "short_name": "LUNZERA",
+  "description": "متجر LUNZERA الإلكتروني — تسوّق أزياء ولوازم مع توصيل سريع في ليبيا.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff9fc",
+  "theme_color": "#b51d61",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

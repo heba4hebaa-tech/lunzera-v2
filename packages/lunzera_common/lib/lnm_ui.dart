@@ -355,6 +355,34 @@ class LnmErrorState extends StatelessWidget {
   }
 }
 
+/// مكوّن حالة تحميل موحّد (U2) — يُستخدم في الشاشات الجديدة.
+class LnmLoadingState extends StatelessWidget {
+  const LnmLoadingState({super.key, this.message});
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(width: 34, height: 34, child: CircularProgressIndicator(strokeWidth: 3)),
+            if (message != null) ...[
+              const SizedBox(height: 14),
+              Text(message!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: c.onSurface.withValues(alpha: .65), fontSize: 13)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class LnmSkeletonList extends StatelessWidget {
   const LnmSkeletonList({super.key, this.count = 4});
   final int count;

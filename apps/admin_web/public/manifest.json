@@ -1,0 +1,33 @@
+{
+  "name": "LUNZERA — لوحة الإدارة",
+  "short_name": "LUNZERA",
+  "description": "لوحة إدارة LUNZERA للمتجر والطلبات والمخزون",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f0f14",
+  "theme_color": "#b51d61",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "الطلبات", "url": "/orders/" },
+    { "name": "التحليلات", "url": "/analytics/" },
+    { "name": "الموافقات", "url": "/approvals/" }
+  ]
+}
