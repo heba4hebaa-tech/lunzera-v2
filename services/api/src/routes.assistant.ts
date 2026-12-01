@@ -3,6 +3,7 @@ import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { requireAuth, requireAdmin } from './auth';
 import { generateAiReply, professionalFallback } from './ai-reply';
+import { searchWeb, webSearchConfigured } from './web-search';
 
 const router = Router();
 const limiter = rateLimit({ windowMs: 60_000, limit: 12, standardHeaders: true, legacyHeaders: false,
@@ -19,7 +20,7 @@ router.post('/admin/ai/reply-suggestion', requireAuth, requireAdmin, limiter, as
 
 router.get('/admin/assistant/status', requireAuth, requireAdmin, (_req, res) => {
   res.json({ success: true, configured: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_API_KEY ? model : null,
-    mode: 'draft_only', autoSend: false });
+    mode: 'draft_only', autoSend: false, webSearch: webSearchConfigured() });
 });
 
 // Generates a draft only. It never sends messages to customers or social platforms.
@@ -79,6 +80,22 @@ router.post('/admin/assistant/draft', requireAuth, requireAdmin, limiter, async 
     return res.json({ success:true, draft, autoSent:false, requiresHumanApproval:true });
   } catch {
     return res.status(502).json({ success:false, message:'تعذر الاتصال بخدمة المساعد حالياً.' });
+  }
+});
+
+// Exa web search: admin-only retrieval of relevant public pages (sources for drafts).
+router.post('/admin/assistant/web-search', requireAuth, requireAdmin, limiter, async (req, res) => {
+  const parsed = z.object({
+    query: z.string().trim().min(2).max(400),
+    numResults: z.number().int().min(1).max(10).default(5)
+  }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success:false, message:'أدخل عبارة بحث صحيحة (حرفان على الأقل).' });
+  if (!webSearchConfigured()) return res.status(503).json({ success:false, code:'EXA_DISABLED', message:'البحث في الويب غير مفعّل. أضف EXA_API_KEY إلى بيئة الخادم ثم أعد تشغيل API.' });
+  try {
+    const result = await searchWeb(parsed.data.query, parsed.data.numResults);
+    return res.json({ success:true, provider:'exa', query: result?.query || parsed.data.query, results: result?.results || [] });
+  } catch {
+    return res.status(502).json({ success:false, message:'تعذر الاتصال بخدمة البحث في الويب حالياً.' });
   }
 });
 export default router;

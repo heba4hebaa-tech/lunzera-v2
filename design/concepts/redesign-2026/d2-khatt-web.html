@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>LUNZERA — اتجاه خط · لوحة الويب والترابط</title>
+<link rel="stylesheet" href="board.css">
+<style>
+.heart.on .i{fill:currentColor}
+.ednum{font-family:Georgia,serif;font-size:28px;letter-spacing:-.6px;font-weight:700}
+.edkpis{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.edkpi{padding:10px 13px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.edkpi:first-child{border-left:0}
+.edkpi .lab{font-size:7.4px;color:var(--mut);font-weight:700}
+.edkpi .delta{font-size:6.8px;font-weight:800}
+.wmain .rule{background:var(--line)}
+.paper .fnode{background:rgba(255,252,246,.94);border-color:rgba(184,138,74,.38)}
+.paper .fnode.primary{background:linear-gradient(150deg,#FFFDF8,#F7EDDD);border-color:rgba(184,138,74,.55)}
+.paper .fnode .ft{color:#241F1A}
+.paper .fnode .fs{color:#8F8069}
+.paper .fnode .fi{background:rgba(184,138,74,.16);color:#A9762F}
+.paper .farrow{color:#C79A55}
+.paper .chipset span{background:rgba(36,31,26,.05);border-color:rgba(36,31,26,.12);color:#5C4E3C}
+.wcard .ed{font-size:13px}
+</style>
+</head>
+<body>
+<section class="board paper theme-khatt">
+  <header class="bhead">
+    <div>
+      <div class="brand">
+        <div class="mark">L</div>
+        <div class="bt"><div class="n">LUNZERA</div><div class="a">DESIGN 02 · KHATT · WEB</div></div>
+      </div>
+      <div class="eyebrow">لوحة الويب · ورقي هادئ</div>
+      <h1>«خط» — غرفة تحرير العمليات<span class="sub">أرقام كبيرة، خطوط رفيعة، وقائمة جانبية مرقّمة</span></h1>
+      <p class="lede">الشاشة الكبيرة تتبع نفس منطق المجلة: عنوان واضح، موجز رقمي، ثم تفاصيل. لا شريط بحث فوق الصفحة؛ التنقّل الجانبي مرقّح بأقسام، والفترة تُختار من شريحة صغيرة. الكروت أُلغيت لصالح المساحات والفواصل، والجدول أصبح سجلاً تحريرياً للطلبات.</p>
+    </div>
+    <div class="tags">
+      <span class="tag hot"><span class="sw" style="background:#B88A4A"></span>القالب: عاجي تحريري · <code dir="ltr">ivory_editorial</code></span>
+      <span class="tag">بدون شريط بحث</span>
+      <span class="tag">تنقّل جانبي مرقّم</span>
+      <span class="tag">بدون كروت ثقيلة</span>
+      <span class="tag">جدول كسجل تحريري</span>
+    </div>
+  </header>
+
+  <div class="browser">
+    <div class="chrome">
+      <div class="cdots"><i></i><i></i><i></i></div>
+      <div class="url">admin.lunzera.com/brief</div>
+      <div class="chrome-r"><i class="livedot" style="background:#2F8F6B;box-shadow:0 0 8px #2F8F6B"></i>آخر تحديث قبل 40 ثانية</div>
+    </div>
+    <div class="webapp">
+      <aside class="wside">
+        <div class="wbrand"><div class="mark">L</div><div><div class="n">LUNZERA</div><div class="a">EDITORIAL CONSOLE</div></div></div>
+        <div class="wgroup">الأقسام</div>
+        <div class="wnav">
+          <div class="witem on"><svg class="i"><use href="icons.svg#i-chart"/></svg>01 · الموجز</div>
+          <div class="witem"><svg class="i"><use href="icons.svg#i-box"/></svg>02 · الطلبات<span class="badge2">24</span></div>
+          <div class="witem"><svg class="i"><use href="icons.svg#i-layers"/></svg>03 · المخزون</div>
+          <div class="witem"><svg class="i"><use href="icons.svg#i-truck"/></svg>04 · التوصيل</div>
+          <div class="witem"><svg class="i"><use href="icons.svg#i-user"/></svg>05 · العملاء</div>
+          <div class="witem"><svg class="i"><use href="icons.svg#i-chat"/></svg>06 · التواصل<span class="badge2">5</span></div>
+          <div class="witem"><svg class="i"><use href="icons.svg#i-spark"/></svg>07 · التسويق</div>
+          <div class="witem"><svg class="i"><use href="icons.svg#i-palette"/></svg>08 · المظهر</div>
+        </div>
+        <div class="wuser"><span class="avatar">م</span><div class="col g2"><b style="font-size:8.4px">مريم — مديرة</b><span class="xs">admin@lunzera.com</span></div></div>
+      </aside>
+
+      <main class="wmain">
+        <div class="wtop">
+          <div>
+            <div class="kh-num" style="font-family:Georgia,serif;font-size:7.4px;letter-spacing:1.6px;color:#B88A4A">LUNZERA · DAILY BRIEF</div>
+            <h2 class="ed" style="font-size:27px;margin:5px 0 3px">موجز التشغيل</h2>
+            <div class="s">الأحد ٣٠ نوفمبر · المتجر · التوصيل · الإدارة</div>
+          </div>
+          <div class="wactions">
+            <div class="seg"><button class="on">اليوم</button><button>الأسبوع</button><button>الشهر</button></div>
+            <span class="ic" style="width:27px;height:27px"><svg class="i"><use href="icons.svg#i-bell"/></svg><i class="dot"></i></span>
+            <span class="avatar" style="width:27px;height:27px">م</span>
+          </div>
+        </div>
+
+        <div class="edkpis">
+          <div class="edkpi"><span class="lab">إيرادات اليوم</span><span class="ednum" style="color:#B88A4A">12,450</span><span class="delta" style="color:#2F8F6B">▲ 8.4% عن الأمس</span></div>
+          <div class="edkpi"><span class="lab">الطلبات</span><span class="ednum">1,248</span><span class="delta" style="color:#2F8F6B">24 طلباً اليوم</span></div>
+          <div class="edkpi"><span class="lab">قيد التجهيز</span><span class="ednum">9</span><span class="delta" style="color:#C98A2E">3 متأخرة</span></div>
+          <div class="edkpi"><span class="lab">مخزون منخفض</span><span class="ednum" style="color:#B44A44">12</span><span class="delta" style="color:#7E7264">تحتاج إعادة طلب</span></div>
+        </div>
+
+        <div class="wgrid">
+          <div class="wcol" style="gap:12px">
+            <div class="wcard">
+              <div class="head">
+                <div><h3 class="ed">حركة المبيعات · 12 ساعة</h3><span class="s">ذروة 9:40م · متوسط الطلب 212 د.ل</span></div>
+                <span class="pill">بيانات مباشرة</span>
+              </div>
+              <svg class="chart" viewBox="0 0 760 132" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="khattArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#B88A4A" stop-opacity=".26"/>
+                    <stop offset="1" stop-color="#B88A4A" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <g stroke="rgba(36,31,26,.09)" stroke-width="1">
+                  <line x1="0" y1="24" x2="760" y2="24"/><line x1="0" y1="58" x2="760" y2="58"/>
+                  <line x1="0" y1="92" x2="760" y2="92"/><line x1="0" y1="120" x2="760" y2="120"/>
+                </g>
+                <path d="M0 108 L63 98 L126 110 L189 82 L252 90 L315 60 L378 70 L441 44 L504 54 L567 32 L630 40 L693 22 L760 28 L760 132 L0 132 Z" fill="url(#khattArea)"/>
+                <path d="M0 108 L63 98 L126 110 L189 82 L252 90 L315 60 L378 70 L441 44 L504 54 L567 32 L630 40 L693 22 L760 28" fill="none" stroke="#765C43" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="693" cy="22" r="3.6" fill="#FFFCF6" stroke="#B88A4A" stroke-width="2.4"/>
+              </svg>
+              <div class="legendrow" style="color:#7E7264"><span><i style="background:#765C43"></i>مبيعات اليوم</span><span style="margin-right:auto">آخر قمة: 1,840 د.ل</span></div>
+            </div>
+
+            <div class="wcard">
+              <div class="head"><div><h3 class="ed">سجل الطلبات</h3><span class="s">من المتجر مباشرةً · يتحدّث تلقائياً</span></div><span class="pill">كل الطلبات ←</span></div>
+              <div class="tbl">
+                <div class="trow head"><span>العميل</span><span>الطلب</span><span>الحالة</span><span>المندوب</span><span>الإجمالي</span></div>
+                <div class="trow"><div class="who"><span class="avatar" style="width:22px;height:22px;border-radius:50%;font-size:6.6px;background:linear-gradient(135deg,#D9B77C,#A87A3C);color:#231A10">ل</span><b>ليلى منصور</b></div><span dir="ltr">#10428</span><span class="status st-way">في الطريق</span><span>أحمد م.</span><b>249</b></div>
+                <div class="trow"><div class="who"><span class="avatar" style="width:22px;height:22px;border-radius:50%;font-size:6.6px;background:linear-gradient(135deg,#D9B77C,#A87A3C);color:#231A10">س</span><b>سارة علي</b></div><span dir="ltr">#10427</span><span class="status st-ready">جاهز للتسليم</span><span>—</span><b>480</b></div>
+                <div class="trow"><div class="who"><span class="avatar" style="width:22px;height:22px;border-radius:50%;font-size:6.6px;background:linear-gradient(135deg,#D9B77C,#A87A3C);color:#231A10">ن</span><b>نور خالد</b></div><span dir="ltr">#10426</span><span class="status st-wait">انتظار دفع</span><span>—</span><b>195</b></div>
+                <div class="trow"><div class="who"><span class="avatar" style="width:22px;height:22px;border-radius:50%;font-size:6.6px;background:linear-gradient(135deg,#D9B77C,#A87A3C);color:#231A10">م</span><b>مريم الفيتوري</b></div><span dir="ltr">#10425</span><span class="status st-done">تم التسليم</span><span>خالد</span><b>210</b></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="wcol" style="gap:12px">
+            <div class="wcard">
+              <div class="head"><div><h3 class="ed">المظهر المنشور</h3><span class="s">قالب واحد · أربعة أسطح</span></div><span class="pill">نُشر</span></div>
+              <div class="scope"><i style="background:#B88A4A"></i>المتجر<b>ivory_editorial</b></div>
+              <div class="scope"><i style="background:#B88A4A"></i>الإدارة<b>ivory_editorial</b></div>
+              <div class="scope"><i style="background:#765C43"></i>المندوب<b>ivory_editorial</b></div>
+              <div class="scope"><i style="background:#D2AC70"></i>لوحة الويب<b>ivory_editorial</b></div>
+              <div class="divider" style="margin:4px 0"></div>
+              <div class="row between"><span class="xs">آخر نشر 6:12م</span><span class="xs strong" style="color:#B88A4A">تعديل ←</span></div>
+            </div>
+
+            <div class="wcard">
+              <div class="head"><div><h3 class="ed">قائمة اليوم</h3><span class="s">ما يحتاج قراراً</span></div></div>
+              <div class="minirow"><span class="ic"><svg class="i"><use href="icons.svg#i-shield"/></svg></span>12 منتجاً تحت حد الأمان<span class="dg strong">عاجل</span></div>
+              <div class="minirow"><span class="ic"><svg class="i"><use href="icons.svg#i-clock"/></svg></span>3 طلبات تجهيز متأخرة<span>12 د</span></div>
+              <div class="minirow"><span class="ic"><svg class="i"><use href="icons.svg#i-chat"/></svg></span>5 تذاكر بانتظار الرد<span>38 د</span></div>
+              <div class="minirow"><span class="ic"><svg class="i"><use href="icons.svg#i-heart"/></svg></span>28 إضافة للمفضلة اليوم<span>+9</span></div>
+            </div>
+
+            <div class="wcard" style="background:linear-gradient(160deg,#FBF4E6,#F3E8D5)">
+              <div class="ed" style="font-size:13px;line-height:1.6">«القالب نفسه على كل سطح، لكن كل تطبيق يعرض ما يخصّه فقط.»</div>
+              <div class="xs" style="margin-top:5px">ملاحظة استوديو المظهر</div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="flowblock">
+    <div class="flowhead">
+      <div><h3 class="ed">الترابط · لون واحد وطلب واحد</h3><p>من استوديو المظهر إلى التطبيقات الأربعة، ومن سلة العميل إلى محفظة المندوب: كل خطوة تُسجَّل في لوحة الويب وتعود للعميل كتتبّع ونقاط.</p></div>
+      <span class="tag hot">نفس القالب على الأسطح الأربعة</span>
+    </div>
+    <div class="flowlabel">مسار التصميم</div>
+    <div class="flowrow">
+      <div class="fnode primary"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-palette"/></svg></span>استوديو المظهر</div><div class="fs">قالب + 9 ألوان + انحناء + تباين</div></div>
+      <div class="farrow"><svg class="i"><use href="icons.svg#i-arrow"/></svg></div>
+      <div class="fnode"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-layers"/></svg></span>نطاقات المسودة</div><div class="fs">عام · عميل · إدارة · مندوب · ويب</div></div>
+      <div class="farrow"><svg class="i"><use href="icons.svg#i-arrow"/></svg></div>
+      <div class="fnode"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-shield"/></svg></span>اعتماد ونشر</div><div class="fs">المسودة محفوظة ولا تظهر قبل النشر</div></div>
+      <div class="farrow"><svg class="i"><use href="icons.svg#i-arrow"/></svg></div>
+      <div class="fnode primary"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-spark"/></svg></span>تطبيقات متزامنة</div><div class="fs">قراءة الثيم عند البدء وكل دقيقة</div></div>
+    </div>
+    <div class="flowlabel">مسار الطلب</div>
+    <div class="flowrow">
+      <div class="fnode"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-heart"/></svg></span>المفضلة والسلة</div><div class="fs">حفظ بضغطة، ثم دفع آمن</div></div>
+      <div class="farrow"><svg class="i"><use href="icons.svg#i-arrow"/></svg></div>
+      <div class="fnode"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-box"/></svg></span>تجهيز وطلب</div><div class="fs">لوحة الويب تعيّن المندوب</div></div>
+      <div class="farrow"><svg class="i"><use href="icons.svg#i-arrow"/></svg></div>
+      <div class="fnode"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-truck"/></svg></span>توصيل</div><div class="fs">تتبّع، OTP، تحصيل</div></div>
+      <div class="farrow"><svg class="i"><use href="icons.svg#i-arrow"/></svg></div>
+      <div class="fnode"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-star"/></svg></span>إغلاق</div><div class="fs">تقييم · إرجاع · نقاط ولاء</div></div>
+    </div>
+  </div>
+
+  <footer class="legend">
+    <span class="lg"><span class="sw" style="background:#B88A4A"></span>أساسي <code dir="ltr">#B88A4A</code></span>
+    <span class="lg"><span class="sw" style="background:#765C43"></span>ثانوي <code dir="ltr">#765C43</code></span>
+    <span class="lg"><span class="sw" style="background:#F5F0E7"></span>خلفية <code dir="ltr">#F5F0E7</code></span>
+    <span class="lg"><span class="sw" style="background:#FFFCF6"></span>سطح <code dir="ltr">#FFFCF6</code></span>
+    <span class="spacer"></span>
+    <span class="built">زوايا 16px · خط Amiri للعناوين · بدون شريط بحث</span>
+  </footer>
+</section>
+<script src="board.js"></script>
+</body>
+</html>

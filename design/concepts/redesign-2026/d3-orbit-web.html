@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>LUNZERA — اتجاه مدار · لوحة الويب والترابط</title>
+<link rel="stylesheet" href="board.css">
+<style>
+.heart.on .i{fill:currentColor}
+.rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-left:1px solid var(--line);background:linear-gradient(180deg,#111820,#0C1216)}
+.rail .witem{width:38px;height:34px;border-radius:11px;justify-content:center;padding:0}
+.rail .witem .i{width:15px;height:15px}
+.rail .witem.on:before{display:none}
+.rail .sep{width:22px;height:1px;background:var(--line);margin:4px 0}
+.d3grid{display:grid;grid-template-columns:1fr 1fr .82fr;gap:10px}
+.d3grid .wcard{display:flex;flex-direction:column}
+.ribbon{display:flex;align-items:center;border:1px solid var(--line);border-radius:13px;background:var(--card);overflow:hidden}
+.ribbon .rc{flex:1;padding:8px 12px;border-left:1px solid var(--line);display:flex;align-items:center;gap:7px}
+.ribbon .rc:first-child{border-left:0}
+.ribbon b{font-size:13px;font-weight:900}
+.ribbon .xs{margin-right:auto}
+.mini-map{flex:1;min-height:150px;border-radius:11px;position:relative;overflow:hidden;background:linear-gradient(150deg,#142028,#0C1418)}
+</style>
+</head>
+<body>
+<section class="board orbit theme-orbit">
+  <header class="bhead">
+    <div>
+      <div class="brand">
+        <div class="mark">L</div>
+        <div class="bt"><div class="n">LUNZERA</div><div class="a">DESIGN 03 · ORBIT · WEB</div></div>
+      </div>
+      <div class="eyebrow">لوحة الويب · غرفة عمليات كثيفة</div>
+      <h1>«مدار» — شاشة تقرأ الحالة في ثانية<span class="sub">شريط حالة مباشر، بينتو للمؤشرات، وخريطة بجانب الطلبات</span></h1>
+      <p class="lede">لوحة ويب مبنية للتشغيل السريع: شريط علوي بأربعة عدّادات حيّة، ثم مخطط الإيرادات والخريطة جنباً إلى جنب، ثم جدول الطلبات مع عمود المظهر المنشور والتنبيهات. التنقّل أصبح شريط رموز ضيقاً على اليمين بدل قائمة طويلة، ولا يوجد شريط بحث — الفلترة من شرائح صغيرة.</p>
+    </div>
+    <div class="tags">
+      <span class="tag hot"><span class="sw" style="background:#3ED9BF"></span>نفس القالب على المتجر والمندوب والإدارة</span>
+      <span class="tag">بدون شريط بحث</span>
+      <span class="tag">شريط رموز جانبي</span>
+      <span class="tag">خريطة + جدول</span>
+      <span class="tag">تنبيهات تشغيل</span>
+    </div>
+  </header>
+
+  <div class="browser">
+    <div class="chrome">
+      <div class="cdots"><i></i><i></i><i></i></div>
+      <div class="url">admin.lunzera.com/ops</div>
+      <div class="chrome-r"><i class="livedot" style="background:#3ED9BF;box-shadow:0 0 8px #3ED9BF"></i>مباشر · 6 مندوبين متصلين</div>
+    </div>
+    <div class="webapp" style="grid-template-columns:76px 1fr">
+      <aside class="rail">
+        <div class="mark" style="width:36px;height:36px;border-radius:12px;font-size:18px;margin-bottom:6px">L</div>
+        <div class="witem on" title="نظرة عامة"><svg class="i"><use href="icons.svg#i-chart"/></svg></div>
+        <div class="witem" title="الطلبات"><svg class="i"><use href="icons.svg#i-box"/></svg></div>
+        <div class="witem" title="المخزون"><svg class="i"><use href="icons.svg#i-layers"/></svg></div>
+        <div class="witem" title="التوصيل"><svg class="i"><use href="icons.svg#i-truck"/></svg></div>
+        <div class="witem" title="العملاء"><svg class="i"><use href="icons.svg#i-user"/></svg></div>
+        <div class="sep"></div>
+        <div class="witem" title="صندوق التواصل"><svg class="i"><use href="icons.svg#i-chat"/></svg></div>
+        <div class="witem" title="التسويق"><svg class="i"><use href="icons.svg#i-spark"/></svg></div>
+        <div class="witem" title="المظهر"><svg class="i"><use href="icons.svg#i-palette"/></svg></div>
+        <div style="margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:6px">
+          <div class="witem" title="الإعدادات"><svg class="i"><use href="icons.svg#i-settings"/></svg></div>
+          <span class="avatar" style="width:28px;height:28px">م</span>
+        </div>
+      </aside>
+
+      <main class="wmain">
+        <div class="wtop">
+          <div>
+            <div class="eyebrow">OPERATIONS · LIVE</div>
+            <h2>غرفة العمليات</h2>
+            <div class="s">الأحد 30 نوفمبر · طرابلس · المتجر والتوصيل</div>
+          </div>
+          <div class="wactions">
+            <div class="seg"><button class="on">اليوم</button><button>الأسبوع</button><button>الشهر</button></div>
+            <span class="ic" style="width:27px;height:27px"><svg class="i"><use href="icons.svg#i-bell"/></svg><i class="dot"></i></span>
+            <span class="avatar" style="width:27px;height:27px">م</span>
+          </div>
+        </div>
+
+        <div class="ribbon">
+          <div class="rc"><span class="ic" style="width:24px;height:24px"><svg class="i"><use href="icons.svg#i-cart"/></svg></span><div class="col g2"><span class="xs">طلبات جديدة</span><b>24</b></div><span class="xs ok">+6</span></div>
+          <div class="rc"><span class="ic" style="width:24px;height:24px"><svg class="i"><use href="icons.svg#i-truck"/></svg></span><div class="col g2"><span class="xs">مندوبون متصلون</span><b>6</b></div><span class="xs">2 في الطريق</span></div>
+          <div class="rc"><span class="ic" style="width:24px;height:24px"><svg class="i"><use href="icons.svg#i-chat"/></svg></span><div class="col g2"><span class="xs">تذاكر الدعم</span><b>5</b></div><span class="xs warn">38 د انتظار</span></div>
+          <div class="rc"><span class="ic" style="width:24px;height:24px"><svg class="i"><use href="icons.svg#i-palette"/></svg></span><div class="col g2"><span class="xs">قوالب منشورة</span><b>4</b></div><span class="xs">آخر نشر 6:12م</span></div>
+        </div>
+
+        <div class="d3grid">
+          <div class="wcard" style="grid-column:span 2">
+            <div class="head"><div><h3>الإيرادات · آخر 12 ساعة</h3><span class="s">12,450 د.ل اليوم · ذروة 9:40م</span></div><span class="pill okp">+18.2%</span></div>
+            <svg class="chart" style="height:150px" viewBox="0 0 760 150" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="orbitArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#3ED9BF" stop-opacity=".32"/>
+                  <stop offset="1" stop-color="#3ED9BF" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <g stroke="rgba(255,255,255,.07)"><line x1="0" y1="26" x2="760" y2="26"/><line x1="0" y1="64" x2="760" y2="64"/><line x1="0" y1="102" x2="760" y2="102"/><line x1="0" y1="136" x2="760" y2="136"/></g>
+              <path d="M0 118 L63 106 L126 116 L189 86 L252 94 L315 64 L378 74 L441 46 L504 56 L567 32 L630 42 L693 20 L760 26 L760 150 L0 150 Z" fill="url(#orbitArea)"/>
+              <path d="M0 118 L63 106 L126 116 L189 86 L252 94 L315 64 L378 74 L441 46 L504 56 L567 32 L630 42 L693 20 L760 26" fill="none" stroke="#6FF2DD" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="693" cy="20" r="3.6" fill="#0D1116" stroke="#3ED9BF" stroke-width="2.4"/>
+            </svg>
+          </div>
+
+          <div class="wcard">
+            <div class="head"><div><h3>التوصيل الآن</h3><span class="s">6 مندوبين · 8 مهام</span></div><span class="pill on">خريطة</span></div>
+            <div class="mini-map">
+              <div class="lines" style="position:absolute;inset:-30%;transform:rotate(-9deg);opacity:.6;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:26px 26px"></div>
+              <svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 300 170" preserveAspectRatio="none"><path d="M22 140 C 60 122, 58 92, 96 84 S 164 88, 188 58 S 240 30, 272 24" fill="none" stroke="#3ED9BF" stroke-width="2.2" stroke-dasharray="5 5" stroke-linecap="round"/></svg>
+              <span class="pin" style="position:absolute;left:250px;top:16px;width:20px;height:20px"><svg class="i"><use href="icons.svg#i-pin"/></svg></span>
+              <div style="position:absolute;left:8px;right:8px;bottom:8px;background:rgba(10,14,18,.8);border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center">
+                <span class="xs">#10428 · ليلى منصور</span><span class="pill okp">18 دقيقة</span>
+              </div>
+            </div>
+            <div class="minirow" style="margin-top:6px"><span class="avatar" style="width:22px;height:22px;font-size:6px">أ</span>أحمد م. · 3 مهام<span>4.9 ★</span></div>
+            <div class="minirow"><span class="avatar" style="width:22px;height:22px;font-size:6px">خ</span>خالد ع. · مهمتان<span>4.8 ★</span></div>
+          </div>
+
+          <div class="wcard" style="grid-column:span 2">
+            <div class="head"><div><h3>طلبات مباشرة</h3><span class="s">تتحدّث مع كل تغيير في المتجر أو المندوب</span></div><span class="pill">الكل ←</span></div>
+            <div class="tbl">
+              <div class="trow head"><span>العميل</span><span>الطلب</span><span>الحالة</span><span>المندوب</span><span>الإجمالي</span></div>
+              <div class="trow"><div class="who"><span class="avatar" style="width:22px;height:22px;border-radius:7px;font-size:6.6px">ل</span><b>ليلى منصور</b></div><span dir="ltr">#10428</span><span class="status st-way">في الطريق</span><span>أحمد م.</span><b>249</b></div>
+              <div class="trow"><div class="who"><span class="avatar" style="width:22px;height:22px;border-radius:7px;font-size:6.6px">س</span><b>سارة علي</b></div><span dir="ltr">#10427</span><span class="status st-ready">جاهز للتسليم</span><span>—</span><b>480</b></div>
+              <div class="trow"><div class="who"><span class="avatar" style="width:22px;height:22px;border-radius:7px;font-size:6.6px">ن</span><b>نور خالد</b></div><span dir="ltr">#10426</span><span class="status st-wait">انتظار دفع</span><span>—</span><b>195</b></div>
+              <div class="trow"><div class="who"><span class="avatar" style="width:22px;height:22px;border-radius:7px;font-size:6.6px">م</span><b>مريم الفيتوري</b></div><span dir="ltr">#10425</span><span class="status st-done">تم التسليم</span><span>خالد</span><b>210</b></div>
+            </div>
+          </div>
+
+          <div class="wcol" style="gap:10px">
+            <div class="wcard">
+              <div class="head"><div><h3>المظهر</h3><span class="s">4 أسطح · قالب واحد</span></div><span class="pill on">منشور</span></div>
+              <div class="scope"><i style="background:#3ED9BF"></i>المتجر<b>graphite_teal</b></div>
+              <div class="scope"><i style="background:#3ED9BF"></i>الإدارة<b>graphite_teal</b></div>
+              <div class="scope"><i style="background:#E9CB77"></i>المندوب<b>graphite_teal</b></div>
+              <div class="scope"><i style="background:#6FF2DD"></i>لوحة الويب<b>graphite_teal</b></div>
+            </div>
+            <div class="wcard" style="flex:1">
+              <div class="head"><div><h3>تنبيهات</h3><span class="s">تحتاج قراراً</span></div><span class="pill dgp">3</span></div>
+              <div class="minirow"><span class="ic" style="width:22px;height:22px"><svg class="i"><use href="icons.svg#i-shield"/></svg></span>12 منتجاً تحت الحد<span class="dg">عاجل</span></div>
+              <div class="minirow"><span class="ic" style="width:22px;height:22px"><svg class="i"><use href="icons.svg#i-clock"/></svg></span>3 تجهيزات متأخرة<span>12 د</span></div>
+              <div class="minirow"><span class="ic" style="width:22px;height:22px"><svg class="i"><use href="icons.svg#i-heart"/></svg></span>28 إضافة للمفضلة<span>+9</span></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="flowblock">
+    <div class="flowhead">
+      <div><h3>الترابط · شبكة واحدة</h3><p>اللون ينتقل من استوديو المظهر إلى التطبيقات الأربعة، والطلب ينتقل من المتجر إلى لوحة الويب إلى المندوب ثم يعود تتبّعاً وتقييماً ونقاطاً.</p></div>
+      <span class="tag hot">قالب واحد · أربعة أسطح · مسار طلب واحد</span>
+    </div>
+    <div class="flowlabel">التصميم</div>
+    <div class="flowrow">
+      <div class="fnode primary"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-palette"/></svg></span>الاستوديو</div><div class="fs">قالب + ألوان + زوايا</div></div>
+      <div class="farrow"><svg class="i"><use href="icons.svg#i-arrow"/></svg></div>
+      <div class="fnode"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-layers"/></svg></span>النطاقات</div><div class="fs">مسودة لكل سطح</div><div class="chipset"><span>global</span><span>customer</span><span>admin</span><span>courier</span><span>web</span></div></div>
+      <div class="farrow"><svg class="i"><use href="icons.svg#i-arrow"/></svg></div>
+      <div class="fnode"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-shield"/></svg></span>النشر</div><div class="fs">اعتماد صريح فقط</div></div>
+      <div class="farrow"><svg class="i"><use href="icons.svg#i-arrow"/></svg></div>
+      <div class="fnode primary"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-spark"/></svg></span>التطبيقات</div><div class="fs">قراءة عند البدء وكل دقيقة</div></div>
+    </div>
+    <div class="flowlabel">الطلب</div>
+    <div class="flowrow">
+      <div class="fnode"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-heart"/></svg></span>مفضلة وسلة</div><div class="fs">حفظ ثم دفع آمن</div></div>
+      <div class="farrow"><svg class="i"><use href="icons.svg#i-arrow"/></svg></div>
+      <div class="fnode"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-box"/></svg></span>تجهيز وإسناد</div><div class="fs">لوحة الويب تعيّن المندوب</div></div>
+      <div class="farrow"><svg class="i"><use href="icons.svg#i-arrow"/></svg></div>
+      <div class="fnode"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-truck"/></svg></span>توصيل</div><div class="fs">خريطة · OTP · تحصيل</div></div>
+      <div class="farrow"><svg class="i"><use href="icons.svg#i-arrow"/></svg></div>
+      <div class="fnode"><div class="ft"><span class="fi"><svg class="i"><use href="icons.svg#i-star"/></svg></span>إغلاق</div><div class="fs">تقييم · إرجاع · ولاء</div></div>
+    </div>
+  </div>
+
+  <footer class="legend">
+    <span class="lg"><span class="sw" style="background:#3ED9BF"></span>أساسي <code dir="ltr">#3ED9BF</code></span>
+    <span class="lg"><span class="sw" style="background:#E9CB77"></span>ثانوي <code dir="ltr">#E9CB77</code></span>
+    <span class="lg"><span class="sw" style="background:#0D1116"></span>خلفية <code dir="ltr">#0D1116</code></span>
+    <span class="lg"><span class="sw" style="background:#161C24"></span>سطح <code dir="ltr">#161C24</code></span>
+    <span class="spacer"></span>
+    <span class="built">زوايا 16px · شريط رموز جانبي · بدون شريط بحث</span>
+  </footer>
+</section>
+<script src="board.js"></script>
+</body>
+</html>

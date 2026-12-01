@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>LUNZERA — اتجاه مدار · التطبيقات</title>
+<link rel="stylesheet" href="board.css">
+<style>
+.heart.on .i{fill:currentColor}
+.minicat{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:6.4px;color:var(--mut);font-weight:700}
+.minicat .ic{width:30px;height:30px;border-radius:10px;color:var(--pri);background:var(--soft);border-color:color-mix(in srgb,var(--pri) 30%,transparent)}
+.minicat .ic .i{width:12px;height:12px}
+.minithumb{width:30px;height:32px;border-radius:8px;overflow:hidden;flex:none;position:relative}
+.minithumb .obj{display:none}
+.minithumb:after{content:"";position:absolute;inset:28% 30%;border-radius:6px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12)}
+.pricetag{font-size:9px;font-weight:900;color:var(--sec)}
+.bento{gap:7px}
+.bento .tile{padding:8px}
+.bento .tile .art{height:74px;border-radius:11px}
+</style>
+</head>
+<body>
+<section class="board orbit theme-orbit">
+  <header class="bhead">
+    <div>
+      <div class="brand">
+        <div class="mark">L</div>
+        <div class="bt"><div class="n">LUNZERA</div><div class="a">DESIGN 03 · ORBIT · APPS</div></div>
+      </div>
+      <div class="eyebrow">اتجاه التصميم الثالث · شبكة بينتو</div>
+      <h1>«مدار» — كل شيء في مكانه<span class="sub">شبكة مرنة بدل الصفوف الطويلة، وحوض سفلي بعدّاد مباشر</span></h1>
+      <p class="lede">هذا الاتجاه يفكك الصفحة إلى وحدات قابلة لإعادة الترتيب: عرض كبير، ثم الأقسام والتتبّع جنباً إلى جنب، ثم المنتجات، ثم شريط «لأنك أحببتِ». لا شريط بحث في الأعلى — زر المفضلة ظاهر بجانب الاسم، والشريط السفلي صار خمسة رموز بخط سفلي متحرك للقسم النشط. اللون الأساسي تركوازي مع لمسة ذهبية، والقالب من كتالوج الإدارة.</p>
+    </div>
+    <div class="tags">
+      <span class="tag hot"><span class="sw" style="background:#3ED9BF"></span>القالب: جرافيت وتركواز · <code dir="ltr">graphite_teal</code></span>
+      <span class="tag">بدون شريط بحث</span>
+      <span class="tag">المفضلة أعلى الشاشة</span>
+      <span class="tag">شبكة بينتو</span>
+      <span class="tag">حوض سفلي بخمسة رموز</span>
+      <span class="tag">حركة 200ms</span>
+    </div>
+  </header>
+
+  <div class="stage">
+    <!-- المتجر -->
+    <figure class="phone">
+      <div class="device"><div class="screen">
+        <div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span class="sbic">5G <i style="width:15px;height:8px;border:1px solid currentColor;border-radius:2px;display:inline-block;opacity:.7"></i></span></div>
+        <div class="content has-nav">
+          <div class="row between">
+            <div class="col g2"><span class="xs">مساء الخير، ليلى</span><div class="row g4"><svg class="i xs acc"><use href="icons.svg#i-pin"/></svg><b class="t">طرابلس · حي الأندلس</b></div></div>
+            <div class="row g6"><span class="pill"><svg class="i xs" style="fill:currentColor;color:var(--pri)"><use href="icons.svg#i-heart"/></svg>المفضلة · 4</span><span class="avatar">ل</span></div>
+          </div>
+
+          <div class="bento">
+            <div class="tile span2 acc" style="min-height:104px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div class="col g4">
+                <span class="pill on" style="align-self:flex-start">مجموعة السهرة</span>
+                <b style="font-size:17px;line-height:1.38">خصم 25%<br>على 40 قطعة محدودة</b>
+                <span class="btn sm" style="width:92px;margin-top:1px">تسوّقي الآن</span>
+              </div>
+              <div class="hero-obj floaty" style="width:78px;height:78px"><span class="obj dress"></span></div>
+              <span class="pill" style="position:absolute;bottom:8px;left:8px">ينتهي 12:45:08</span>
+            </div>
+
+            <div class="tile">
+              <div class="row between"><b class="h2">الأقسام</b><span class="xs acc">الكل</span></div>
+              <div class="row between" style="margin-top:7px">
+                <div class="minicat"><span class="ic"><svg class="i"><use href="icons.svg#i-bag"/></svg></span>فساتين</div>
+                <div class="minicat"><span class="ic"><svg class="i"><use href="icons.svg#i-box"/></svg></span>حقائب</div>
+                <div class="minicat"><span class="ic"><svg class="i"><use href="icons.svg#i-spark"/></svg></span>عطور</div>
+                <div class="minicat"><span class="ic"><svg class="i"><use href="icons.svg#i-tag"/></svg></span>عروض</div>
+              </div>
+            </div>
+
+            <div class="tile">
+              <div class="row between"><span class="xs">طلبك #10428</span><span class="pill okp">في الطريق</span></div>
+              <b class="t" style="margin-top:3px">يصل خلال 18 دقيقة</b>
+              <div class="track" style="margin:5px 0 4px"><i style="width:68%"></i></div>
+              <div class="row between"><span class="xs">أحمد م. · 249 د.ل</span><span class="xs acc strong">تتبّع ←</span></div>
+            </div>
+
+            <div class="tile">
+              <div class="art a1"><span class="obj dress"></span><button class="heart on"><svg class="i"><use href="icons.svg#i-heart"/></svg></button></div>
+              <div class="row between" style="margin-top:5px"><b style="font-size:8.2px">فستان سهرة مطرّز</b><button class="addbtn"><svg class="i"><use href="icons.svg#i-plus"/></svg></button></div>
+              <div class="row between"><span class="pricetag">450 د.ل</span><span class="xs">4 مقاسات</span></div>
+            </div>
+
+            <div class="tile">
+              <div class="art a2"><span class="obj bag"></span><button class="heart"><svg class="i"><use href="icons.svg#i-heart"/></svg></button></div>
+              <div class="row between" style="margin-top:5px"><b style="font-size:8.2px">حقيبة جلدية صيفية</b><button class="addbtn"><svg class="i"><use href="icons.svg#i-plus"/></svg></button></div>
+              <div class="row between"><span class="pricetag">320 د.ل</span><span class="xs">لونان</span></div>
+            </div>
+
+            <div class="tile span2">
+              <div class="row between"><b class="h2">لأنك أحببتِ</b><span class="xs acc">الكل ←</span></div>
+              <div class="row g8" style="margin-top:6px">
+                <div class="row grow g6"><span class="minithumb art a6"><span class="obj abaya"></span></span><div class="col g2"><b style="font-size:8px">عباية حرير</b><span class="pricetag">249 د.ل</span></div></div>
+                <div class="row grow g6"><span class="minithumb art a3"><span class="obj perfume"></span></span><div class="col g2"><b style="font-size:8px">عطر ليل</b><span class="pricetag">195 د.ل</span></div></div>
+              </div>
+            </div>
+
+            <div class="tile span2" style="padding:7px 9px">
+              <div class="row g8">
+                <span class="ring" style="width:32px;height:32px;background:conic-gradient(var(--sec) 82%,var(--chip) 0)"><span style="color:var(--sec);font-size:7px">82%</span></span>
+                <div class="col grow g2"><div class="row between"><b class="t">نقاط الولاء · 1,240</b><span class="xs">خصم 50 د.ل على 1,500</span></div><div class="track"><i style="width:82%;background:linear-gradient(90deg,var(--sec),var(--pri))"></i></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <nav class="navfloat orbit-dock">
+          <div class="it on"><svg class="i"><use href="icons.svg#i-home"/></svg></div>
+          <div class="it"><svg class="i"><use href="icons.svg#i-grid"/></svg></div>
+          <div class="fab"><svg class="i"><use href="icons.svg#i-cart"/></svg><span class="count">2</span></div>
+          <div class="it"><svg class="i"><use href="icons.svg#i-heart"/></svg></div>
+          <div class="it"><svg class="i"><use href="icons.svg#i-user"/></svg></div>
+        </nav>
+      </div></div>
+      <figcaption class="cap"><span class="n">01</span><b>المتجر — شبكة بينتو</b><span class="note">SHOP BENTO</span></figcaption>
+    </figure>
+
+    <!-- المفضلة -->
+    <figure class="phone">
+      <div class="device"><div class="screen">
+        <div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span class="sbic">5G <i style="width:15px;height:8px;border:1px solid currentColor;border-radius:2px;display:inline-block;opacity:.7"></i></span></div>
+        <div class="content has-nav">
+          <div class="row between">
+            <div class="col g2"><span class="xs">محفوظاتك</span><b class="h">المفضلة <span class="acc">· 4</span></b></div>
+            <span class="pill">أضف الكل للسلة</span>
+          </div>
+          <div class="hint"><svg class="i xs acc"><use href="icons.svg#i-spark"/></svg>قلب واحد يحفظ القطعة هنا — لا شريط بحث ولا خطوات زائدة.</div>
+
+          <div class="bento" style="gap:8px">
+            <div class="tile">
+              <div class="art a1" style="height:96px"><span class="obj dress"></span><button class="heart on"><svg class="i"><use href="icons.svg#i-heart"/></svg></button></div>
+              <div class="row between" style="margin-top:5px"><b style="font-size:8px">فستان سهرة</b><span class="pricetag">450</span></div>
+              <span class="xs ok">متوفّر · 4 مقاسات</span>
+            </div>
+            <div class="tile">
+              <div class="art a2" style="height:96px"><span class="obj bag"></span><button class="heart on"><svg class="i"><use href="icons.svg#i-heart"/></svg></button></div>
+              <div class="row between" style="margin-top:5px"><b style="font-size:8px">حقيبة جلدية</b><span class="pricetag">320</span></div>
+              <span class="xs ok">متوفّر · لونان</span>
+            </div>
+            <div class="tile">
+              <div class="art a6" style="height:96px"><span class="obj abaya"></span><button class="heart on"><svg class="i"><use href="icons.svg#i-heart"/></svg></button></div>
+              <div class="row between" style="margin-top:5px"><b style="font-size:8px">عباية حرير</b><span class="pricetag">249</span></div>
+              <span class="xs ok">متوفّر · 7 قطع</span>
+            </div>
+            <div class="tile">
+              <div class="art a3" style="height:96px"><span class="obj perfume"></span><button class="heart on"><svg class="i"><use href="icons.svg#i-heart"/></svg></button><div class="sold"><span>نبّهيني عند التوفر</span></div></div>
+              <div class="row between" style="margin-top:5px"><b style="font-size:8px">عطر ليل</b><span class="pricetag">195</span></div>
+              <span class="xs warn">نفدت · تنبيه مفعّل</span>
+            </div>
+          </div>
+
+          <div class="tile" style="margin-top:auto">
+            <div class="row between"><div class="col g2"><span class="xs">الإجمالي المبدئي · 4 قطع</span><b style="font-size:14px">1,214 د.ل</b></div><span class="btn" style="width:132px">أضف الكل للسلة</span></div>
+          </div>
+        </div>
+        <nav class="navfloat orbit-dock">
+          <div class="it"><svg class="i"><use href="icons.svg#i-home"/></svg></div>
+          <div class="it"><svg class="i"><use href="icons.svg#i-grid"/></svg></div>
+          <div class="fab"><svg class="i"><use href="icons.svg#i-cart"/></svg><span class="count">6</span></div>
+          <div class="it on"><svg class="i"><use href="icons.svg#i-heart"/></svg></div>
+          <div class="it"><svg class="i"><use href="icons.svg#i-user"/></svg></div>
+        </nav>
+      </div></div>
+      <figcaption class="cap"><span class="n">02</span><b>المفضلة — شبكة محفوظات</b><span class="note">WISHLIST GRID</span></figcaption>
+    </figure>
+
+    <!-- المندوب -->
+    <figure class="phone">
+      <div class="device"><div class="screen">
+        <div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span class="sbic">5G <i style="width:15px;height:8px;border:1px solid currentColor;border-radius:2px;display:inline-block;opacity:.7"></i></span></div>
+        <div class="content has-nav">
+          <div class="row between">
+            <div class="col g2"><span class="xs">مساء الخير</span><b class="h" style="font-size:13px">أحمد المبروك</b></div>
+            <span class="pill okp"><i class="livedot" style="width:5px;height:5px"></i>متصل · 6 مهام</span>
+          </div>
+
+          <div class="map" style="height:206px">
+            <div class="lines"></div>
+            <div class="road r1"></div><div class="road r2"></div><div class="road r3"></div>
+            <svg class="route" viewBox="0 0 290 206" preserveAspectRatio="none"><path d="M30 170 C 70 148, 62 110, 102 100 S 170 104, 192 70 S 236 36, 262 30"/></svg>
+            <div class="floating"><span class="maptag"><svg class="i xs"><use href="icons.svg#i-route"/></svg>3.2 كم</span><span class="maptag"><svg class="i xs"><use href="icons.svg#i-clock"/></svg>18 د</span></div>
+            <div class="pin" style="left:240px;top:22px"><svg class="i"><use href="icons.svg#i-pin"/></svg></div>
+            <div class="me"></div>
+            <div class="bottomsheet" style="align-items:flex-start">
+              <span class="avatar">ل</span>
+              <div class="col grow g2"><b class="t">ليلى منصور · حي الأندلس</b><span class="xs">عمارة 4 · الدور 2 · تحصيل 249 د.ل</span></div>
+              <span class="pill okp">OTP 4182</span>
+            </div>
+          </div>
+
+          <div class="tile">
+            <div class="row between"><b class="h2">المهمة #10428</b><span class="pill on">في الطريق</span></div>
+            <div class="steps" style="margin-top:4px">
+              <div class="step done"><b>استلمت من المتجر</b><span>9:20</span></div>
+              <div class="step now"><b>التوجّه إلى العميل</b><span>الآن</span></div>
+              <div class="step"><b>تسليم بالرمز</b><span>9:48</span></div>
+            </div>
+          </div>
+
+          <div class="row g6">
+            <span class="btn ghost" style="flex:1"><svg class="i sm"><use href="icons.svg#i-route"/></svg>توجيه</span>
+            <span class="btn ghost" style="flex:1"><svg class="i sm"><use href="icons.svg#i-camera"/></svg>إثبات</span>
+            <span class="btn" style="flex:1.2">وصلت</span>
+          </div>
+
+          <div class="tile" style="margin-top:auto">
+            <div class="row between"><div class="col g2"><span class="xs">أرباح اليوم</span><b style="font-size:13px">86 <span style="font-size:8px;color:var(--mut)">/ 120 د.ل</span></b></div><span class="pill" style="background:rgba(233,203,119,.12);color:var(--sec);border-color:rgba(233,203,119,.3)">هدف +15 د.ل</span></div>
+            <div class="track" style="margin-top:4px"><i style="width:72%;background:linear-gradient(90deg,var(--sec),var(--pri))"></i></div>
+          </div>
+        </div>
+        <nav class="navfloat orbit-dock">
+          <div class="it on"><svg class="i"><use href="icons.svg#i-box"/></svg></div>
+          <div class="it"><svg class="i"><use href="icons.svg#i-pin"/></svg></div>
+          <div class="fab"><svg class="i"><use href="icons.svg#i-wallet"/></svg></div>
+          <div class="it"><svg class="i"><use href="icons.svg#i-chart"/></svg></div>
+          <div class="it"><svg class="i"><use href="icons.svg#i-user"/></svg></div>
+        </nav>
+      </div></div>
+      <figcaption class="cap"><span class="n">03</span><b>المندوب — مركز المهمة</b><span class="note">COURIER OPS</span></figcaption>
+    </figure>
+
+    <!-- الإدارة -->
+    <figure class="phone">
+      <div class="device"><div class="screen">
+        <div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span class="sbic">5G <i style="width:15px;height:8px;border:1px solid currentColor;border-radius:2px;display:inline-block;opacity:.7"></i></span></div>
+        <div class="content has-nav">
+          <div class="row between">
+            <div class="col g2"><span class="xs">الأحد · 30 نوفمبر</span><b class="h" style="font-size:14px">غرفة العمليات</b></div>
+            <div class="row g6"><span class="pill okp"><i class="livedot" style="width:5px;height:5px"></i>مباشر</span><span class="ic"><svg class="i"><use href="icons.svg#i-bell"/></svg><i class="dot"></i></span></div>
+          </div>
+
+          <div class="tile acc" style="padding:10px">
+            <div class="row between"><span class="xs">إيرادات اليوم</span><span class="pill okp">+8.4%</span></div>
+            <div class="row between" style="align-items:flex-end;margin-top:2px">
+              <b style="font-size:23px;font-weight:900;letter-spacing:-.8px">12,450 <span style="font-size:9px;color:var(--mut)">د.ل</span></b>
+              <div class="bars" style="width:112px;height:38px"><i style="height:42%"></i><i style="height:58%"></i><i style="height:36%"></i><i style="height:72%"></i><i style="height:64%"></i><i style="height:94%"></i><i style="height:52%"></i></div>
+            </div>
+            <div class="row between"><span class="xs">أعلى من الأمس بـ 950 د.ل</span><span class="xs acc">التقرير ←</span></div>
+          </div>
+
+          <div class="bento" style="gap:7px">
+            <div class="tile"><span class="xs">الطلبات</span><b style="font-size:16px">1,248</b><span class="xs ok">+24 اليوم</span></div>
+            <div class="tile"><span class="xs">قيد التجهيز</span><b style="font-size:16px">9</b><span class="xs warn">3 متأخرة</span></div>
+            <div class="tile"><span class="xs">مخزون منخفض</span><b style="font-size:16px" class="warn">12</b><span class="xs">إعادة طلب</span></div>
+            <div class="tile"><span class="xs">رضا العملاء</span><b style="font-size:16px">4.8</b><span class="xs ok">128 تقييماً</span></div>
+          </div>
+
+          <div class="tile span2" style="padding:0 2px">
+            <div class="row between" style="padding:8px 8px 4px"><b class="h2">نبض الطلبات</b><span class="xs acc">الكل ←</span></div>
+            <div class="lrow"><span class="avatar">م</span><div class="col grow g2"><b class="t">مريم الفيتوري</b><span class="xs">#1024 · 210 د.ل</span></div><span class="pill okp">في الطريق</span></div>
+            <div class="lrow"><span class="avatar">س</span><div class="col grow g2"><b class="t">سارة علي</b><span class="xs">#1023 · 480 د.ل</span></div><span class="pill warnp">جاهز</span></div>
+            <div class="lrow"><span class="avatar">ن</span><div class="col grow g2"><b class="t">نور خالد</b><span class="xs">#1022 · 195 د.ل</span></div><span class="pill dgp">انتظار دفع</span></div>
+          </div>
+
+          <div class="tile" style="margin-top:auto;background:rgba(233,203,119,.08);border-color:rgba(233,203,119,.26)">
+            <div class="row between"><span class="xs" style="color:var(--sec)">تنبيه تشغيلي</span><span class="xs">الآن</span></div>
+            <b class="t" style="margin-top:2px">12 منتجاً تحت حد الأمان · أرسل طلب توريد؟</b>
+          </div>
+        </div>
+        <nav class="navfloat orbit-dock">
+          <div class="it on"><svg class="i"><use href="icons.svg#i-chart"/></svg></div>
+          <div class="it"><svg class="i"><use href="icons.svg#i-box"/></svg></div>
+          <div class="fab"><svg class="i"><use href="icons.svg#i-plus"/></svg></div>
+          <div class="it"><svg class="i"><use href="icons.svg#i-layers"/></svg></div>
+          <div class="it"><svg class="i"><use href="icons.svg#i-menu"/></svg></div>
+        </nav>
+      </div></div>
+      <figcaption class="cap"><span class="n">04</span><b>الإدارة — غرفة العمليات</b><span class="note">ADMIN OPS</span></figcaption>
+    </figure>
+  </div>
+
+  <footer class="legend">
+    <span class="lg"><span class="sw" style="background:#3ED9BF"></span>أساسي <code dir="ltr">#3ED9BF</code></span>
+    <span class="lg"><span class="sw" style="background:#E9CB77"></span>ثانوي <code dir="ltr">#E9CB77</code></span>
+    <span class="lg"><span class="sw" style="background:#0D1116"></span>خلفية <code dir="ltr">#0D1116</code></span>
+    <span class="lg"><span class="sw" style="background:#161C24"></span>سطح <code dir="ltr">#161C24</code></span>
+    <span class="lg"><span class="sw" style="background:#FF6B7A"></span>خطر <code dir="ltr">#FF6B7A</code></span>
+    <span class="spacer"></span>
+    <span class="built">زوايا 16px · شبكة بينتو · بدون شريط بحث · ألوان من <b dir="ltr">/appearance</b></span>
+  </footer>
+</section>
+<script src="board.js"></script>
+</body>
+</html>
