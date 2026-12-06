@@ -1,0 +1,32 @@
+name: Deploy to Render
+
+# Render's GitHub App stopped delivering push events for this repository,
+# so deployments are triggered explicitly through the services' deploy hooks.
+# Hooks are stored as repository secrets, never in this file.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: render-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger API deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "RENDER_DEPLOY_HOOK is not configured"; exit 1; fi
+          curl -fsS -X POST "$HOOK"
+
+      - name: Trigger admin site deploy
+        env:
+          HOOK: ${{ secrets.RENDER_ADMIN_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "RENDER_ADMIN_DEPLOY_HOOK is not configured"; exit 1; fi
+          curl -fsS -X POST "$HOOK"
