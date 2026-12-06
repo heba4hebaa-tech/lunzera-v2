@@ -39,13 +39,22 @@ export function createApp() {
   });
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cors({ origin: config.corsOrigin.split(',').map((v) => v.trim()) }));
-  app.use(express.json({ limit: '1mb', verify: (req, _res, buffer) => {
+  const standardJson = express.json({ limit: '1mb', verify: (req, _res, buffer) => {
     // body-parser types `req` as http.IncomingMessage, which has no originalUrl.
     const originalUrl = (req as express.Request).originalUrl ?? '';
     if (originalUrl.startsWith('/api/meta/webhook') || originalUrl.startsWith('/api/whatsapp/webhook') || originalUrl.startsWith('/api/instagram/webhook')) {
       (req as typeof req & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
     }
-  } }));
+  } });
+  // Base64 image uploads (admin product media and customer review photos) are
+  // much larger than regular JSON bodies: the routes accept up to 4 MB / 2 MB
+  // decoded, which becomes ~5.4 MB / ~2.7 MB once base64-encoded. Keep the 1 MB
+  // limit everywhere else and only relax it on the two upload endpoints.
+  const uploadJson = express.json({ limit: '8mb' });
+  app.use((req, res, next) => {
+    const isUpload = req.path === '/api/admin/media/upload' || req.path === '/api/media/upload';
+    return (isUpload ? uploadJson : standardJson)(req, res, next);
+  });
 
   // Liveness is process-only; readiness additionally verifies the database.
   app.get('/api/live', (_req, res) => {
